@@ -7,7 +7,7 @@ const secret = new TextEncoder().encode(
 /**
  * Criar token JWE criptografado
  */
-export async function encryptToken(payload: any): Promise<string> {
+export async function encryptToken(payload: Record<string, unknown>): Promise<string> {
   return await new EncryptJWT(payload)
     .setProtectedHeader({ alg: "dir", enc: "A256GCM" })
     .setIssuedAt()
@@ -18,7 +18,7 @@ export async function encryptToken(payload: any): Promise<string> {
 /**
  * Descriptografar e validar token
  */
-export async function decryptToken(token: string): Promise<any> {
+export async function decryptToken(token: string): Promise<Record<string, unknown> | null> {
   try {
     const { payload } = await jwtDecrypt(token, secret);
     return payload;

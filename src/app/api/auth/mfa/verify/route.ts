@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authConfig } from "@/lib/auth/config";
+import { auth } from "@/lib/auth";
 import { verifyTOTP } from "@/lib/auth/mfa";
 import { prisma } from "@/lib/db";
+import { createAuditLog } from "@/lib/db/audit";
 import { z } from "zod";
 
 const verifySchema = z.object({
@@ -10,7 +10,7 @@ const verifySchema = z.object({
 });
 
 export async function POST(req: NextRequest) {
-  const session = await getServerSession(authConfig);
+  const session = await auth();
   
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -50,14 +50,14 @@ export async function POST(req: NextRequest) {
     data: { mfaEnabled: true },
   });
 
-  // Log de auditoria
-  await prisma.auditLog.create({
-    data: {
-      userId: session.user.id,
-      action: "MFA_ENABLED",
-      resource: "AUTH",
-      details: {},
-    },
+  // Log de auditoria com hash encadeado
+  await createAuditLog({
+    userId: session.user.id,
+    action: "MFA_ENABLED",
+    resource: "AUTH",
+    details: {},
+    ipAddress: req.headers.get("x-forwarded-for"),
+    userAgent: req.headers.get("user-agent"),
   });
 
   return NextResponse.json({

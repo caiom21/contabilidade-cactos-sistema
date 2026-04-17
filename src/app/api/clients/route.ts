@@ -1,0 +1,81 @@
+import { NextResponse } from "next/server";
+import { withAuth } from "@/lib/auth/withAuth";
+import { ClientSchema } from "@/lib/validators/client";
+import { prisma } from "@/lib/db";
+import { createAuditLog } from "@/lib/db/audit";
+
+export const POST = withAuth(
+  "CREATE",
+  "CLIENT",
+  async (req, ctx, session) => {
+    try {
+      const body = await req.json();
+      const validation = ClientSchema.safeParse(body);
+
+      if (!validation.success) {
+        return NextResponse.json(
+          { error: "Dados inválidos", details: validation.error.format() },
+          { status: 400 }
+        );
+      }
+
+      const { cnpj, nomeRazaoSocial, email, telefone, responsibleUserId } = validation.data;
+
+      // Verificar se CNPJ já existe
+      const existing = await prisma.client.findUnique({ where: { cnpj } });
+      if (existing) {
+        return NextResponse.json({ error: "CNPJ já cadastrado" }, { status: 409 });
+      }
+
+      const client = await prisma.client.create({
+        data: {
+          cnpj,
+          nomeRazaoSocial,
+          email,
+          telefone,
+          responsibleUserId,
+        },
+      });
+
+      await createAuditLog({
+        userId: session.user.id,
+        action: "CREATE",
+        resource: "CLIENT",
+        details: { after: client },
+        ipAddress: req.headers.get("x-forwarded-for"),
+        userAgent: req.headers.get("user-agent"),
+      });
+
+      return NextResponse.json(client, { status: 201 });
+    } catch (error) {
+      console.error(error);
+      return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
+    }
+  }
+);
+
+export const GET = withAuth(
+  "READ",
+  "CLIENT",
+  async (req, ctx, session) => {
+    try {
+      const clients = await prisma.client.findMany({
+        include: { responsibleUser: { select: { id: true, name: true, role: true } } },
+      });
+
+      await createAuditLog({
+        userId: session.user.id,
+        action: "READ",
+        resource: "CLIENT",
+        details: { query: "List all" },
+        ipAddress: req.headers.get("x-forwarded-for"),
+        userAgent: req.headers.get("user-agent"),
+      });
+
+      return NextResponse.json(clients);
+    } catch (error) {
+      console.error(error);
+      return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
+    }
+  }
+);

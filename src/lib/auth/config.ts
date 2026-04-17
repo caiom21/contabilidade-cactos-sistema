@@ -1,8 +1,9 @@
 import { NextAuthConfig } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
-import { compare } from "argon2";
+import { verifyPassword } from "@/lib/auth/password";
 import { prisma } from "@/lib/db";
 import { loginSchema } from "@/lib/validators/auth";
+import { Role } from "@prisma/client";
 
 export const authConfig: NextAuthConfig = {
   providers: [
@@ -27,7 +28,7 @@ export const authConfig: NextAuthConfig = {
         if (!user || !user.isActive) return null;
 
         // Verificar senha com Argon2id
-        const validPassword = await compare(user.passwordHash, password);
+        const validPassword = await verifyPassword(user.passwordHash, password);
         if (!validPassword) return null;
 
         // Se MFA habilitado, validar TOTP
@@ -97,7 +98,7 @@ export const authConfig: NextAuthConfig = {
     async session({ session, token }) {
       if (token) {
         session.user.id = token.id as string;
-        session.user.role = token.role as string;
+        session.user.role = token.role as Role;
       }
       return session;
     },
@@ -105,15 +106,14 @@ export const authConfig: NextAuthConfig = {
 
   events: {
     async signIn({ user, isNewUser }) {
-      // Log de auditoria
+      // Log de auditoria usando Hashing Encadeado
       if (user?.id) {
-        await prisma.auditLog.create({
-          data: {
-            userId: user.id,
-            action: "LOGIN",
-            resource: "AUTH",
-            details: { isNewUser },
-          },
+        const { createAuditLog } = await import("@/lib/db/audit");
+        await createAuditLog({
+          userId: user.id,
+          action: "LOGIN",
+          resource: "AUTH",
+          details: { isNewUser },
         });
       }
     },

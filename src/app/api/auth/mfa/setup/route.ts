@@ -1,11 +1,10 @@
 import { NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authConfig } from "@/lib/auth/config";
+import { auth } from "@/lib/auth";
 import { generateMFASecret, generateQRCode } from "@/lib/auth/mfa";
 import { prisma } from "@/lib/db";
 
 export async function POST() {
-  const session = await getServerSession(authConfig);
+  const session = await auth();
   
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

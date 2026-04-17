@@ -8,17 +8,19 @@ datasource db {
 
 // Modelo inicial de usuário
 model User {
-  id            String    @id @default(uuid())
-  email         String    @unique
-  passwordHash  String    @map("password_hash")
-  name          String
-  role          Role      @default(AUXILIARY)
-  isActive      Boolean   @default(true) @map("is_active")
-  mfaEnabled    Boolean   @default(false) @map("mfa_enabled")
-  mfaSecret     String?   @map("mfa_secret")
-  createdAt     DateTime  @default(now()) @map("created_at")
-  updatedAt     DateTime  @updatedAt @map("updated_at")
-  lastLoginAt   DateTime? @map("last_login_at")
+  id           String    @id @default(uuid())
+  email        String    @unique
+  passwordHash String    @map("password_hash")
+  name         String
+  role         Role      @default(AUXILIARY)
+  isActive     Boolean   @default(true) @map("is_active")
+  mfaEnabled   Boolean   @default(false) @map("mfa_enabled")
+  mfaSecret    String?   @map("mfa_secret")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+  lastLoginAt  DateTime? @map("last_login_at")
+
+  clients Client[]
 
   @@map("users")
 }
@@ -30,12 +32,30 @@ enum Role {
 }
 
 model AuditLog {
-  id        String   @id @default(uuid())
-  userId    String   @map("user_id")
-  action    String
-  resource  String
-  details   Json?
-  createdAt DateTime @default(now()) @map("created_at")
+  id           String   @id @default(uuid())
+  userId       String   @map("user_id")
+  action       String
+  resource     String
+  details      Json?
+  ipAddress    String?  @map("ip_address")
+  userAgent    String?  @map("user_agent")
+  hash         String   @unique
+  previousHash String?  @map("previous_hash")
+  createdAt    DateTime @default(now()) @map("created_at")
 
   @@map("audit_logs")
+}
+
+model Client {
+  id                String   @id @default(uuid())
+  cnpj              String   @unique
+  nomeRazaoSocial   String   @map("nome_razao_social")
+  email             String?
+  telefone          String?
+  responsibleUserId String   @map("responsible_user_id")
+  responsibleUser   User     @relation(fields: [responsibleUserId], references: [id])
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  @@map("clients")
 }
