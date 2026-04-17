@@ -39,3 +39,27 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Dependências
+.pnp
+.pnp.js
+
+# Ambiente
+.env
+.env.local
+.env.production
+
+# Cache
+.cache/
+.vercel/
+.turbo/
+
+# Sistema
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+*.swp
+
+/src/generated/prisma
