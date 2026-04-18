@@ -39,11 +39,23 @@
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
 
-  --animate-glow: glow 2s ease-in-out infinite;
+  --animate-glow: glow 3s ease-in-out infinite;
+  --animate-glow-strong: glow-strong 2.5s ease-in-out infinite;
+  --animate-float: float 6s ease-in-out infinite;
 
   @keyframes glow {
-    0%, 100% { box-shadow: 0 0 20px rgba(0, 255, 65, 0.3); }
-    50% { box-shadow: 0 0 30px rgba(0, 255, 65, 0.5); }
+    0%, 100% { box-shadow: 0 0 15px rgba(0, 255, 65, 0.2); }
+    50% { box-shadow: 0 0 25px rgba(0, 255, 65, 0.4); }
+  }
+
+  @keyframes glow-strong {
+    0%, 100% { box-shadow: 0 0 20px rgba(0, 255, 65, 0.3), 0 0 40px rgba(0, 255, 65, 0.1); }
+    50% { box-shadow: 0 0 35px rgba(0, 255, 65, 0.6), 0 0 60px rgba(0, 255, 65, 0.2); }
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-5px); }
   }
 }
 
@@ -125,11 +137,41 @@
     @apply bg-background text-foreground transition-colors duration-200;
   }
   
-  /* Utilities customizadas do SDD */
+  /* Utilities customizadas do SDD para Estética Premium */
   .interactive {
-    @apply transition-all duration-150 ease-[cubic-bezier(0.4,0,0.2,1)];
+    @apply transition-all duration-300 ease-[cubic-bezier(0.4,0,0.2,1)];
   }
   .active-state {
-    @apply active:scale-[0.98];
+    @apply active:scale-[0.97] active:brightness-95;
+  }
+  .glass {
+    @apply bg-background/70 backdrop-blur-md border border-white/10;
+  }
+  .neon-border {
+    @apply border-accent/30 shadow-[0_0_15px_rgba(0,255,65,0.15)] hover:border-accent/60 hover:shadow-[0_0_25px_rgba(0,255,65,0.25)];
+  }
+  .neon-glow {
+    @apply shadow-[0_0_20px_rgba(0,255,65,0.3)] hover:shadow-[0_0_35px_rgba(0,255,65,0.5)];
+  }
+  .glow-sm {
+    @apply drop-shadow-[0_0_5px_rgba(0,255,65,0.3)];
+  }
+  .glow-md {
+    @apply drop-shadow-[0_0_10px_rgba(0,255,65,0.5)];
+  }
+  .custom-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: var(--accent) transparent;
+  }
+  .custom-scrollbar::-webkit-scrollbar {
+    width: 6px;
+  }
+  .custom-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    background: var(--accent);
+    border-radius: 10px;
+    opacity: 0.5;
   }
 }

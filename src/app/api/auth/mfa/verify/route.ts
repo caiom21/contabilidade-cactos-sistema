@@ -1,7 +1,8 @@
+export const dynamic = "force-dynamic";
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { verifyTOTP } from "@/lib/auth/mfa";
-import { prisma } from "@/lib/db";
+// prisma import moved inside handlers to avoid build errors
 import { createAuditLog } from "@/lib/db/audit";
 import { z } from "zod";
 
@@ -26,6 +27,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  const { prisma } = await import("@/lib/db");
   const user = await prisma.user.findUnique({
     where: { id: session.user.id },
     select: { mfaSecret: true, mfaEnabled: true },

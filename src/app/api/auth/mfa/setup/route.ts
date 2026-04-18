@@ -1,7 +1,8 @@
+export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { generateMFASecret, generateQRCode } from "@/lib/auth/mfa";
-import { prisma } from "@/lib/db";
+// prisma import moved inside handlers to avoid build errors
 
 export async function POST() {
   const session = await auth();
@@ -10,6 +11,7 @@ export async function POST() {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
+  const { prisma } = await import("@/lib/db");
   const user = await prisma.user.findUnique({
     where: { id: session.user.id },
     select: { email: true, role: true, mfaEnabled: true },

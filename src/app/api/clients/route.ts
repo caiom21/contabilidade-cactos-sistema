@@ -1,7 +1,8 @@
+export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 import { withAuth } from "@/lib/auth/withAuth";
 import { ClientSchema } from "@/lib/validators/client";
-import { prisma } from "@/lib/db";
+// prisma import moved inside handler to avoid build errors
 import { createAuditLog } from "@/lib/db/audit";
 
 export const POST = withAuth(
@@ -9,6 +10,7 @@ export const POST = withAuth(
   "CLIENT",
   async (req, ctx, session) => {
     try {
+      const { prisma } = await import("@/lib/db");
       const body = await req.json();
       const validation = ClientSchema.safeParse(body);
 
@@ -59,6 +61,7 @@ export const GET = withAuth(
   "CLIENT",
   async (req, ctx, session) => {
     try {
+      const { prisma } = await import("@/lib/db");
       const clients = await prisma.client.findMany({
         include: { responsibleUser: { select: { id: true, name: true, role: true } } },
       });

@@ -1,8 +1,54 @@
+export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 import { withAuth } from "@/lib/auth/withAuth";
 import { ClientSchema } from "@/lib/validators/client";
-import { prisma } from "@/lib/db";
+// prisma import moved inside handlers to avoid build errors
 import { createAuditLog } from "@/lib/db/audit";
+
+export const GET = withAuth(
+  "READ",
+  "CLIENT",
+  async (req, ctx, session) => {
+    const { id } = (await ctx.params) as { id: string };
+    try {
+      const { prisma } = await import("@/lib/db");
+      const client = await prisma.client.findUnique({
+        where: { id },
+        include: {
+          responsibleUser: { select: { id: true, name: true, role: true } },
+          documents: {
+            orderBy: { createdAt: "desc" },
+            take: 10,
+            select: {
+              id: true,
+              fileName: true,
+              documentType: true,
+              status: true,
+              dueDate: true,
+              createdAt: true,
+            },
+          },
+          _count: { select: { documents: true } },
+        },
+      });
+      if (!client) {
+        return NextResponse.json({ error: "Cliente não encontrado" }, { status: 404 });
+      }
+      await createAuditLog({
+        userId: session.user.id,
+        action: "READ",
+        resource: "CLIENT",
+        details: { query: `Get client ${id}` },
+        ipAddress: req.headers.get("x-forwarded-for"),
+        userAgent: req.headers.get("user-agent"),
+      });
+      return NextResponse.json(client);
+    } catch (error) {
+      console.error(error);
+      return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
+    }
+  }
+);
 
 export const PUT = withAuth(
   "UPDATE",
@@ -12,19 +58,17 @@ export const PUT = withAuth(
     try {
       const body = await req.json();
       const validation = ClientSchema.safeParse(body);
-
       if (!validation.success) {
         return NextResponse.json(
           { error: "Dados inválidos", details: validation.error.format() },
           { status: 400 }
         );
       }
-
+      const { prisma } = await import("@/lib/db");
       const client = await prisma.client.findUnique({ where: { id } });
       if (!client) {
         return NextResponse.json({ error: "Cliente não encontrado" }, { status: 404 });
       }
-
       const role = session.user.role;
       if (role !== "ADMIN" && client.responsibleUserId !== session.user.id) {
         return NextResponse.json(
@@ -32,12 +76,7 @@ export const PUT = withAuth(
           { status: 403 }
         );
       }
-
-      const updated = await prisma.client.update({
-        where: { id },
-        data: validation.data,
-      });
-
+      const updated = await prisma.client.update({ where: { id }, data: validation.data });
       await createAuditLog({
         userId: session.user.id,
         action: "UPDATE",
@@ -46,7 +85,6 @@ export const PUT = withAuth(
         ipAddress: req.headers.get("x-forwarded-for"),
         userAgent: req.headers.get("user-agent"),
       });
-
       return NextResponse.json(updated);
     } catch (error) {
       console.error(error);
@@ -61,11 +99,11 @@ export const DELETE = withAuth(
   async (req, ctx, session) => {
     const { id } = (await ctx.params) as { id: string };
     try {
+      const { prisma } = await import("@/lib/db");
       const client = await prisma.client.findUnique({ where: { id } });
       if (!client) {
         return NextResponse.json({ error: "Cliente não encontrado" }, { status: 404 });
       }
-
       const role = session.user.role;
       if (role !== "ADMIN" && client.responsibleUserId !== session.user.id) {
         return NextResponse.json(
@@ -73,9 +111,11 @@ export const DELETE = withAuth(
           { status: 403 }
         );
       }
-
-      await prisma.client.delete({ where: { id } });
-
+      // Soft delete — preserves related documents
+      const updated = await prisma.client.update({
+        where: { id },
+        data: { isActive: false },
+      });
       await createAuditLog({
         userId: session.user.id,
         action: "DELETE",
@@ -84,40 +124,7 @@ export const DELETE = withAuth(
         ipAddress: req.headers.get("x-forwarded-for"),
         userAgent: req.headers.get("user-agent"),
       });
-
-      return new NextResponse(null, { status: 204 });
-    } catch (error) {
-      console.error(error);
-      return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
-    }
-  }
-);
-
-export const GET = withAuth(
-  "READ",
-  "CLIENT",
-  async (req, ctx, session) => {
-    const { id } = (await ctx.params) as { id: string };
-    try {
-      const client = await prisma.client.findUnique({
-        where: { id },
-        include: { responsibleUser: { select: { id: true, name: true, role: true } } },
-      });
-
-      if (!client) {
-        return NextResponse.json({ error: "Cliente não encontrado" }, { status: 404 });
-      }
-
-      await createAuditLog({
-        userId: session.user.id,
-        action: "READ",
-        resource: "CLIENT",
-        details: { query: `Get client ${id}` },
-        ipAddress: req.headers.get("x-forwarded-for"),
-        userAgent: req.headers.get("user-agent"),
-      });
-
-      return NextResponse.json(client);
+      return NextResponse.json(updated);
     } catch (error) {
       console.error(error);
       return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });

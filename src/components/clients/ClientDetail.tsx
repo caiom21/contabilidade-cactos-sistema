@@ -1,0 +1,94 @@
+import Link from "next/link";
+import { Eye, Edit } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/documents/StatusBadge";
+import { formatDate, formatCNPJ } from "@/lib/utils/formatters";
+import type { Client, User, Document } from "@prisma/client";
+
+type ClientWithRelations = Client & {
+  responsibleUser: Pick<User, "id" | "name" | "role">;
+  documents: Pick<Document, "id" | "fileName" | "documentType" | "status" | "dueDate" | "createdAt">[];
+  _count: { documents: number };
+};
+
+interface ClientDetailProps {
+  client: ClientWithRelations;
+}
+
+export function ClientDetail({ client }: ClientDetailProps) {
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h2 className="text-xl font-bold">{client.nomeRazaoSocial}</h2>
+          {client.nomeFantasia && (
+            <p className="text-muted-foreground text-sm">{client.nomeFantasia}</p>
+          )}
+          <p className="text-sm font-mono text-muted-foreground mt-1">{formatCNPJ(client.cnpj)}</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Badge variant={client.isActive ? "success" : "outline"}>
+            {client.isActive ? "Ativo" : "Inativo"}
+          </Badge>
+          <Button variant="outline" size="sm" render={<Link href={`/clientes/${client.id}?edit=1`} />}>
+            <Edit className="w-4 h-4 mr-1.5" aria-hidden="true" /> Editar
+          </Button>
+        </div>
+      </div>
+
+      {/* Info grid */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-5 rounded-xl border border-border bg-card">
+        {client.email && (
+          <div>
+            <p className="text-xs text-muted-foreground uppercase tracking-wide">E-mail</p>
+            <p className="text-sm mt-0.5">{client.email}</p>
+          </div>
+        )}
+        {client.telefone && (
+          <div>
+            <p className="text-xs text-muted-foreground uppercase tracking-wide">Telefone</p>
+            <p className="text-sm mt-0.5">{client.telefone}</p>
+          </div>
+        )}
+        <div>
+          <p className="text-xs text-muted-foreground uppercase tracking-wide">Contador responsável</p>
+          <p className="text-sm mt-0.5">{client.responsibleUser.name}</p>
+        </div>
+        <div>
+          <p className="text-xs text-muted-foreground uppercase tracking-wide">Documentos</p>
+          <p className="text-sm mt-0.5">{client._count.documents}</p>
+        </div>
+      </div>
+
+      {/* Recent documents */}
+      <div>
+        <div className="flex items-center justify-between mb-3">
+          <h3 className="font-semibold text-base">Documentos recentes</h3>
+          <Button variant="ghost" size="sm" render={<Link href={`/documentos?clientId=${client.id}`} />}>
+            <Eye className="w-4 h-4 mr-1.5" aria-hidden="true" /> Ver todos
+          </Button>
+        </div>
+        <ul className="space-y-2">
+          {client.documents.map((doc) => (
+            <li key={doc.id}>
+              <Link
+                href={`/documentos/${doc.id}`}
+                className="flex items-center justify-between gap-4 p-3 rounded-lg border border-border hover:bg-muted transition-colors"
+              >
+                <div className="min-w-0">
+                  <p className="text-sm font-medium truncate">{doc.fileName}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {doc.documentType} · {formatDate(doc.dueDate)}
+                  </p>
+                </div>
+                <StatusBadge status={doc.status} />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}

@@ -5,6 +5,7 @@ export const loginSchema = z.object({
   password: z.string().min(1, "Senha obrigatória"),
   totpCode: z.string().length(6).regex(/^\d+$/).optional(),
 });
+export type LoginInput = z.infer<typeof loginSchema>;
 
 export const registerSchema = z.object({
   name: z.string().min(3, "Nome deve ter no mínimo 3 caracteres"),

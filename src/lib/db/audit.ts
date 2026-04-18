@@ -1,4 +1,4 @@
-import { prisma } from "@/lib/db";
+// prisma import moved inside createAuditLog to avoid build errors
 import { createHash } from "crypto";
 
 type AuditParams = {
@@ -10,12 +10,8 @@ type AuditParams = {
   userAgent?: string | null;
 };
 
-/**
- * Cria um Log de Auditoria usando sistema de Hash Encadeado (Chained Hashing)
- * Isso assegura a rastreabilidade imutável estrita sob requerimentos da LGPD.
- */
 export async function createAuditLog(params: AuditParams) {
-  // Transação atrelada para evitar condição de corrida caso muitos logs aconteçam
+  const { prisma } = await import("@/lib/db");
   return await prisma.$transaction(async (tx) => {
     // Buscar último log criado para obter o previous_hash
     const lastLog = await tx.auditLog.findFirst({

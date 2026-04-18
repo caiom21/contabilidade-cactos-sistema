@@ -1,7 +1,7 @@
 import { NextAuthConfig } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import { verifyPassword } from "@/lib/auth/password";
-import { prisma } from "@/lib/db";
+// Removed top-level prisma import to avoid build-time initialization issues
 import { loginSchema } from "@/lib/validators/auth";
 import { Role } from "@prisma/client";
 
@@ -20,7 +20,8 @@ export const authConfig: NextAuthConfig = {
 
         const { email, password, totpCode } = validated.data;
 
-        // Buscar usuário
+        // Buscar usuário (Lazy import to avoid build errors)
+        const { prisma } = await import("@/lib/db");
         const user = await prisma.user.findUnique({
           where: { email: email.toLowerCase() },
         });
