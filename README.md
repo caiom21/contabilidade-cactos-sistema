@@ -1,36 +1,54 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Contabilidade Cactos v5.0 — SDD Implementation
 
-## Getting Started
+Sistema de gestão contábil inteligente com arquitetura multitenant, taxonomia hierárquica e motor de cálculo tributário imutável.
 
-First, run the development server:
+## 🚀 Guia de Migração (v4 -> v5)
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+Este repositório foi atualizado para a arquitetura **SDD v5.0**. Siga os passos abaixo para migrar sua base de dados existente no Supabase:
+
+### 1. Preparação do Banco de Dados
+Certifique-se de que a extensão `pg_cron` está habilitada no seu projeto Supabase:
+- Vá em **Database** -> **Extensions** -> Pesquise por `pg_cron` e ative.
+
+### 2. Execução das Migrações
+Execute os scripts SQL localizados em `prisma/migrations/` no **SQL Editor** do Supabase, seguindo a ordem numérica estrita:
+
+1.  `001_client_portfolios.sql` - Estrutura de multitenancy.
+2.  `002_document_categories.sql` - Taxonomia hierárquica.
+3.  `003_granular_permissions.sql` - RBAC fino.
+4.  `004_calculation_sheets.sql` - Engine de cálculos.
+5.  `005_extra_metadata_documents.sql` - Metadados flexíveis.
+6.  `006_rbac_functions.sql` - Funções de segurança SQL.
+7.  `007_lifecycle_triggers.sql` - Imutabilidade e arquivamento.
+8.  `008_materialized_views.sql` - Otimização do Dashboard.
+9.  `009_pg_cron_schedule.sql` - Agendamento de tarefas.
+10. `010_data_migration_v4_v5.sql` - **Migração de dados legados**.
+
+### 3. Variáveis de Ambiente
+Atualize seu `.env` com as novas chaves necessárias:
+```env
+NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=...
+# Fallback para cron (opcional se pg_cron estiver ativo)
+CRON_SECRET=...
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+---
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Principais Funcionalidades v5.0
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- **Carteiras de Clientes (Multitenancy)**: Isolamento total entre contadores.
+- **Taxonomia Hieárquica**: Categorização de documentos em até 3 níveis.
+- **Cálculos Tributários Imutáveis**: Histórico fiel de fórmulas e status de aprovação.
+- **Dashboard em Tempo Real**: Métricas de compliance baseadas em Materialized Views.
+- **Segurança Avançada**: RBAC dinâmico e Auditoria com hashing encadeado.
 
-## Learn More
+## Desenvolvimento Local
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+npm install
+npx prisma generate
+npm run dev
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Open [http://localhost:3000](http://localhost:3000)
