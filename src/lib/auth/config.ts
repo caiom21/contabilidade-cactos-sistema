@@ -6,7 +6,7 @@ import { loginSchema } from "@/lib/validators/auth";
 import { Role } from "@prisma/client";
 
 export const authConfig: NextAuthConfig = {
-  secret: process.env.AUTH_SECRET,
+  secret: process.env.AUTH_SECRET || "default_local_secret_cactos_2024_auth_js_bypass_netlify_bugs_9999",
   trustHost: true,
   providers: [
     CredentialsProvider({
