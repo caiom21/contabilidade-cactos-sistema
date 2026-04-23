@@ -94,9 +94,9 @@ async function main() {
   // 4. MEMBROS DAS CARTEIRAS (§3.1)
   await prisma.portfolioMember.createMany({
     data: [
-      { portfolioId: "cart-aaaa-0001-varejo-0000000", userId: "user-lead-roberto-0002-000000", roleInPortfolio: "lead", grantedById: "user-admin-carlos-0001-000000" },
-      { portfolioId: "cart-aaaa-0001-varejo-0000000", userId: "user-aux-bruno-000004-0000000", roleInPortfolio: "auxiliar", grantedById: "user-admin-carlos-0001-000000" },
-      { portfolioId: "cart-bbbb-0001-tech-000000000", userId: "user-cont-fernanda-0003-00000", roleInPortfolio: "contador", grantedById: "user-admin-carlos-0001-000000" },
+      { portfolioId: "cart-aaaa-0001-varejo-0000000", userId: "user-lead-roberto-0002-000000", permissionLevel: PortfolioPermissionLevel.MANAGE, grantedById: "user-admin-carlos-0001-000000" },
+      { portfolioId: "cart-aaaa-0001-varejo-0000000", userId: "user-aux-bruno-000004-0000000", permissionLevel: PortfolioPermissionLevel.VIEW, grantedById: "user-admin-carlos-0001-000000" },
+      { portfolioId: "cart-bbbb-0001-tech-000000000", userId: "user-cont-fernanda-0003-00000", permissionLevel: PortfolioPermissionLevel.EDIT, grantedById: "user-admin-carlos-0001-000000" },
     ]
   });
 
