@@ -1,9 +1,15 @@
-import { NextAuthConfig } from "next-auth";
+import { NextAuthConfig, CredentialsSignin } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import { verifyPassword } from "@/lib/auth/password";
-// Removed top-level prisma import to avoid build-time initialization issues
 import { loginSchema } from "@/lib/validators/auth";
 import { Role } from "@prisma/client";
+
+class CustomAuthError extends CredentialsSignin {
+  constructor(code: string) {
+    super();
+    this.code = code;
+  }
+}
 
 export const authConfig: NextAuthConfig = {
   secret: process.env.AUTH_SECRET || "default_local_secret_cactos_2024_auth_js_bypass_netlify_bugs_9999",
@@ -22,32 +28,32 @@ export const authConfig: NextAuthConfig = {
 
         const { email, password, totpCode } = validated.data;
 
-        // Buscar usuário (Lazy import to avoid build errors)
+        // Buscar usuário (Lazy import)
         const { prisma } = await import("@/lib/db");
         const user = await prisma.user.findUnique({
           where: { email: email.toLowerCase() },
         });
 
-        if (!user || !user.isActive) return null;
+        if (!user || !user.isActive) throw new CustomAuthError("CredentialsSignin");
 
-        // Verificar senha com Argon2id
+        // Verificar senha com Bcrypt
         const validPassword = await verifyPassword(user.passwordHash, password);
-        if (!validPassword) return null;
+        if (!validPassword) throw new CustomAuthError("CredentialsSignin");
 
-        // MFA é OBRIGATÓRIO para todos os usuários v6.0 (TDAID Ciclo 3)
+        // MFA é OBRIGATÓRIO
         if (!user.mfaEnabled || !user.mfaSecret) {
-          throw new Error("MFA_NOT_CONFIGURED");
+          throw new CustomAuthError("MFA_NOT_CONFIGURED");
         }
 
         if (!totpCode) {
-          throw new Error("MFA_REQUIRED");
+          throw new CustomAuthError("MFA_REQUIRED");
         }
 
         const { verifyTOTP } = await import("@/lib/auth/mfa");
         const validTotp = verifyTOTP(user.mfaSecret, totpCode);
         
         if (!validTotp) {
-          throw new Error("INVALID_TOTP_CODE");
+          throw new CustomAuthError("INVALID_TOTP_CODE");
         }
 
         // Atualizar último login
