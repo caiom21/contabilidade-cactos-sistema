@@ -1,6 +1,35 @@
 import { createMocks } from "node-mocks-http";
-import { POST } from "@/app/api/calculations/[id]/export/pdf/route";
 import { prisma } from "@/lib/db";
+
+// Mock next/server antes de importar a rota
+jest.mock("next/server", () => ({
+  NextResponse: {
+    json: jest.fn((data, init) => ({
+      status: init?.status || 200,
+      json: async () => data,
+    })),
+  },
+}));
+
+// Mock withAuth para evitar importação do next-auth e problemas de ESM
+jest.mock("@/lib/auth/withAuth", () => ({
+  withAuth: jest.fn((action, resource, handler) => {
+    return async (req, ctx) => {
+      return handler(req, ctx, { user: { id: "test-user", role: "ADMIN" } });
+    };
+  }),
+}));
+
+import { POST } from "@/app/api/calculations/[id]/export/pdf/route";
+
+// Mock do prisma
+jest.mock("@/lib/db", () => ({
+  prisma: {
+    calculationSheet: {
+      findUnique: jest.fn(),
+    },
+  },
+}));
 
 // Mock do banco de dados e auth será tratado pelo wrapper withAuth em ambiente de teste real
 // Aqui focamos no comportamento da rota definida no Obsidian
@@ -14,9 +43,15 @@ describe("TDAID: Exportação de PDF de Cálculos", () => {
     });
 
     // Mock do prisma para retornar um cálculo DRAFT
-    // ... (implementação do mock)
+    (prisma.calculationSheet.findUnique as jest.Mock).mockResolvedValue({
+      id: "draft-calc-id",
+      status: "DRAFT",
+      baseValue: 1000n,
+      calculatedTax: 100n,
+      client: { nomeRazaoSocial: "Empresa Teste", cnpj: "123" }
+    });
 
-    const response: any = await POST(req, { params: { id: "draft-calc-id" } } as any);
+    const response: any = await POST(req, { params: Promise.resolve({ id: "draft-calc-id" }) } as any);
     expect(response?.status).toBe(422);
   });
 
