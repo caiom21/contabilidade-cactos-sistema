@@ -44,6 +44,11 @@ export default function LoginPage() {
       return;
     }
 
+    if (result?.error === "INVALID_TOTP_CODE") {
+      setError("Código MFA inválido ou expirado. Verifique o horário do seu dispositivo.");
+      return;
+    }
+
     if (result?.error) {
       setError("E-mail ou senha inválidos");
       return;
