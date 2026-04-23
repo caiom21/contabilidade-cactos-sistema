@@ -21,7 +21,7 @@ export const POST = withAuth(
         );
       }
 
-      const { cnpj, nomeRazaoSocial, email, telefone, responsibleUserId } = validation.data;
+      const { cnpj, nomeRazaoSocial, nomeFantasia, email, telefone, responsibleUserId } = validation.data;
 
       // Verificar se CNPJ já existe
       const existing = await prisma.client.findUnique({ where: { cnpj } });
@@ -33,6 +33,7 @@ export const POST = withAuth(
         data: {
           cnpj,
           nomeRazaoSocial,
+          nomeFantasia,
           email,
           telefone,
           responsibleUserId,
@@ -62,7 +63,16 @@ export const GET = withAuth(
   async (req, ctx, session) => {
     try {
       const { prisma } = await import("@/lib/db");
+      const { getAccessibleClientIds } = await import("@/lib/rbac/portfolio");
+
+      // v5.0 — Multitenancy isolation
+      const allowedIds = await getAccessibleClientIds(session.user.id);
+
       const clients = await prisma.client.findMany({
+        where: {
+          id: { in: allowedIds },
+          isActive: true
+        },
         include: { responsibleUser: { select: { id: true, name: true, role: true } } },
       });
 

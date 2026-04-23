@@ -9,10 +9,14 @@ export const GET = withAuth("READ", "CATEGORY", async (req, _ctx, session) => {
     const url = new URL(req.url);
     const flat = url.searchParams.get("flat") === "true";
 
-    const categories = await prisma.documentCategory.findMany({
+    let categories = await prisma.documentCategory.findMany({
       where: { isActive: true },
       orderBy: [{ level: "asc" }, { code: "asc" }],
     });
+
+    if (session.user.role === "AUXILIARY") {
+      categories = categories.filter((c: any) => !c.name.includes("Cálculos e Honorários"));
+    }
 
     if (flat) {
       return NextResponse.json(categories);

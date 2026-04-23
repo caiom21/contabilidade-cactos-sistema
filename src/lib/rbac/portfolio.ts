@@ -72,7 +72,7 @@ export async function getAccessibleClientIds(userId: string): Promise<string[]> 
       where: { isActive: true },
       select: { id: true },
     });
-    return allClients.map((c) => c.id);
+    return allClients.map((c: any) => c.id);
   }
 
   // União: responsável direto + portfólio + permissão direta
@@ -107,10 +107,38 @@ export async function getAccessibleClientIds(userId: string): Promise<string[]> 
   ]);
 
   const allIds = new Set([
-    ...directClients.map((c) => c.id),
-    ...portfolioClients.map((c) => c.clientId),
-    ...permissionClients.map((p) => p.resourceId),
+    ...directClients.map((c: { id: string }) => c.id),
+    ...portfolioClients.map((c: { clientId: string }) => c.clientId),
+    ...permissionClients.map((p: { resourceId: string }) => p.resourceId),
   ]);
 
   return Array.from(allIds);
+}
+
+/**
+ * Verifica se o usuário é o responsável (LEAD) por um cliente específico
+ */
+export async function userIsLeadForClient(userId: string, clientId: string): Promise<boolean> {
+  const { prisma } = await import("@/lib/db");
+
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { role: true },
+  });
+
+  if (user?.role === "ADMIN") return true;
+
+  // Verificar se o usuário é o proprietário ou membro gestor de um portfólio que contém o cliente
+  const leadMatch = await prisma.clientPortfolio.findFirst({
+    where: {
+      isActive: true,
+      clients: { some: { clientId } },
+      OR: [
+        { ownerUserId: userId },
+        { members: { some: { userId, permissionLevel: { in: ["MANAGE"] } } } }
+      ]
+    }
+  });
+
+  return !!leadMatch;
 }

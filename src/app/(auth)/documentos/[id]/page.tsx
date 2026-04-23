@@ -2,13 +2,14 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 // prisma import moved inside components to avoid build errors
 import { PageContainer } from "@/components/layout/PageContainer";
-import { DocumentPreview } from "@/components/documents/DocumentPreview";
+import { DocumentViewer } from "@/components/documents/DocumentViewer";
 import { StatusBadge } from "@/components/documents/StatusBadge";
 import { Badge } from "@/components/ui/badge";
 import { formatDate, formatDateTime, formatFileSize } from "@/lib/utils/formatters";
 import { Button } from "@/components/ui/button";
 import { Download, ArrowLeft } from "lucide-react";
 import Link from "next/link";
+import { cn } from "@/lib/utils";
 
 export async function generateMetadata({
   params,
@@ -16,6 +17,11 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
   const { id } = await params;
+  
+  // v6.0 — Validação de UUID p/ evitar crash no Prisma
+  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+  if (!isUuid) return { title: "Documento Não Encontrado" };
+
   const { prisma } = await import("@/lib/db");
   const doc = await prisma.document.findUnique({ where: { id } });
   return { title: doc?.fileName ?? "Documento" };
@@ -27,6 +33,11 @@ export default async function DocumentDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+  
+  // v6.0 — Validação de UUID p/ evitar crash no Prisma
+  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+  if (!isUuid) notFound();
+
   const { prisma } = await import("@/lib/db");
   const doc = await prisma.document.findUnique({
     where: { id },
@@ -37,6 +48,19 @@ export default async function DocumentDetailPage({
   });
 
   if (!doc) notFound();
+
+  // v4.0 — Buscar histórico de versões
+  const rootId = doc.versionOf || doc.id;
+  const versions = await prisma.document.findMany({
+    where: {
+      OR: [
+        { id: rootId },
+        { versionOf: rootId }
+      ]
+    },
+    orderBy: { versionNumber: "desc" },
+    select: { id: true, versionNumber: true, createdAt: true, fileName: true }
+  });
 
   const TYPE_LABELS: Record<string, string> = {
     FGTS: "FGTS",
@@ -66,10 +90,10 @@ export default async function DocumentDetailPage({
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Preview */}
         <div className="lg:col-span-2">
-          <DocumentPreview
-            storagePath={doc.storagePath}
-            mimeType={doc.mimeType}
+          <DocumentViewer
+            documentId={doc.id}
             fileName={doc.fileName}
+            mimeType={doc.mimeType}
           />
         </div>
 
@@ -100,12 +124,49 @@ export default async function DocumentDetailPage({
               <div>
                 <p className="text-xs text-muted-foreground uppercase tracking-wide">Tags</p>
                 <div className="flex flex-wrap gap-1.5 mt-1">
-                  {doc.tags.map((tag) => (
+                  {doc.tags.map((tag: string) => (
                     <Badge key={tag} variant="outline">{tag}</Badge>
                   ))}
                 </div>
               </div>
             )}
+          </div>
+
+          {/* Versions History */}
+          <div className="rounded-xl border border-border bg-card p-5 space-y-4">
+            <h2 className="font-semibold flex items-center gap-2">
+              <Link href="#" className="hover:text-accent">Histórico de Versões</Link>
+              <Badge variant="secondary" className="px-1.5 py-0 min-w-5 h-5 flex items-center justify-center">
+                {versions.length}
+              </Badge>
+            </h2>
+            <div className="space-y-3">
+              {versions.map((v) => (
+                <Link
+                  key={v.id}
+                  href={`/documentos/${v.id}`}
+                  className={cn(
+                    "block p-3 rounded-lg border transition-all text-sm",
+                    v.id === doc.id 
+                      ? "border-accent bg-accent/5 ring-1 ring-accent/20" 
+                      : "border-border hover:border-accent/40 hover:bg-muted"
+                  )}
+                >
+                  <div className="flex justify-between items-start gap-2">
+                    <span className={cn(
+                      "font-semibold",
+                      v.id === doc.id ? "text-accent" : "text-foreground"
+                    )}>
+                      Versão {v.versionNumber}
+                    </span>
+                    <span className="text-[10px] text-muted-foreground uppercase opacity-70">
+                      {formatDate(v.createdAt)}
+                    </span>
+                  </div>
+                  <p className="text-xs text-muted-foreground truncate mt-1">{v.fileName}</p>
+                </Link>
+              ))}
+            </div>
           </div>
         </div>
       </div>

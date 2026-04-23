@@ -1,63 +1,42 @@
 generator client {
-  provider = "prisma-client-js"
+  provider   = "prisma-client-js"
+  engineType = "library"
 }
 
 datasource db {
   provider = "postgresql"
+  url      = env("DATABASE_URL")
 }
 
-// ============================================================
-// Modelo de Usuário (base v2.0)
-// ============================================================
 model User {
-  id           String    @id @default(uuid())
-  email        String    @unique
-  passwordHash String    @map("password_hash")
-  name         String
-  role         Role      @default(AUXILIARY)
-  isActive     Boolean   @default(true) @map("is_active")
-  mfaEnabled   Boolean   @default(false) @map("mfa_enabled")
-  mfaSecret    String?   @map("mfa_secret")
-  createdAt    DateTime  @default(now()) @map("created_at")
-  updatedAt    DateTime  @updatedAt @map("updated_at")
-  lastLoginAt  DateTime? @map("last_login_at")
-
-  // Relações base
-  clients   Client[]
-  documents Document[]
-
-  // v5.0 — Relações de Carteiras
-  ownedPortfolios  ClientPortfolio[]  @relation("PortfolioOwner")
-  portfolioMembers PortfolioMember[]
-  grantedMembers   PortfolioMember[]  @relation("MemberGrantedBy")
-
-  // v5.0 — Permissões granulares
-  permissions        UserPermission[]  @relation("PermissionUser")
-  grantedPermissions UserPermission[]  @relation("PermissionGrantedBy")
-
-  // v5.0 — Cálculos
-  createdCalculations  CalculationSheet[] @relation("CalcCreatedBy")
-  approvedCalculations CalculationSheet[] @relation("CalcApprovedBy")
-  createdTaxRules      TaxRuleVersion[]
-
-  // v5.0 — Atribuições de portfólio
+  email                String                      @unique
+  passwordHash         String                      @map("password_hash")
+  name                 String
+  role                 Role                        @default(AUXILIARY)
+  isActive             Boolean                     @default(true) @map("is_active")
+  mfaEnabled           Boolean                     @default(false) @map("mfa_enabled")
+  mfaSecret            String?                     @map("mfa_secret")
+  createdAt            DateTime                    @default(now()) @map("created_at")
+  updatedAt            DateTime                    @updatedAt @map("updated_at")
+  lastLoginAt          DateTime?                   @map("last_login_at")
+  id                   String                      @id @default(uuid()) @db.Uuid
+  auditLogs            AuditLog[]
+  approvedCalculations CalculationSheet[]          @relation("CalcApprovedBy")
+  createdCalculations  CalculationSheet[]          @relation("CalcCreatedBy")
   portfolioAssignments ClientPortfolioAssignment[] @relation("AssignedByUser")
+  ownedPortfolios      ClientPortfolio[]           @relation("PortfolioOwner")
+  clients              Client[]
+  documents            Document[]
+  grantedMembers       PortfolioMember[]           @relation("MemberGrantedBy")
+  portfolioMembers     PortfolioMember[]
+  createdTaxRules      TaxRuleVersion[]
+  grantedPermissions   UserPermission[]            @relation("PermissionGrantedBy")
+  permissions          UserPermission[]            @relation("PermissionUser")
 
   @@map("users")
 }
 
-enum Role {
-  ADMIN
-  ACCOUNTANT
-  AUXILIARY
-}
-
-// ============================================================
-// Audit Log (base v2.0, estendido v5.0)
-// ============================================================
 model AuditLog {
-  id           String   @id @default(uuid())
-  userId       String   @map("user_id")
   action       String
   resource     String
   resourceId   String?  @map("resource_id") @db.Uuid
@@ -67,80 +46,194 @@ model AuditLog {
   hash         String   @unique
   previousHash String?  @map("previous_hash")
   createdAt    DateTime @default(now()) @map("created_at")
+  id           String   @id @default(uuid()) @db.Uuid
+  userId       String   @map("user_id") @db.Uuid
+  user         User     @relation(fields: [userId], references: [id])
 
   @@index([resource, resourceId])
   @@map("audit_logs")
 }
 
-// ============================================================
-// Cliente (base v2.0)
-// ============================================================
 model Client {
-  id                String     @id @default(uuid())
-  cnpj              String     @unique
-  nomeRazaoSocial   String     @map("nome_razao_social")
-  nomeFantasia      String?    @map("nome_fantasia")
-  email             String?
-  telefone          String?
-  responsibleUserId String     @map("responsible_user_id")
-  responsibleUser   User       @relation(fields: [responsibleUserId], references: [id])
-  isActive          Boolean    @default(true) @map("is_active")
-  documents         Document[]
-  createdAt         DateTime   @default(now()) @map("created_at")
-  updatedAt         DateTime   @updatedAt @map("updated_at")
-
-  // v5.0 — Relações de Carteira
+  cnpj                 String                      @unique
+  nomeRazaoSocial      String                      @map("nome_razao_social")
+  nomeFantasia         String?                     @map("nome_fantasia")
+  email                String?
+  telefone             String?
+  isActive             Boolean                     @default(true) @map("is_active")
+  createdAt            DateTime                    @default(now()) @map("created_at")
+  updatedAt            DateTime                    @updatedAt @map("updated_at")
+  id                   String                      @id @default(uuid()) @db.Uuid
+  responsibleUserId    String                      @map("responsible_user_id") @db.Uuid
+  calculationSheets    CalculationSheet[]
   portfolioAssignments ClientPortfolioAssignment[]
-
-  // v5.0 — Cálculos
-  calculationSheets CalculationSheet[]
+  extraMetadata        Json?                       @default("{}") @map("extra_metadata")
+  responsibleUser      User                        @relation(fields: [responsibleUserId], references: [id])
+  documents            Document[]
 
   @@map("clients")
 }
 
-// ============================================================
-// Documento (base v2.0, versionamento v4.0, taxonomia v5.0)
-// ============================================================
 model Document {
-  id            String         @id @default(uuid())
-  fileName      String         @map("file_name")
-  fileSize      Int            @map("file_size")
-  mimeType      String         @map("mime_type")
-  storagePath   String         @map("storage_path")
+  fileName      String                   @map("file_name")
+  fileSize      Int                      @map("file_size")
+  mimeType      String                   @map("mime_type")
+  storagePath   String                   @map("storage_path")
   /// @deprecated Use categoryId instead. Mantido para compatibilidade.
-  documentType  DocumentType   @map("document_type")
-  status        DocumentStatus @default(PENDENTE)
-  dueDate       DateTime?      @map("due_date")
+  documentType  DocumentType             @map("document_type")
+  status        DocumentStatus           @default(PENDENTE)
+  dueDate       DateTime?                @map("due_date")
   competencia   DateTime?
-  tags          String[]       @default([])
-  clientId      String         @map("client_id")
-  client        Client         @relation(fields: [clientId], references: [id])
-  uploadedById  String         @map("uploaded_by_id")
-  uploadedBy    User           @relation(fields: [uploadedById], references: [id])
-
-  // v4.0 Versioning & Search
-  versionOf      String?       @map("version_of") @db.Uuid
-  versionOfDoc   Document?     @relation("DocumentVersions", fields: [versionOf], references: [id])
-  versions       Document[]    @relation("DocumentVersions")
-  versionNumber  Int           @default(1) @map("version_number") @db.SmallInt
-  searchVector   Unsupported("tsvector")? @map("search_vector")
-
-  // v5.0 — Taxonomia Hierárquica
-  categoryId    String?          @map("category_id") @db.Uuid
-  category      DocumentCategory? @relation(fields: [categoryId], references: [id])
-  extraMetadata Json?            @default("{}") @map("extra_metadata")
-
-  // v5.0 — Archival
-  archived      Boolean          @default(false)
-  archivedAt    DateTime?        @map("archived_at")
-
-  createdAt     DateTime       @default(now()) @map("created_at")
-  updatedAt     DateTime       @updatedAt @map("updated_at")
+  tags          String[]                 @default([])
+  versionOf     String?                  @map("version_of") @db.Uuid
+  versionNumber Int                      @default(1) @map("version_number") @db.SmallInt
+  searchVector  Unsupported("tsvector")? @map("search_vector")
+  categoryId    String?                  @map("category_id") @db.Uuid
+  extraMetadata Json?                    @default("{}") @map("extra_metadata")
+  archived      Boolean                  @default(false)
+  archivedAt    DateTime?                @map("archived_at")
+  createdAt     DateTime                 @default(now()) @map("created_at")
+  updatedAt     DateTime                 @updatedAt @map("updated_at")
+  id            String                   @id @default(uuid()) @db.Uuid
+  clientId      String                   @map("client_id") @db.Uuid
+  uploadedById  String                   @map("uploaded_by_id") @db.Uuid
+  accessKey     String?                  @unique @map("access_key")
+  category      DocumentCategory?        @relation(fields: [categoryId], references: [id])
+  client        Client                   @relation(fields: [clientId], references: [id])
+  uploadedBy    User                     @relation(fields: [uploadedById], references: [id])
+  versionOfDoc  Document?                @relation("DocumentVersions", fields: [versionOf], references: [id])
+  versions      Document[]               @relation("DocumentVersions")
 
   @@index([versionOf])
   @@index([categoryId])
   @@index([archived])
   @@map("documents")
+}
+
+model ClientPortfolio {
+  name        String                      @db.VarChar(100)
+  description String?
+  isActive    Boolean                     @default(true) @map("is_active")
+  createdAt   DateTime                    @default(now()) @map("created_at")
+  updatedAt   DateTime                    @updatedAt @map("updated_at")
+  id          String                      @id @default(uuid()) @db.Uuid
+  ownerUserId String                      @map("owner_user_id") @db.Uuid
+  clients     ClientPortfolioAssignment[]
+  owner       User                        @relation("PortfolioOwner", fields: [ownerUserId], references: [id])
+  members     PortfolioMember[]
+
+  @@map("client_portfolios")
+}
+
+model PortfolioMember {
+  permissionLevel PortfolioPermissionLevel @default(VIEW) @map("permission_level")
+  createdAt       DateTime                 @default(now()) @map("created_at")
+  id              String                   @id @default(uuid()) @db.Uuid
+  portfolioId     String                   @map("portfolio_id") @db.Uuid
+  userId          String                   @map("user_id") @db.Uuid
+  grantedById     String?                  @map("granted_by") @db.Uuid
+  grantedBy       User?                    @relation("MemberGrantedBy", fields: [grantedById], references: [id])
+  portfolio       ClientPortfolio          @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
+  user            User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([portfolioId, userId])
+  @@map("portfolio_members")
+}
+
+model ClientPortfolioAssignment {
+  assignedAt   DateTime        @default(now()) @map("assigned_at")
+  portfolioId  String          @map("portfolio_id") @db.Uuid
+  clientId     String          @map("client_id") @db.Uuid
+  assignedById String?         @map("assigned_by") @db.Uuid
+  assignedBy   User?           @relation("AssignedByUser", fields: [assignedById], references: [id])
+  client       Client          @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  portfolio    ClientPortfolio @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
+
+  @@id([portfolioId, clientId])
+  @@map("client_portfolio_assignments")
+}
+
+model DocumentCategory {
+  code             String             @unique @db.VarChar(20)
+  name             String             @db.VarChar(100)
+  description      String?
+  parentId         String?            @map("parent_id") @db.Uuid
+  level            Int                @db.SmallInt
+  requiredMetadata Json?              @default("{}") @map("required_metadata")
+  retentionYears   Int                @default(5) @map("retention_years")
+  isActive         Boolean            @default(true) @map("is_active")
+  createdAt        DateTime           @default(now()) @map("created_at")
+  id               String             @id @default(uuid()) @db.Uuid
+  parent           DocumentCategory?  @relation("CategoryHierarchy", fields: [parentId], references: [id])
+  children         DocumentCategory[] @relation("CategoryHierarchy")
+  documents        Document[]
+
+  @@map("document_categories")
+}
+
+model UserPermission {
+  resourceType PermissionResourceType @map("resource_type")
+  resourceId   String                 @map("resource_id") @db.Uuid
+  actions      String[]               @default(["VIEW"])
+  expiresAt    DateTime?              @map("expires_at")
+  createdAt    DateTime               @default(now()) @map("created_at")
+  id           String                 @id @default(uuid()) @db.Uuid
+  userId       String                 @map("user_id") @db.Uuid
+  grantedById  String?                @map("granted_by") @db.Uuid
+  grantedBy    User?                  @relation("PermissionGrantedBy", fields: [grantedById], references: [id])
+  user         User                   @relation("PermissionUser", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, resourceType, resourceId])
+  @@map("user_permissions")
+}
+
+model TaxRuleVersion {
+  ruleCode          String             @map("rule_code") @db.VarChar(30)
+  name              String             @db.VarChar(100)
+  description       String?
+  formula           Json
+  validFrom         DateTime           @map("valid_from") @db.Date
+  validUntil        DateTime?          @map("valid_until") @db.Date
+  createdAt         DateTime           @default(now()) @map("created_at")
+  id                String             @id @default(uuid()) @db.Uuid
+  createdById       String?            @map("created_by") @db.Uuid
+  calculationSheets CalculationSheet[]
+  createdBy         User?              @relation(fields: [createdById], references: [id])
+
+  @@index([ruleCode])
+  @@index([validFrom, validUntil])
+  @@map("tax_rule_versions")
+}
+
+model CalculationSheet {
+  competencia      DateTime          @db.Date
+  baseValue        BigInt            @map("base_value")
+  calculatedTax    BigInt            @map("calculated_tax")
+  appliedFormula   Json              @map("applied_formula")
+  status           CalculationStatus @default(DRAFT)
+  notes            String?
+  approvedAt       DateTime?         @map("approved_at")
+  createdAt        DateTime          @default(now()) @map("created_at")
+  updatedAt        DateTime          @updatedAt @map("updated_at")
+  id               String            @id @default(uuid()) @db.Uuid
+  clientId         String            @map("client_id") @db.Uuid
+  taxRuleVersionId String            @map("tax_rule_version_id") @db.Uuid
+  approvedById     String?           @map("approved_by") @db.Uuid
+  createdById      String            @map("created_by") @db.Uuid
+  approvedBy       User?             @relation("CalcApprovedBy", fields: [approvedById], references: [id])
+  client           Client            @relation(fields: [clientId], references: [id])
+  createdBy        User              @relation("CalcCreatedBy", fields: [createdById], references: [id])
+  taxRuleVersion   TaxRuleVersion    @relation(fields: [taxRuleVersionId], references: [id])
+
+  @@index([clientId, competencia])
+  @@index([status])
+  @@map("calculation_sheets")
+}
+
+enum Role {
+  ADMIN
+  ACCOUNTANT
+  AUXILIARY
 }
 
 enum DocumentType {
@@ -158,40 +251,7 @@ enum DocumentStatus {
   VENCIDO
   SCANNING
   VIRUS_DETECTED
-}
-
-// ============================================================
-// v5.0 — Carteiras de Clientes (Multitenant)
-// ============================================================
-model ClientPortfolio {
-  id          String    @id @default(uuid())
-  name        String    @db.VarChar(100)
-  description String?
-  ownerUserId String    @map("owner_user_id")
-  owner       User      @relation("PortfolioOwner", fields: [ownerUserId], references: [id])
-  isActive    Boolean   @default(true) @map("is_active")
-  createdAt   DateTime  @default(now()) @map("created_at")
-  updatedAt   DateTime  @updatedAt @map("updated_at")
-
-  members     PortfolioMember[]
-  clients     ClientPortfolioAssignment[]
-
-  @@map("client_portfolios")
-}
-
-model PortfolioMember {
-  id              String                    @id @default(uuid())
-  portfolioId     String                    @map("portfolio_id")
-  portfolio       ClientPortfolio           @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
-  userId          String                    @map("user_id")
-  user            User                      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  permissionLevel PortfolioPermissionLevel  @default(VIEW) @map("permission_level")
-  grantedById     String?                   @map("granted_by")
-  grantedBy       User?                     @relation("MemberGrantedBy", fields: [grantedById], references: [id])
-  createdAt       DateTime                  @default(now()) @map("created_at")
-
-  @@unique([portfolioId, userId])
-  @@map("portfolio_members")
+  METADATA_MISMATCH
 }
 
 enum PortfolioPermissionLevel {
@@ -200,111 +260,10 @@ enum PortfolioPermissionLevel {
   MANAGE
 }
 
-model ClientPortfolioAssignment {
-  portfolioId String          @map("portfolio_id")
-  portfolio   ClientPortfolio @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
-  clientId    String          @map("client_id")
-  client      Client          @relation(fields: [clientId], references: [id], onDelete: Cascade)
-  assignedById String?        @map("assigned_by")
-  assignedBy   User?          @relation("AssignedByUser", fields: [assignedById], references: [id])
-  assignedAt  DateTime        @default(now()) @map("assigned_at")
-
-  @@id([portfolioId, clientId])
-  @@map("client_portfolio_assignments")
-}
-
-// ============================================================
-// v5.0 — Taxonomia Hierárquica de Documentos
-// ============================================================
-model DocumentCategory {
-  id               String             @id @default(uuid())
-  code             String             @unique @db.VarChar(20)
-  name             String             @db.VarChar(100)
-  description      String?
-  parentId         String?            @map("parent_id") @db.Uuid
-  parent           DocumentCategory?  @relation("CategoryHierarchy", fields: [parentId], references: [id])
-  children         DocumentCategory[] @relation("CategoryHierarchy")
-  level            Int                @db.SmallInt
-  requiredMetadata Json?              @default("{}") @map("required_metadata")
-  retentionYears   Int                @default(5) @map("retention_years")
-  isActive         Boolean            @default(true) @map("is_active")
-  createdAt        DateTime           @default(now()) @map("created_at")
-
-  documents Document[]
-
-  @@map("document_categories")
-}
-
-// ============================================================
-// v5.0 — Permissões Granulares
-// ============================================================
-model UserPermission {
-  id           String                 @id @default(uuid())
-  userId       String                 @map("user_id")
-  user         User                   @relation("PermissionUser", fields: [userId], references: [id], onDelete: Cascade)
-  resourceType PermissionResourceType @map("resource_type")
-  resourceId   String                 @map("resource_id") @db.Uuid
-  actions      String[]               @default(["VIEW"])
-  grantedById  String?                @map("granted_by")
-  grantedBy    User?                  @relation("PermissionGrantedBy", fields: [grantedById], references: [id])
-  expiresAt    DateTime?              @map("expires_at")
-  createdAt    DateTime               @default(now()) @map("created_at")
-
-  @@unique([userId, resourceType, resourceId])
-  @@map("user_permissions")
-}
-
 enum PermissionResourceType {
   PORTFOLIO
   CATEGORY
   CLIENT
-}
-
-// ============================================================
-// v5.0 — Cálculos Tributários
-// ============================================================
-model TaxRuleVersion {
-  id          String    @id @default(uuid())
-  ruleCode    String    @map("rule_code") @db.VarChar(30)
-  name        String    @db.VarChar(100)
-  description String?
-  formula     Json
-  validFrom   DateTime  @map("valid_from") @db.Date
-  validUntil  DateTime? @map("valid_until") @db.Date
-  createdById String?   @map("created_by")
-  createdBy   User?     @relation(fields: [createdById], references: [id])
-  createdAt   DateTime  @default(now()) @map("created_at")
-
-  calculationSheets CalculationSheet[]
-
-  @@index([ruleCode])
-  @@index([validFrom, validUntil])
-  @@map("tax_rule_versions")
-}
-
-model CalculationSheet {
-  id                 String            @id @default(uuid())
-  clientId           String            @map("client_id")
-  client             Client            @relation(fields: [clientId], references: [id])
-  competencia        DateTime          @db.Date
-  taxRuleVersionId   String            @map("tax_rule_version_id")
-  taxRuleVersion     TaxRuleVersion    @relation(fields: [taxRuleVersionId], references: [id])
-  baseValue          Decimal           @map("base_value") @db.Decimal(15, 2)
-  calculatedTax      Decimal           @map("calculated_tax") @db.Decimal(15, 2)
-  appliedFormula     Json              @map("applied_formula")
-  status             CalculationStatus @default(DRAFT)
-  notes              String?
-  approvedById       String?           @map("approved_by")
-  approvedBy         User?             @relation("CalcApprovedBy", fields: [approvedById], references: [id])
-  approvedAt         DateTime?         @map("approved_at")
-  createdById        String            @map("created_by")
-  createdBy          User              @relation("CalcCreatedBy", fields: [createdById], references: [id])
-  createdAt          DateTime          @default(now()) @map("created_at")
-  updatedAt          DateTime          @updatedAt @map("updated_at")
-
-  @@index([clientId, competencia])
-  @@index([status])
-  @@map("calculation_sheets")
 }
 
 enum CalculationStatus {

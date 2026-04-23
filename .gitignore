@@ -63,3 +63,5 @@ Thumbs.db
 *.swp
 
 /src/generated/prisma
+.agents/
+scratch/

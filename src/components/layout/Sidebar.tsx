@@ -86,127 +86,138 @@ export function Sidebar() {
       {/* Mobile backdrop */}
       {sidebarMobileOpen && (
         <div
-          className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm lg:hidden"
+          className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm lg:hidden animate-in fade-in duration-300"
           onClick={closeMobileSidebar}
           aria-hidden="true"
         />
       )}
 
-      <nav
-        role="navigation"
-        aria-label="Menu principal"
+      <aside
+        aria-label="Navegação lateral"
+        aria-expanded={!sidebarCollapsed}
         className={cn(
-          "fixed inset-y-0 left-0 z-50 flex flex-col transition-all duration-300",
-          "bg-card/70 backdrop-blur-xl border-r border-border/50",
+          "fixed inset-y-0 left-0 z-50 flex flex-col transition-all duration-300 ease-[cubic-bezier(0.4,0,0.2,1)]",
+          "glass border-r border-border/10",
           // Desktop
           "lg:translate-x-0",
-          sidebarCollapsed ? "lg:w-16" : "lg:w-[280px]",
+          sidebarCollapsed ? "lg:w-20" : "lg:w-[280px]",
           // Mobile
           sidebarMobileOpen ? "translate-x-0 w-[280px]" : "-translate-x-full lg:translate-x-0"
         )}
       >
-        {/* Logo */}
-        <div className={cn(
-          "flex items-center gap-3 px-4 h-16 border-b border-border/50 shrink-0",
-          sidebarCollapsed && "lg:justify-center lg:px-0"
-        )}>
-          <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-accent shadow-[0_0_15px_rgba(0,255,65,0.4)] shrink-0">
-            <Leaf className="w-5 h-5 text-[#1A1A1A]" aria-hidden="true" />
-          </div>
-          {!sidebarCollapsed && (
-            <span className="font-bold text-sm tracking-tight leading-tight text-foreground/90">
-              Contabilidade<br />Cactos
-            </span>
-          )}
-        </div>
-
-        {/* Nav items */}
-        <div className="flex-1 overflow-y-auto py-4 px-2 custom-scrollbar">
-          <ul className="space-y-1.5" role="list">
-            {allowedNav.map((item) => {
-              const isActive = pathname.startsWith(item.href);
-              return (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    aria-current={isActive ? "page" : undefined}
-                    onClick={closeMobileSidebar}
-                    className={cn(
-                      "flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-200 interactive group",
-                      isActive
-                        ? "bg-accent/10 text-accent border border-accent/20 shadow-[inset_0_0_10px_rgba(0,255,65,0.05)]"
-                        : "text-muted-foreground hover:text-foreground hover:bg-accent/5"
-                    )}
-                    title={sidebarCollapsed ? item.label : undefined}
-                  >
-                    <item.icon className={cn(
-                      "w-5 h-5 shrink-0 transition-transform group-hover:scale-110",
-                      isActive && "text-accent drop-shadow-[0_0_5px_rgba(0,255,65,0.5)]"
-                    )} aria-hidden="true" />
-                    {!sidebarCollapsed && (
-                      <span className="flex-1">{item.label}</span>
-                    )}
-                    {isActive && !sidebarCollapsed && (
-                      <div className="w-1 h-4 rounded-full bg-accent animate-pulse" />
-                    )}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-
-        {/* Footer: Config + Collapse + User */}
-        <div className="border-t border-border/50 px-2 py-3 space-y-1.5 shrink-0">
-          <Link
-            href="/perfil"
-            onClick={closeMobileSidebar}
-            className={cn(
-              "flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-accent/5 transition-all interactive",
-              sidebarCollapsed && "lg:justify-center"
-            )}
-            title={sidebarCollapsed ? "Configurações" : undefined}
-          >
-            <Settings className="w-5 h-5 shrink-0" aria-hidden="true" />
-            {!sidebarCollapsed && <span>Config.</span>}
-          </Link>
-
-          {/* Collapse toggle — desktop only */}
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={toggleSidebar}
-            className="hidden lg:flex w-full items-center gap-3 px-3 text-muted-foreground hover:text-foreground"
-            aria-label={sidebarCollapsed ? "Expandir sidebar" : "Recolher sidebar"}
-          >
-            <ChevronLeft
-              className={cn("w-5 h-5 transition-transform shrink-0", sidebarCollapsed && "rotate-180")}
-              aria-hidden="true"
-            />
-            {!sidebarCollapsed && <span className="text-sm">Recolher</span>}
-          </Button>
-
-          {/* User info */}
-          {session?.user && (
-            <div className={cn(
-              "flex items-center gap-3 px-3 py-2 mt-1",
-              sidebarCollapsed && "lg:justify-center"
-            )}>
-              <div className="flex items-center justify-center w-8 h-8 rounded-full bg-accent/20 text-accent text-xs font-bold shrink-0">
-                {getInitials(session.user.name ?? "")}
-              </div>
-              {!sidebarCollapsed && (
-                <div className="min-w-0">
-                  <p className="text-sm font-medium truncate">{session.user.name}</p>
-                  <p className="text-xs text-muted-foreground truncate capitalize">
-                    {role === "ADMIN" ? "Admin" : role === "ACCOUNTANT" ? "Contador" : "Auxiliar"}
-                  </p>
-                </div>
-              )}
+        <nav role="navigation" aria-label="Menu principal" className="flex flex-col h-full">
+          {/* Logo */}
+          <div className={cn(
+            "flex items-center gap-3 px-4 h-16 border-b border-border/10 shrink-0",
+            sidebarCollapsed && "lg:justify-center lg:px-0"
+          )}>
+            <div className="flex items-center justify-center w-9 h-9 rounded-xl bg-primary neon-glow shrink-0 transition-transform hover:rotate-6">
+              <Leaf className="w-5 h-5 text-black" aria-hidden="true" />
             </div>
-          )}
-        </div>
-      </nav>
+            {!sidebarCollapsed && (
+              <div className="flex flex-col">
+                <span className="font-bold text-sm tracking-tight leading-none text-foreground">
+                  Contabilidade
+                </span>
+                <span className="font-bold text-accent text-sm tracking-tight">
+                  Cactos
+                </span>
+              </div>
+            )}
+          </div>
+
+          {/* Nav items */}
+          <div className="flex-1 overflow-y-auto py-6 px-3 custom-scrollbar">
+            <ul className="space-y-2" role="list">
+              {allowedNav.map((item) => {
+                const isActive = pathname.startsWith(item.href);
+                return (
+                  <li key={item.href} role="listitem">
+                    <Link
+                      href={item.href}
+                      aria-current={isActive ? "page" : undefined}
+                      onClick={closeMobileSidebar}
+                      className={cn(
+                        "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 interactive group",
+                        "focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none",
+                        isActive
+                          ? "bg-primary/10 text-primary border border-primary/20 shadow-[inset_0_0_15px_rgba(0,255,65,0.05)]"
+                          : "text-muted-foreground hover:text-foreground hover:bg-neutral-500/5"
+                      )}
+                      title={sidebarCollapsed ? item.label : undefined}
+                    >
+                      <item.icon className={cn(
+                        "w-5 h-5 shrink-0 transition-transform group-hover:scale-110 group-active:scale-95",
+                        isActive && "text-primary drop-shadow-[0_0_8px_rgba(0,255,65,0.5)]"
+                      )} aria-hidden="true" />
+                      {!sidebarCollapsed && (
+                        <span className="flex-1 truncate">{item.label}</span>
+                      )}
+                      {isActive && !sidebarCollapsed && (
+                        <div className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse shadow-[0_0_8px_rgba(0,255,65,0.8)]" />
+                      )}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+
+          {/* Footer */}
+          <div className="mt-auto border-t border-border/10 p-3 space-y-2">
+            <Link
+              href="/perfil"
+              onClick={closeMobileSidebar}
+              className={cn(
+                "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-neutral-500/5 transition-all interactive",
+                "focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none",
+                sidebarCollapsed && "lg:justify-center"
+              )}
+              title={sidebarCollapsed ? "Configurações" : undefined}
+            >
+              <Settings className="w-5 h-5 shrink-0" aria-hidden="true" />
+              {!sidebarCollapsed && <span>Configurações</span>}
+            </Link>
+
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={toggleSidebar}
+              className={cn(
+                "hidden lg:flex w-full items-center gap-3 px-3 h-10 text-muted-foreground hover:text-foreground hover:bg-neutral-500/5",
+                sidebarCollapsed && "justify-center"
+              )}
+              aria-label={sidebarCollapsed ? "Expandir sidebar" : "Recolher sidebar"}
+            >
+              <ChevronLeft
+                className={cn("w-5 h-5 transition-transform duration-300", sidebarCollapsed && "rotate-180")}
+                aria-hidden="true"
+              />
+              {!sidebarCollapsed && <span className="text-sm">Recolher Menu</span>}
+            </Button>
+
+            {/* User Profile Summary */}
+            {session?.user && (
+              <div className={cn(
+                "flex items-center gap-3 px-3 py-3 rounded-xl bg-muted/30 border border-border/5",
+                sidebarCollapsed && "lg:justify-center lg:px-0 lg:bg-transparent lg:border-none"
+              )}>
+                <div className="flex items-center justify-center w-9 h-9 rounded-full bg-primary/20 text-primary text-xs font-bold shrink-0 border border-primary/20">
+                  {getInitials(session.user.name ?? "U")}
+                </div>
+                {!sidebarCollapsed && (
+                  <div className="min-w-0 flex-1 leading-tight">
+                    <p className="text-sm font-semibold truncate text-foreground">{session.user.name}</p>
+                    <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-bold mt-0.5">
+                      {role === "ADMIN" ? "Administrador" : role === "ACCOUNTANT" ? "Contador" : "Auxiliar"}
+                    </p>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </nav>
+      </aside>
     </>
   );
 }

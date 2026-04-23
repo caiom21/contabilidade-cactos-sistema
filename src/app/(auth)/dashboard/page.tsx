@@ -13,7 +13,8 @@ import {
   Clock,
   CheckCircle2,
   TrendingDown,
-  AlertCircle
+  AlertCircle,
+  Zap
 } from "lucide-react";
 import { formatDate } from "@/lib/utils/formatters";
 import { getAccessibleClientIds } from "@/lib/rbac/portfolio";
@@ -62,7 +63,7 @@ async function getDashboardStats(userId: string) {
   const in7Days = new Date(now);
   in7Days.setDate(in7Days.getDate() + 7);
 
-  const [total, clients, expiring, expired, expiringDocuments] = await Promise.all([
+  const [total, clients, expiring, expired, expiringDocuments, autoDrafts] = await Promise.all([
     prisma.document.count({ where: { clientId: { in: accessibleClientIds }, archived: false } }),
     prisma.client.count({ where: { id: { in: accessibleClientIds }, isActive: true } }),
     prisma.document.count({
@@ -95,6 +96,13 @@ async function getDashboardStats(userId: string) {
       orderBy: { dueDate: "asc" },
       take: 5,
     }),
+    prisma.calculationSheet.count({
+      where: {
+        clientId: { in: accessibleClientIds },
+        status: "DRAFT",
+        notes: { contains: "Automação v6.0" }
+      }
+    })
   ]);
 
   const inDay = total > 0 ? Math.round(((total - expired) / total) * 100) : 100;
@@ -106,9 +114,12 @@ async function getDashboardStats(userId: string) {
     inDay, 
     expiringDocuments,
     compliance,
-    overdueSummary
+    overdueSummary,
+    autoDrafts
   };
 }
+
+import { cn } from "@/lib/utils";
 
 export default async function DashboardPage() {
   const session = await auth();
@@ -139,18 +150,24 @@ export default async function DashboardPage() {
           icon={FileText}
         />
         <KPICard
-          label="Clientes"
+          label="Clientes Ativos"
           value={stats.clients ?? 0}
           icon={Users}
         />
         <KPICard
-          label="Vencendo em 7 dias"
+          label="Vencendo Breve"
           value={stats.expiring ?? 0}
           icon={Clock}
           variant={(stats.expiring ?? 0) > 0 ? "warning" : "default"}
         />
         <KPICard
-          label="Compliance Vital"
+          label="Auto-Drafts Pendentes"
+          value={stats.autoDrafts ?? 0}
+          icon={Zap}
+          variant={(stats.autoDrafts ?? 0) > 0 ? "success" : "default"}
+        />
+        <KPICard
+          label="Taxa de Compliance"
           value={`${stats.inDay ?? 0}%`}
           icon={CheckCircle2}
           variant="success"
@@ -158,75 +175,88 @@ export default async function DashboardPage() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* v5.0 — Top Compliance (from MVs) */}
-        <div className="lg:col-span-2 rounded-xl glass border border-border/50 p-6 space-y-4">
+        {/* v5.0 — Alertas de Compliance */}
+        <div className="lg:col-span-2 rounded-2xl glass border border-border/10 p-6 space-y-6 shadow-sm">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
-              <TrendingDown className="w-4 h-4 text-accent" />
-              Menor Compliance (Alerta)
-            </h2>
+            <div className="space-y-1">
+              <h2 className="text-sm font-bold uppercase tracking-widest text-muted-foreground flex items-center gap-2">
+                <TrendingDown className="w-4 h-4 text-primary" />
+                Atenção ao Compliance
+              </h2>
+              <p className="text-xs text-muted-foreground/60">Clientes com menor taxa de regularidade documental</p>
+            </div>
           </div>
-          <div className="space-y-4">
+          <div className="grid grid-cols-1 gap-3">
             {stats.compliance.length > 0 ? (
               stats.compliance.map((c: any) => (
-                <div key={c.client_id} className="group flex items-center justify-between p-3 rounded-lg hover:bg-white/5 border border-transparent hover:border-border/50 transition-all">
+                <div key={c.client_id} className="group flex items-center justify-between p-4 rounded-xl hover:bg-neutral-500/5 border border-border/5 hover:border-primary/20 transition-all interactive">
                   <div className="space-y-1">
-                    <p className="text-sm font-semibold">{c.nome_razao_social}</p>
-                    <p className="text-xs text-muted-foreground">Último upload: {c.last_upload ? formatDate(new Date(c.last_upload)) : 'Nunca'}</p>
-                  </div>
-                  <div className="text-right space-y-1">
-                    <p className={cn(
-                      "text-sm font-bold",
-                      c.compliance_pct < 50 ? "text-red-500" : "text-yellow-500"
-                    )}>
-                      {c.compliance_pct}%
+                    <p className="text-sm font-bold text-foreground/90 group-hover:text-primary transition-colors">{c.nome_razao_social}</p>
+                    <p className="text-[10px] text-muted-foreground font-mono uppercase tracking-tight">
+                      Visto em: {c.last_upload ? formatDate(new Date(c.last_upload)) : 'Nunca'}
                     </p>
-                    <div className="w-32 h-1.5 bg-muted rounded-full overflow-hidden">
+                  </div>
+                  <div className="text-right space-y-2">
+                    <p className={cn(
+                      "text-sm font-black font-mono",
+                      Number(c.compliance_pct) < 50 ? "text-destructive" : "text-primary shadow-primary/20"
+                    )}>
+                      {Number(c.compliance_pct)}%
+                    </p>
+                    <div className="w-32 h-1 bg-muted/30 rounded-full overflow-hidden">
                       <div 
                         className={cn(
                           "h-full transition-all duration-1000",
-                          c.compliance_pct < 50 ? "bg-red-500" : "bg-yellow-500"
+                          Number(c.compliance_pct) < 50 ? "bg-destructive" : "bg-primary neon-glow"
                         )}
-                        style={{ width: `${c.compliance_pct}%` }}
+                        style={{ width: `${Number(c.compliance_pct)}%` }}
                       />
                     </div>
                   </div>
                 </div>
               ))
             ) : (
-              <p className="text-sm text-muted-foreground italic text-center py-8">Nenhum dado de compliance disponível ainda.</p>
+              <div className="py-12 flex flex-col items-center justify-center text-center opacity-40">
+                <CheckCircle2 className="w-12 h-12 mb-3" />
+                <p className="text-sm font-medium">Compliance 100%</p>
+                <p className="text-xs">Nenhuma pendência crítica detectada.</p>
+              </div>
             )}
           </div>
         </div>
 
-        {/* v5.0 — Resumo de Pendências Reais */}
-        <div className="rounded-xl glass border border-border/50 p-6 space-y-4">
-          <h2 className="text-sm font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 text-yellow-500" />
-            Vencidos Críticos
-          </h2>
-          <div className="space-y-4">
+        {/* v5.0 — Vencidos Críticos */}
+        <div className="rounded-2xl glass border border-border/10 p-6 space-y-6 shadow-sm">
+          <div className="space-y-1">
+            <h2 className="text-sm font-bold uppercase tracking-widest text-muted-foreground flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 text-warning" />
+              Prioridade Máxima
+            </h2>
+            <p className="text-xs text-muted-foreground/60">Documentos com vencimento crítico</p>
+          </div>
+          <div className="space-y-3">
             {stats.overdueSummary.length > 0 ? (
               stats.overdueSummary.map((s: any, idx: number) => (
-                <div key={idx} className="flex flex-col gap-1 p-3 rounded-lg bg-yellow-500/5 border border-yellow-500/10">
+                <div key={idx} className="flex flex-col gap-2 p-4 rounded-xl bg-warning/5 border border-warning/10 hover:border-warning/30 transition-all">
                   <div className="flex justify-between items-start">
-                    <p className="text-xs font-bold text-yellow-600 dark:text-yellow-500">{s.category_name}</p>
-                    <p className="text-[10px] font-medium bg-yellow-500/10 px-1.5 py-0.5 rounded text-yellow-600">{s.days_overdue} dias</p>
+                    <span className="text-[10px] font-black text-warning uppercase tracking-tighter">{s.category_name}</span>
+                    <span className="text-[10px] font-bold bg-warning/10 px-2 py-0.5 rounded-full text-warning border border-warning/20">
+                      {String(s.days_overdue)}d atraso
+                    </span>
                   </div>
-                  <p className="text-[13px] font-medium truncate">{s.nome_razao_social}</p>
+                  <p className="text-sm font-bold truncate text-foreground/90">{s.nome_razao_social}</p>
                 </div>
               ))
             ) : (
-              <p className="text-sm text-muted-foreground italic text-center py-8">Sem documentos vencidos críticos.</p>
+              <div className="py-12 flex flex-col items-center justify-center text-center opacity-40">
+                <AlertCircle className="w-12 h-12 mb-3" />
+                <p className="text-sm font-medium">Tudo em dia</p>
+                <p className="text-xs">Nenhum vencimento crítico pendente.</p>
+              </div>
             )}
           </div>
         </div>
       </div>
     </PageContainer>
   );
-}
-
-// Helper utility (needed because of the import issue earlier)
-function cn(...inputs: any[]) {
-  return inputs.filter(Boolean).join(" ");
 }

@@ -34,6 +34,13 @@
   --color-accent-surface: var(--accent-surface);
   --color-surface-hover: var(--surface-hover);
 
+  --color-success: #10B981;
+  --color-success-foreground: #FFFFFF;
+  --color-warning: #F59E0B;
+  --color-warning-foreground: #FFFFFF;
+  --color-info: #3B82F6;
+  --color-info-foreground: #FFFFFF;
+
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -42,6 +49,7 @@
   --animate-glow: glow 3s ease-in-out infinite;
   --animate-glow-strong: glow-strong 2.5s ease-in-out infinite;
   --animate-float: float 6s ease-in-out infinite;
+  --animate-pulse-subtle: pulse-subtle 3s ease-in-out infinite;
 
   @keyframes glow {
     0%, 100% { box-shadow: 0 0 15px rgba(0, 255, 65, 0.2); }
@@ -57,22 +65,27 @@
     0%, 100% { transform: translateY(0); }
     50% { transform: translateY(-5px); }
   }
+
+  @keyframes pulse-subtle {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.8; }
+  }
 }
 
 :root {
   --background: #FFFFFF;
   --foreground: #1A1A1A;
   
-  --card: #F8F9FA;
+  --card: #FFFFFF;
   --card-foreground: #1A1A1A;
   
   --popover: #FFFFFF;
   --popover-foreground: #1A1A1A;
   
   --primary: #00FF41;
-  --primary-foreground: #1A1A1A;
+  --primary-foreground: #FFFFFF;
   
-  --secondary: transparent;
+  --secondary: #F1F3F5;
   --secondary-foreground: #1A1A1A;
   
   --muted: #F8F9FA;
@@ -92,14 +105,14 @@
   --accent-surface: #E6FFF0;
   --surface-hover: #F1F3F5;
   
-  --radius: 0.5rem; /* 8px */
+  --radius: 0.625rem; /* 10px — SDD v5 update */
 }
 
 .dark {
   --background: #1A1D23;
   --foreground: #F8F9FA;
   
-  --card: #25282E;
+  --card: #21252B;
   --card-foreground: #F8F9FA;
   
   --popover: #1A1D23;
@@ -108,7 +121,7 @@
   --primary: #00FF41;
   --primary-foreground: #000000;
   
-  --secondary: transparent;
+  --secondary: #2D3139;
   --secondary-foreground: #F8F9FA;
   
   --muted: #25282E;
@@ -120,8 +133,8 @@
   --destructive: #FF4D5E;
   --destructive-foreground: #FFFFFF;
   
-  --border: #3A3E47;
-  --input: #3A3E47;
+  --border: #2D3139;
+  --input: #2D3139;
   --ring: #00FF41;
 
   --accent-dim: #00E03A;
@@ -134,44 +147,48 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground transition-colors duration-200;
+    @apply bg-background text-foreground transition-colors duration-200 antialiased;
+    font-feature-settings: "ss01", "ss02", "cv01", "cv02";
   }
   
-  /* Utilities customizadas do SDD para Estética Premium */
+  /* SDD Premium Utilities */
   .interactive {
     @apply transition-all duration-300 ease-[cubic-bezier(0.4,0,0.2,1)];
   }
   .active-state {
-    @apply active:scale-[0.97] active:brightness-95;
+    @apply active:scale-[0.98] active:brightness-95;
   }
   .glass {
-    @apply bg-background/70 backdrop-blur-md border border-white/10;
+    @apply bg-background/60 backdrop-blur-xl border border-white/5;
+  }
+  .dark .glass {
+    @apply bg-black/40 border-white/5;
   }
   .neon-border {
-    @apply border-accent/30 shadow-[0_0_15px_rgba(0,255,65,0.15)] hover:border-accent/60 hover:shadow-[0_0_25px_rgba(0,255,65,0.25)];
+    @apply border-accent/20 shadow-[0_0_15px_rgba(0,255,65,0.1)] hover:border-accent/50 hover:shadow-[0_0_25px_rgba(0,255,65,0.2)];
   }
   .neon-glow {
-    @apply shadow-[0_0_20px_rgba(0,255,65,0.3)] hover:shadow-[0_0_35px_rgba(0,255,65,0.5)];
+    @apply shadow-[0_0_20px_rgba(0,255,65,0.2)] hover:shadow-[0_0_35px_rgba(0,255,65,0.4)];
   }
   .glow-sm {
-    @apply drop-shadow-[0_0_5px_rgba(0,255,65,0.3)];
+    @apply drop-shadow-[0_0_5px_rgba(0,255,65,0.25)];
   }
   .glow-md {
-    @apply drop-shadow-[0_0_10px_rgba(0,255,65,0.5)];
+    @apply drop-shadow-[0_0_10px_rgba(0,255,65,0.4)];
   }
+  
   .custom-scrollbar {
     scrollbar-width: thin;
-    scrollbar-color: var(--accent) transparent;
+    scrollbar-color: var(--border) transparent;
   }
   .custom-scrollbar::-webkit-scrollbar {
     width: 6px;
   }
-  .custom-scrollbar::-webkit-scrollbar-track {
-    background: transparent;
-  }
   .custom-scrollbar::-webkit-scrollbar-thumb {
-    background: var(--accent);
-    border-radius: 10px;
-    opacity: 0.5;
+    @apply bg-border/50 rounded-full hover:bg-border transition-colors;
+  }
+
+  .skip-link {
+    @apply absolute left-[-9999px] top-0 z-[100] bg-primary text-primary-foreground p-3 focus:left-0 focus:top-0;
   }
 }

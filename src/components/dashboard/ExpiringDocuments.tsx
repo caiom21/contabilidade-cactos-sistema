@@ -28,11 +28,13 @@ function getDayLabel(daysLeft: number | null): string {
   return `Vence em ${daysLeft}d`;
 }
 
-function getIndicator(daysLeft: number | null): string {
-  if (daysLeft === null) return "🔵";
-  if (daysLeft < 0) return "🔴";
-  if (daysLeft <= 3) return "🟡";
-  return "🟡";
+import { AlertCircle, Clock, Circle } from "lucide-react";
+
+function StatusIndicator({ daysLeft }: { daysLeft: number | null }) {
+  if (daysLeft === null) return <Circle className="w-3.5 h-3.5 text-muted-foreground" />;
+  if (daysLeft < 0) return <AlertCircle className="w-3.5 h-3.5 text-destructive glow-sm" />;
+  if (daysLeft <= 3) return <Clock className="w-3.5 h-3.5 text-yellow-500" />;
+  return <Circle className="w-3.5 h-3.5 text-muted-foreground" />;
 }
 
 export function ExpiringDocuments({ documents }: ExpiringDocumentsProps) {
@@ -55,9 +57,7 @@ export function ExpiringDocuments({ documents }: ExpiringDocumentsProps) {
               className="flex items-center justify-between gap-4 p-3 rounded-lg hover:bg-muted transition-colors group"
             >
               <div className="flex items-center gap-3 min-w-0">
-                <span aria-hidden="true" role="img" className="text-base shrink-0">
-                  {getIndicator(daysLeft)}
-                </span>
+                <StatusIndicator daysLeft={daysLeft} />
                 <div className="min-w-0">
                   <p className="text-sm font-medium truncate group-hover:text-accent transition-colors">
                     {doc.documentType} · {doc.client.nomeRazaoSocial}

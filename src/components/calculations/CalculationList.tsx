@@ -1,11 +1,15 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
-import { FileText, CheckCircle, Clock, XCircle } from "lucide-react";
+import { FileText, CheckCircle, Clock, XCircle, Loader2, FileDown } from "lucide-react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useSession } from "next-auth/react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { formatMoney } from "@/lib/utils/money";
 
 interface Calculation {
   id: string;
@@ -31,15 +35,60 @@ interface CalculationListProps {
 }
 
 export function CalculationList({ clientId }: CalculationListProps) {
+  const queryClient = useQueryClient();
+  const { data: session } = useSession();
+
   const { data, isLoading } = useQuery<{ data: Calculation[] }>({
     queryKey: ["calculations", clientId],
-    queryFn: () => {
+    queryFn: async () => {
       const params = new URLSearchParams();
       if (clientId) params.set("clientId", clientId);
-      return fetch(`/api/calculations?${params}`).then((r) => r.json());
+      const res = await fetch(`/api/calculations?${params}`);
+      if (!res.ok) throw new Error("Falha ao carregar históricos");
+      return res.json();
     },
     staleTime: 2 * 60 * 1000,
   });
+
+  const approveMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const res = await fetch(`/api/calculations/${id}/approve`, {
+        method: "POST",
+      });
+      if (!res.ok) {
+        const error = await res.json();
+        throw new Error(error.error || "Erro ao aprovar cálculo");
+      }
+      return res.json();
+    },
+    onSuccess: () => {
+      toast.success("Cálculo aprovado com sucesso!");
+      queryClient.invalidateQueries({ queryKey: ["calculations"] });
+    },
+    onError: (error: any) => {
+      toast.error(error.message);
+    },
+  });
+
+  async function handleDownloadPDF(calcId: string) {
+    try {
+      const res = await fetch(`/api/calculations/${calcId}/export/pdf`, { method: "POST" });
+      if (!res.ok) throw new Error("Erro ao gerar PDF");
+      
+      const blob = await res.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `Relatorio_Cactus_${calcId.slice(0, 8)}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+    } catch (error) {
+      toast.error("Falha no download do relatório");
+    }
+  }
+
+  const canApprove = session?.user?.role === "ADMIN" || session?.user?.role === "ACCOUNTANT";
 
   if (isLoading) {
     return (
@@ -91,16 +140,51 @@ export function CalculationList({ clientId }: CalculationListProps) {
 
             <div className="text-right shrink-0">
               <p className="text-sm font-bold font-mono">
-                R$ {Number(calc.calculatedTax).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+                {formatMoney(BigInt(calc.calculatedTax))}
               </p>
               <p className="text-xs text-muted-foreground">
-                Base: R$ {Number(calc.baseValue).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+                Base: {formatMoney(BigInt(calc.baseValue))}
               </p>
             </div>
 
-            <Badge variant="outline" className={cn("shrink-0", statusConfig.className)}>
-              {statusConfig.label}
-            </Badge>
+            <div className="flex flex-col items-end gap-2">
+              <Badge variant="outline" className={cn("shrink-0", statusConfig.className)}>
+                {statusConfig.label}
+              </Badge>
+              {calc.status === "APPROVED" && calc.approvedBy && (
+                <p className="text-[10px] text-muted-foreground italic">
+                  Aprovado por: {calc.approvedBy.name}
+                </p>
+              )}
+            </div>
+
+            {calc.status === "DRAFT" && canApprove && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="ml-2 border-accent/50 text-accent hover:bg-accent/10 h-8"
+                onClick={() => approveMutation.mutate(calc.id)}
+                disabled={approveMutation.isPending}
+              >
+                {approveMutation.isPending && approveMutation.variables === calc.id ? (
+                  <Loader2 className="w-3 h-3 animate-spin" />
+                ) : (
+                  "Aprovar"
+                )}
+              </Button>
+            )}
+
+            {calc.status === "APPROVED" && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="ml-2 text-accent hover:bg-accent/10 h-8 gap-1"
+                onClick={() => handleDownloadPDF(calc.id)}
+              >
+                <FileDown className="w-4 h-4" />
+                PDF
+              </Button>
+            )}
           </div>
         );
       })}

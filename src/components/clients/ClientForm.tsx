@@ -4,7 +4,8 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Loader2 } from "lucide-react";
+import { Loader2, Search } from "lucide-react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -15,16 +16,21 @@ import { ClientSchema, type ClientInput } from "@/lib/validators/client";
 interface ClientFormProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  defaultValues?: Partial<ClientInput> & { id?: string };
+  defaultValues?: Partial<ClientInput> & { id?: string; extraMetadata?: any };
   mode?: "create" | "edit";
 }
 
 export function ClientForm({ open, onOpenChange, defaultValues, mode = "create" }: ClientFormProps) {
   const queryClient = useQueryClient();
+  const [isLookingUp, setIsLookingUp] = useState(false);
 
-  const { data: users } = useQuery<{ id: string; name: string }[]>({
+  const { data: users, isLoading: isLoadingUsers } = useQuery<{ id: string; name: string }[]>({
     queryKey: ["users-select"],
-    queryFn: () => fetch("/api/users").then((r) => r.json()),
+    queryFn: async () => {
+      const res = await fetch("/api/users");
+      if (!res.ok) throw new Error("Falha ao carregar usuários");
+      return res.json();
+    },
     staleTime: 5 * 60 * 1000,
   });
 
@@ -32,12 +38,48 @@ export function ClientForm({ open, onOpenChange, defaultValues, mode = "create" 
     register,
     handleSubmit,
     setValue,
+    watch,
     reset,
     formState: { errors },
   } = useForm<ClientInput>({
-    resolver: zodResolver(ClientSchema),
-    defaultValues: defaultValues ?? {},
+    resolver: zodResolver(ClientSchema) as any,
+    defaultValues: {
+      ...(defaultValues as any),
+      regime: defaultValues?.extraMetadata?.regime || "NORMAL",
+    },
   });
+
+  const cnpjValue = watch("cnpj");
+
+  const handleLookup = async () => {
+    if (!cnpjValue || cnpjValue.replace(/\D/g, "").length !== 14) {
+      toast.error("Formato de CNPJ inválido para consulta");
+      return;
+    }
+
+    setIsLookingUp(true);
+    try {
+      const cleanCnpj = cnpjValue.replace(/\D/g, "");
+      const res = await fetch(`/api/clients/lookup/${cleanCnpj}`);
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.error || "Erro ao consultar CNPJ");
+      }
+
+      // Preencher campos
+      setValue("nomeRazaoSocial", data.razaoSocial);
+      if (data.nomeFantasia) setValue("nomeFantasia", data.nomeFantasia);
+      if (data.email) setValue("email", data.email);
+      if (data.telefone) setValue("telefone", data.telefone);
+      
+      toast.success("Dados preenchidos via Receita Federal!");
+    } catch (error: any) {
+      toast.error(error.message || "Erro na consulta");
+    } finally {
+      setIsLookingUp(false);
+    }
+  };
 
   const mutation = useMutation({
     mutationFn: async (data: ClientInput) => {
@@ -48,7 +90,13 @@ export function ClientForm({ open, onOpenChange, defaultValues, mode = "create" 
       const res = await fetch(url, {
         method,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
+        body: JSON.stringify({
+          ...data,
+          extraMetadata: {
+            ...(defaultValues?.extraMetadata as any || {}),
+            regime: data.regime
+          }
+        }),
       });
       if (!res.ok) {
         const err = await res.json();
@@ -92,15 +140,42 @@ export function ClientForm({ open, onOpenChange, defaultValues, mode = "create" 
               <p className="text-xs text-destructive mt-1">{errors.nomeRazaoSocial.message}</p>
             )}
           </div>
+          
+          <div>
+            <Label htmlFor="client-fantasia">Nome Fantasia</Label>
+            <Input
+              id="client-fantasia"
+              className="mt-1.5"
+              placeholder="Nome da Marca"
+              {...register("nomeFantasia")}
+            />
+          </div>
 
           <div>
             <Label htmlFor="client-cnpj">CNPJ *</Label>
-            <Input
-              id="client-cnpj"
-              className="mt-1.5 font-mono"
-              placeholder="00.000.000/0001-00"
-              {...register("cnpj")}
-            />
+            <div className="flex gap-2 mt-1.5">
+              <Input
+                id="client-cnpj"
+                className="font-mono flex-1"
+                placeholder="00.000.000/0001-00"
+                {...register("cnpj")}
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                onClick={handleLookup}
+                disabled={isLookingUp || mode === "edit"}
+                title="Consultar na Receita Federal"
+                className="shrink-0 h-10 w-10"
+              >
+                {isLookingUp ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Search className="w-4 h-4" />
+                )}
+              </Button>
+            </div>
             {errors.cnpj && (
               <p className="text-xs text-destructive mt-1">{errors.cnpj.message}</p>
             )}
@@ -131,20 +206,48 @@ export function ClientForm({ open, onOpenChange, defaultValues, mode = "create" 
           <div>
             <Label htmlFor="client-responsible">Contador responsável *</Label>
             <Select
-              defaultValue={defaultValues?.responsibleUserId}
+              value={watch("responsibleUserId")}
               onValueChange={(v) => setValue("responsibleUserId", v as string)}
             >
               <SelectTrigger id="client-responsible" className="mt-1.5">
                 <SelectValue placeholder="Selecionar contador" />
               </SelectTrigger>
               <SelectContent>
-                {users?.map((u) => (
-                  <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>
-                ))}
+                {isLoadingUsers ? (
+                  <div className="p-2 text-xs text-muted-foreground animate-pulse">Carregando...</div>
+                ) : Array.isArray(users) ? (
+                  users.map((u) => (
+                    <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>
+                  ))
+                ) : (
+                  <div className="p-2 text-xs text-destructive">Erro ao carregar lista</div>
+                )}
               </SelectContent>
             </Select>
             {errors.responsibleUserId && (
               <p className="text-xs text-destructive mt-1">{errors.responsibleUserId.message}</p>
+            )}
+          </div>
+
+          <div>
+            <Label htmlFor="client-regime">Regime Tributário (v6.0) *</Label>
+            <Select
+              value={watch("regime")}
+              onValueChange={(v) => setValue("regime", v as "SN" | "NORMAL")}
+            >
+              <SelectTrigger id="client-regime" className="mt-1.5 border-accent/30 focus:ring-accent/20">
+                <SelectValue placeholder="Selecionar regime" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="SN">Simples Nacional (SN)</SelectItem>
+                <SelectItem value="NORMAL">Regime Normal (Lucro Presumido/Real)</SelectItem>
+              </SelectContent>
+            </Select>
+            <p className="text-[10px] text-muted-foreground mt-1.5 leading-relaxed">
+              Define automaticamente as fórmulas de ICMS Antecipado e ST na fronteira.
+            </p>
+            {errors.regime && (
+              <p className="text-xs text-destructive mt-1">{errors.regime.message}</p>
             )}
           </div>
 

@@ -33,10 +33,17 @@ export default function LoginPage() {
       redirect: false,
     })) as any;
 
-    if (result?.error === "MFA_REQUIRED") {
+    if (result?.error === "MFA_REQUIRED" || result?.error === "ADMIN_MFA_REQUIRED") {
       setMfaRequired(true);
+      setError("Código MFA obrigatório para esta conta.");
       return;
     }
+
+    if (result?.error === "MFA_NOT_CONFIGURED") {
+      setError("MFA não configurado. Entre em contato com o suporte.");
+      return;
+    }
+
     if (result?.error) {
       setError("E-mail ou senha inválidos");
       return;
@@ -131,20 +138,19 @@ export default function LoginPage() {
               )}
             </div>
 
-            {mfaRequired && (
-              <div>
-                <Label htmlFor="login-totp">Código MFA (6 dígitos)</Label>
-                <Input
-                  id="login-totp"
-                  type="text"
-                  inputMode="numeric"
-                  maxLength={6}
-                  placeholder="000000"
-                  className="mt-1.5 font-mono tracking-widest"
-                  {...register("totpCode")}
-                />
-              </div>
-            )}
+            <div className="space-y-2">
+              <Label htmlFor="login-totp">Código MFA (Obrigatório para Admins)</Label>
+              <Input
+                id="login-totp"
+                type="text"
+                inputMode="numeric"
+                maxLength={6}
+                placeholder="000000"
+                className="mt-1.5 font-mono tracking-widest border-accent/20 focus:border-accent"
+                {...register("totpCode")}
+              />
+              <p className="text-[10px] text-muted-foreground">Insira o código de 6 dígitos do seu aplicativo autenticador.</p>
+            </div>
 
             <Button
               type="submit"

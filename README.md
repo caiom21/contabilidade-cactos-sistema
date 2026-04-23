@@ -6,23 +6,27 @@ Sistema de gestão contábil inteligente com arquitetura multitenant, taxonomia 
 
 Este repositório foi atualizado para a arquitetura **SDD v5.0**. Siga os passos abaixo para migrar sua base de dados existente no Supabase:
 
-### 1. Preparação do Banco de Dados
-Certifique-se de que a extensão `pg_cron` está habilitada no seu projeto Supabase:
-- Vá em **Database** -> **Extensions** -> Pesquise por `pg_cron` e ative.
+### 1. Preparação e Padronização
+O sistema agora utiliza o padrão **UUID Nativo** do PostgreSQL para todos os identificadores. 
+- Certifique-se de que a extensão `pg_cron` está habilitada no seu projeto Supabase (Database -> Extensions).
+- Verifique se a variável `DATABASE_URL` no seu `.env` está apontando para o banco remoto.
 
-### 2. Execução das Migrações
-Execute os scripts SQL localizados em `prisma/migrations/` no **SQL Editor** do Supabase, seguindo a ordem numérica estrita:
+### 2. Sincronização Automática
+Em vez de executar múltiplos scripts manuais, utilize o fluxo consolidado:
 
-1.  `001_client_portfolios.sql` - Estrutura de multitenancy.
-2.  `002_document_categories.sql` - Taxonomia hierárquica.
-3.  `003_granular_permissions.sql` - RBAC fino.
-4.  `004_calculation_sheets.sql` - Engine de cálculos.
-5.  `005_extra_metadata_documents.sql` - Metadados flexíveis.
-6.  `006_rbac_functions.sql` - Funções de segurança SQL.
-7.  `007_lifecycle_triggers.sql` - Imutabilidade e arquivamento.
-8.  `008_materialized_views.sql` - Otimização do Dashboard.
-9.  `009_pg_cron_schedule.sql` - Agendamento de tarefas.
-10. `010_data_migration_v4_v5.sql` - **Migração de dados legados**.
+```bash
+# Sincroniza o esquema (Tabelas e Índices)
+npx prisma db push --accept-data-loss
+
+# Aplica Lógica SQL Avançada (Triggers, Functions, Views)
+npx prisma db execute --file prisma/migrations/v5_logic_only.sql
+
+# Popula o banco com dados de teste v5.0
+npx prisma db execute --file prisma/seed_v5.sql
+```
+
+> [!IMPORTANT]
+> O script `v5_logic_only.sql` contém o motor de permissões (RBAC) e triggers de auditoria vitais para o funcionamento do sistema. Não pule esta etapa.
 
 ### 3. Variáveis de Ambiente
 Atualize seu `.env` com as novas chaves necessárias:

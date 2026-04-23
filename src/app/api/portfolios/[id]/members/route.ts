@@ -2,62 +2,55 @@ export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 import { withAuth } from "@/lib/auth/withAuth";
 import { createAuditLog } from "@/lib/db/audit";
-import { AddMemberSchema, UpdateMemberSchema } from "@/lib/validators/portfolio.schema";
-import { clearPermissionCache } from "@/lib/rbac/access-control";
+import { z } from "zod";
 
-// GET /api/portfolios/[id]/members
-export const GET = withAuth("READ", "PORTFOLIO", async (req, ctx, session) => {
-  try {
-    const { id } = await ctx.params;
-    const { prisma } = await import("@/lib/db");
-    const members = await prisma.portfolioMember.findMany({
-      where: { portfolioId: id as string },
-      include: {
-        user: { select: { id: true, name: true, email: true, role: true } },
-        grantedBy: { select: { id: true, name: true } },
-      },
-      orderBy: { createdAt: "desc" },
-    });
-    return NextResponse.json(members);
-  } catch (error) {
-    console.error(error);
-    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
-  }
+const AddMemberSchema = z.object({
+  userId: z.string().uuid(),
+  permissionLevel: z.enum(["VIEW", "EDIT", "MANAGE"]),
 });
 
-// POST /api/portfolios/[id]/members
-export const POST = withAuth("MANAGE", "PORTFOLIO", async (req, ctx, session) => {
+// POST /api/portfolios/[id]/members — Adicionar Membro
+export const POST = withAuth("CREATE", "PORTFOLIO", async (req, ctx, session) => {
   try {
-    const { id } = await ctx.params;
-    const body = await req.json();
-    const validation = AddMemberSchema.safeParse(body);
-    if (!validation.success) {
-      return NextResponse.json(
-        { error: "Dados inválidos", details: validation.error.format() },
-        { status: 400 }
-      );
+    if (session.user.role !== "ADMIN") {
+      return NextResponse.json({ error: "Apenas administradores podem adicionar membros" }, { status: 403 });
     }
 
+    const { id: portfolioId } = await ctx.params;
+    const body = await req.json();
+    const validation = AddMemberSchema.safeParse(body);
+
+    if (!validation.success) {
+      return NextResponse.json({ error: "Dados inválidos", details: validation.error.format() }, { status: 400 });
+    }
+
+    const { userId, permissionLevel } = validation.data;
     const { prisma } = await import("@/lib/db");
-    const member = await prisma.portfolioMember.create({
-      data: {
-        portfolioId: id as string,
-        userId: validation.data.userId,
-        permissionLevel: validation.data.permissionLevel,
-        grantedById: session.user.id,
-      },
-      include: {
-        user: { select: { id: true, name: true } },
-      },
+
+    // Verificar se já é membro
+    const existing = await prisma.portfolioMember.findUnique({
+      where: { portfolioId_userId: { portfolioId: portfolioId as string, userId } }
     });
 
-    clearPermissionCache();
+    if (existing) {
+      return NextResponse.json({ error: "Usuário já é membro desta carteira" }, { status: 409 });
+    }
+
+    const member = await prisma.portfolioMember.create({
+      data: {
+        portfolioId: portfolioId as string,
+        userId,
+        permissionLevel,
+        grantedById: session.user.id
+      },
+      include: { user: { select: { name: true } } }
+    });
 
     await createAuditLog({
       userId: session.user.id,
-      action: "CREATE",
-      resource: "PORTFOLIO_MEMBER",
-      details: { portfolioId: id, memberId: member.id, userId: validation.data.userId },
+      action: "ADD_MEMBER",
+      resource: "PORTFOLIO",
+      details: { portfolioId, memberUserId: userId, memberName: member.user.name, permissionLevel },
       ipAddress: req.headers.get("x-forwarded-for"),
       userAgent: req.headers.get("user-agent"),
     });

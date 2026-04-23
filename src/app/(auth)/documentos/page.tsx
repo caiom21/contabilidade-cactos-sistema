@@ -11,6 +11,7 @@ import { UploadModal } from "@/components/documents/UploadModal";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { useFiltersStore } from "@/store/filters.store";
 import { toast } from "sonner";
+import { useSession } from "next-auth/react";
 
 export default function DocumentosPage() {
   const [uploadOpen, setUploadOpen] = useState(false);
@@ -18,6 +19,10 @@ export default function DocumentosPage() {
   const [selected, setSelected] = useState<string[]>([]);
   const { filters, setPage } = useFiltersStore();
   const queryClient = useQueryClient();
+  const { data: session } = useSession();
+
+  const role = session?.user?.role ?? "AUXILIARY";
+  const canDelete = role === "ADMIN" || role === "ACCOUNTANT";
 
   const queryKey = ["documents", filters];
 
@@ -71,7 +76,7 @@ export default function DocumentosPage() {
       actions={
         <Button
           onClick={() => setUploadOpen(true)}
-          className="bg-accent text-[#1A1A1A] hover:bg-accent-dim"
+          className="bg-accent text-[#1A1A1A] hover:bg-accent-dim glow-sm"
           id="new-upload-btn"
         >
           <Plus className="w-4 h-4 mr-2" aria-hidden="true" />
@@ -99,7 +104,7 @@ export default function DocumentosPage() {
         selected={selected}
         onToggleSelect={toggleSelect}
         onToggleAll={toggleAll}
-        onDelete={(id) => setDeleteId(id)}
+        onDelete={canDelete ? (id) => setDeleteId(id) : undefined}
       />
 
       {/* Pagination */}

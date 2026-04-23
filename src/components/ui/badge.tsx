@@ -15,13 +15,13 @@ const badgeVariants = cva(
           "border-transparent bg-destructive text-destructive-foreground shadow hover:bg-destructive/80",
         outline: "text-foreground",
         success:
-          "border-transparent bg-accent/20 text-accent-foreground border-accent/30",
+          "border border-accent/20 bg-accent/10 text-accent font-bold glow-sm",
         warning:
-          "border-transparent bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300",
+          "border border-yellow-500/20 bg-yellow-500/10 text-yellow-600 dark:text-yellow-500 font-bold",
         error:
-          "border-transparent bg-destructive/10 text-destructive border-destructive/20",
+          "border border-destructive/20 bg-destructive/10 text-destructive font-bold",
         info:
-          "border-transparent bg-sky-100 text-sky-800 dark:bg-sky-900/30 dark:text-sky-300",
+          "border border-sky-500/20 bg-sky-500/10 text-sky-600 dark:text-sky-500 font-bold",
       },
     },
     defaultVariants: {

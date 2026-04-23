@@ -11,6 +11,7 @@ const STATUS_CONFIG: Record<
   VENCIDO: { label: "Vencido", variant: "error" },
   SCANNING: { label: "Escaneando", variant: "info" },
   VIRUS_DETECTED: { label: "Vírus Detectado", variant: "error" },
+  METADATA_MISMATCH: { label: "CNPJ Divergente", variant: "error" },
 };
 
 interface StatusBadgeProps {

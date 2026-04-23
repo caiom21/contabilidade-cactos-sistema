@@ -31,15 +31,23 @@ export function DocumentFilters() {
     setSearch(debouncedSearch);
   }, [debouncedSearch, setSearch]);
 
-  const { data: clients } = useQuery<{ id: string; nomeRazaoSocial: string }[]>({
+  const { data: clients, isLoading: isLoadingClients } = useQuery<{ id: string; nomeRazaoSocial: string }[]>({
     queryKey: ["clients-select"],
-    queryFn: () => fetch("/api/clients").then((r) => r.json()),
+    queryFn: async () => {
+      const res = await fetch("/api/clients");
+      if (!res.ok) throw new Error("Falha ao carregar clientes");
+      return res.json();
+    },
     staleTime: 5 * 60 * 1000,
   });
 
-  const { data: portfolios } = useQuery<{ id: string; name: string }[]>({
+  const { data: portfolios, isLoading: isLoadingPortfolios } = useQuery<{ id: string; name: string }[]>({
     queryKey: ["portfolios-select"],
-    queryFn: () => fetch("/api/portfolios").then((r) => r.json()),
+    queryFn: async () => {
+      const res = await fetch("/api/portfolios");
+      if (!res.ok) throw new Error("Falha ao carregar carteiras");
+      return res.json();
+    },
     staleTime: 5 * 60 * 1000,
   });
 
@@ -87,9 +95,15 @@ export function DocumentFilters() {
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="ALL">Todos os clientes</SelectItem>
-            {clients?.map((c) => (
-              <SelectItem key={c.id} value={c.id}>{c.nomeRazaoSocial}</SelectItem>
-            ))}
+            {isLoadingClients ? (
+              <div className="p-2 text-xs text-muted-foreground animate-pulse">Carregando...</div>
+            ) : Array.isArray(clients) ? (
+              clients.map((c) => (
+                <SelectItem key={c.id} value={c.id}>{c.nomeRazaoSocial}</SelectItem>
+              ))
+            ) : (
+              <div className="p-2 text-xs text-destructive">Erro ao carregar</div>
+            )}
           </SelectContent>
         </Select>
 
@@ -106,9 +120,15 @@ export function DocumentFilters() {
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="ALL">Todas as carteiras</SelectItem>
-            {portfolios?.map((p) => (
-              <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
-            ))}
+            {isLoadingPortfolios ? (
+              <div className="p-2 text-xs text-muted-foreground animate-pulse">Carregando...</div>
+            ) : Array.isArray(portfolios) ? (
+              portfolios.map((p) => (
+                <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
+              ))
+            ) : (
+              <div className="p-2 text-xs text-destructive">Erro ao carregar</div>
+            )}
           </SelectContent>
         </Select>
 

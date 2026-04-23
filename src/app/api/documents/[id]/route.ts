@@ -9,6 +9,13 @@ import { checkDocumentPermission } from "@/lib/rbac/access-control";
 export const GET = withAuth("READ", "DOCUMENT", async (req, ctx, session) => {
   try {
     const { id } = await ctx.params;
+    
+    // v6.0 — Validação de UUID p/ evitar crash no base de dados
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id as string);
+    if (!isUuid) {
+      return NextResponse.json({ error: "Identificador inválido (UUID esperado)" }, { status: 404 });
+    }
+
     const { prisma } = await import("@/lib/db");
 
     // v5.0 — Verificar permissão granular
@@ -39,6 +46,12 @@ export const GET = withAuth("READ", "DOCUMENT", async (req, ctx, session) => {
 export const PATCH = withAuth("UPDATE", "DOCUMENT", async (req, ctx, session) => {
   try {
     const { id } = await ctx.params;
+
+    // v6.0 — Validação de UUID p/ evitar crash no base de dados
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id as string);
+    if (!isUuid) {
+      return NextResponse.json({ error: "Identificador inválido (UUID esperado)" }, { status: 404 });
+    }
 
     // v5.0 — Verificar permissão granular
     const canUpload = await checkDocumentPermission(session.user.id, id as string, "UPLOAD");
@@ -89,6 +102,12 @@ export const DELETE = withAuth("DELETE", "DOCUMENT", async (req, ctx, session) =
   try {
     const { prisma } = await import("@/lib/db");
     const { id } = await ctx.params;
+
+    // v6.0 — Validação de UUID p/ evitar crash no base de dados
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id as string);
+    if (!isUuid) {
+      return NextResponse.json({ error: "Identificador inválido (UUID esperado)" }, { status: 404 });
+    }
 
     // v5.0 — Verificar permissão granular (DELETE requer ADMIN)
     const canDelete = await checkDocumentPermission(session.user.id, id as string, "DELETE");

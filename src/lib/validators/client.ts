@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as z from "zod";
 
 function validateCNPJ(cnpj: string): boolean {
   cnpj = cnpj.replace(/[^\d]+/g, '');
@@ -36,9 +36,11 @@ function validateCNPJ(cnpj: string): boolean {
 export const ClientSchema = z.object({
   cnpj: z.string().refine(validateCNPJ, { message: "CNPJ Inválido" }),
   nomeRazaoSocial: z.string().min(3, "Mínimo 3 caracteres"),
+  nomeFantasia: z.string().optional().nullable(),
   email: z.string().email("E-mail inválido").optional().nullable(),
   telefone: z.string().optional().nullable(),
   responsibleUserId: z.string().uuid("Vínculo de usuário inválido"),
+  regime: z.string().refine(v => ["SN", "NORMAL"].includes(v), { message: "Selecione o regime tributário" }).default("NORMAL"),
 });
 
 export type ClientInput = z.infer<typeof ClientSchema>;

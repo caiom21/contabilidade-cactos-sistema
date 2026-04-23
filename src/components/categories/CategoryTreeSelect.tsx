@@ -100,12 +100,16 @@ export function CategoryTreeSelect({
 
   const { data: categories, isLoading } = useQuery<Category[]>({
     queryKey: ["categories-tree"],
-    queryFn: () => fetch("/api/categories").then((r) => r.json()),
+    queryFn: async () => {
+      const res = await fetch("/api/categories");
+      if (!res.ok) throw new Error("Falha ao carregar categorias");
+      return res.json();
+    },
     staleTime: 10 * 60 * 1000,
   });
 
   const selectedCategory = useMemo(() => {
-    if (!value || !categories) return null;
+    if (!value || !Array.isArray(categories)) return null;
     const findById = (cats: Category[]): Category | null => {
       for (const cat of cats) {
         if (cat.id === value) return cat;
@@ -149,7 +153,7 @@ export function CategoryTreeSelect({
             <div className="p-4 text-center text-sm text-muted-foreground">
               Carregando categorias...
             </div>
-          ) : categories && categories.length > 0 ? (
+          ) : Array.isArray(categories) && categories.length > 0 ? (
             <div className="py-1">
               {categories.map((cat) => (
                 <CategoryNode

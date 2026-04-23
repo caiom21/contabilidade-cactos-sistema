@@ -3,8 +3,9 @@ import { NextResponse } from "next/server";
 import { withAuth } from "@/lib/auth/withAuth";
 import { createAuditLog } from "@/lib/db/audit";
 import { CreateCalculationSchema } from "@/lib/validators/calculation.schema";
-import { calculateTax, snapshotFormula, decimalToNumber } from "@/lib/calculations/tax-engine";
+import { calculateTax, snapshotFormula } from "@/lib/calculations/tax-engine";
 import { userCanAccessClient } from "@/lib/rbac/access-control";
+import { toCents, centsToNumber } from "@/lib/utils/money";
 
 // GET /api/calculations
 export const GET = withAuth("READ", "CALCULATION", async (req, _ctx, session) => {
@@ -78,9 +79,14 @@ export const POST = withAuth("CREATE", "CALCULATION", async (req, _ctx, session)
         clientId: validation.data.clientId,
         competencia: validation.data.competencia,
         taxRuleVersionId: validation.data.taxRuleVersionId,
-        baseValue: validation.data.baseValue,
+        baseValue: toCents(validation.data.baseValue),
         calculatedTax: result.calculatedTax,
-        appliedFormula: { ...result.appliedFormula, breakdown: result.breakdown },
+        appliedFormula: { 
+          ...result.appliedFormula, 
+          breakdown: Object.fromEntries(
+            Object.entries(result.breakdown).map(([k, v]) => [k, v.toString()])
+          ) 
+        },
         notes: validation.data.notes,
         createdById: session.user.id,
         status: "DRAFT",
@@ -98,8 +104,8 @@ export const POST = withAuth("CREATE", "CALCULATION", async (req, _ctx, session)
       details: {
         id: calculation.id,
         clientId: calculation.clientId,
-        baseValue: decimalToNumber(calculation.baseValue),
-        calculatedTax: decimalToNumber(calculation.calculatedTax),
+        baseValue: centsToNumber(calculation.baseValue),
+        calculatedTax: centsToNumber(calculation.calculatedTax),
       },
       ipAddress: req.headers.get("x-forwarded-for"),
       userAgent: req.headers.get("user-agent"),

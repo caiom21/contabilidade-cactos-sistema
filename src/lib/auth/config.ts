@@ -32,24 +32,19 @@ export const authConfig: NextAuthConfig = {
         const validPassword = await verifyPassword(user.passwordHash, password);
         if (!validPassword) return null;
 
-        // Se MFA habilitado, validar TOTP
-        if (user.mfaEnabled) {
-          if (!totpCode) {
-            throw new Error("MFA_REQUIRED");
-          }
-
-          const { verifyTOTP } = await import("@/lib/auth/mfa");
-          const validTotp = verifyTOTP(user.mfaSecret!, totpCode);
-          
-          if (!validTotp) {
-            throw new Error("INVALID_MFA");
-          }
+        // MFA é OBRIGATÓRIO para todos os usuários v6.0 (TDAID Ciclo 3)
+        if (!user.mfaEnabled || !user.mfaSecret) {
+          throw new Error("MFA_NOT_CONFIGURED");
         }
 
-        // Admin DEVE ter MFA
-        if (user.role === "ADMIN" && !user.mfaEnabled) {
-          throw new Error("ADMIN_MFA_REQUIRED");
+        if (!totpCode) {
+          throw new Error("MFA_REQUIRED");
         }
+
+        const { verifyTOTP } = await import("@/lib/auth/mfa");
+        const validTotp = verifyTOTP(user.mfaSecret, totpCode);
+        
+        if (!validTotp) return null;
 
         // Atualizar último login
         await prisma.user.update({
@@ -62,6 +57,7 @@ export const authConfig: NextAuthConfig = {
           email: user.email,
           name: user.name,
           role: user.role,
+          mfaEnabled: user.mfaEnabled,
         };
       },
     }),
@@ -86,6 +82,7 @@ export const authConfig: NextAuthConfig = {
       if (user) {
         token.id = user.id;
         token.role = user.role;
+        token.mfaEnabled = user.mfaEnabled;
       }
 
       // Permitir atualização de sessão
@@ -100,6 +97,7 @@ export const authConfig: NextAuthConfig = {
       if (token) {
         session.user.id = token.id as string;
         session.user.role = token.role as Role;
+        session.user.mfaEnabled = token.mfaEnabled as boolean;
       }
       return session;
     },

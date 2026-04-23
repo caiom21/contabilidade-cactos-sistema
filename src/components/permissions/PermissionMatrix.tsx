@@ -39,7 +39,11 @@ export function PermissionMatrix() {
 
   const { data: permissions, isLoading } = useQuery<Permission[]>({
     queryKey: ["permissions"],
-    queryFn: () => fetch("/api/permissions").then((r) => r.json()),
+    queryFn: async () => {
+      const res = await fetch("/api/permissions");
+      if (!res.ok) throw new Error("Falha ao carregar permissões");
+      return res.json();
+    },
   });
 
   const revokeMutation = useMutation({
@@ -64,7 +68,7 @@ export function PermissionMatrix() {
     );
   }
 
-  if (!permissions || permissions.length === 0) {
+  if (!Array.isArray(permissions) || permissions.length === 0) {
     return (
       <div className="flex flex-col items-center gap-4 py-12 text-center">
         <div className="p-4 rounded-full bg-muted">

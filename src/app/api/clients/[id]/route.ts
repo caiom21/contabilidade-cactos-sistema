@@ -10,6 +10,13 @@ export const GET = withAuth(
   "CLIENT",
   async (req, ctx, session) => {
     const { id } = (await ctx.params) as { id: string };
+
+    // v6.0 — Validação de UUID p/ evitar crash no base de dados
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+    if (!isUuid) {
+      return NextResponse.json({ error: "Identificador inválido (UUID esperado)" }, { status: 404 });
+    }
+
     try {
       const { prisma } = await import("@/lib/db");
       const client = await prisma.client.findUnique({
@@ -55,6 +62,13 @@ export const PUT = withAuth(
   "CLIENT",
   async (req, ctx, session) => {
     const { id } = (await ctx.params) as { id: string };
+
+    // v6.0 — Validação de UUID p/ evitar crash no base de dados
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+    if (!isUuid) {
+      return NextResponse.json({ error: "Identificador inválido (UUID esperado)" }, { status: 404 });
+    }
+
     try {
       const body = await req.json();
       const validation = ClientSchema.safeParse(body);
@@ -98,6 +112,13 @@ export const DELETE = withAuth(
   "CLIENT",
   async (req, ctx, session) => {
     const { id } = (await ctx.params) as { id: string };
+
+    // v6.0 — Validação de UUID p/ evitar crash no base de dados
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+    if (!isUuid) {
+      return NextResponse.json({ error: "Identificador inválido (UUID esperado)" }, { status: 404 });
+    }
+
     try {
       const { prisma } = await import("@/lib/db");
       const client = await prisma.client.findUnique({ where: { id } });

@@ -13,6 +13,11 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
   const { id } = await params;
+  
+  // v6.0 — Validação de UUID p/ evitar crash no Prisma
+  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+  if (!isUuid) return { title: "Não Encontrado" };
+
   const { prisma } = await import("@/lib/db");
   const client = await prisma.client.findUnique({ where: { id } });
   return { title: client?.nomeRazaoSocial ?? "Cliente" };
@@ -24,6 +29,11 @@ export default async function ClienteDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+  
+  // v6.0 — Validação de UUID p/ evitar crash no Prisma
+  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+  if (!isUuid) notFound();
+
   const { prisma } = await import("@/lib/db");
   const client = await prisma.client.findUnique({
     where: { id },

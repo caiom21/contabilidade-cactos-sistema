@@ -41,6 +41,7 @@ export function DocumentViewer({ documentId, fileName, mimeType }: DocumentViewe
 
   // Initial fetch
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchSignedUrl();
   }, [fetchSignedUrl]);
 

@@ -6,16 +6,19 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Loader2 } from "lucide-react";
+import { Loader2, ShieldAlert, ShieldCheck, Fingerprint } from "lucide-react";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { UpdateProfileSchema, type UpdateProfileInput } from "@/lib/validators/user.schema";
 import { getInitials } from "@/lib/utils/formatters";
+import { MFASetupModal } from "@/components/auth/MFASetupModal";
+import { Badge } from "@/components/ui/badge";
 
 export default function PerfilPage() {
   const { data: session, update } = useSession();
+  const [isMfaModalOpen, setIsMfaModalOpen] = useState(false);
 
   const {
     register,
@@ -122,7 +125,56 @@ export default function PerfilPage() {
             )}
           </Button>
         </form>
+
+        <div className="my-10 h-[1px] w-full bg-border opacity-10" />
+
+        <div className="space-y-6 pb-20">
+          <div className="flex items-center gap-3">
+            <Fingerprint className="w-6 h-6 text-accent" />
+            <h2 className="text-xl font-bold tracking-tight">Segurança da Conta</h2>
+          </div>
+
+          <div className="p-6 rounded-2xl border border-white/5 bg-white/5 backdrop-blur-md flex items-center justify-between group hover:border-accent/30 transition-all">
+            <div className="flex gap-4">
+              <div className="w-12 h-12 rounded-xl bg-black/20 flex items-center justify-center border border-white/10">
+                {(session?.user as any)?.mfaEnabled ? (
+                  <ShieldCheck className="w-6 h-6 text-success" />
+                ) : (
+                  <ShieldAlert className="w-6 h-6 text-warning" />
+                )}
+              </div>
+              <div className="flex-1">
+                <div className="flex items-center gap-2">
+                  <h3 className="text-sm font-bold">Autenticação de Dois Fatores (MFA)</h3>
+                  <Badge variant={(session?.user as any)?.mfaEnabled ? "success" : "warning"} className="text-[10px]">
+                    {(session?.user as any)?.mfaEnabled ? "ATIVO" : "NÃO CONFIGURADO"}
+                  </Badge>
+                </div>
+                <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
+                  {(session?.user as any)?.mfaEnabled
+                    ? "Sua conta está protegida com autenticação via aplicativo (TOTP)."
+                    : "Adicione uma camada extra de segurança usando o Google Authenticator ou Authy."}
+                </p>
+              </div>
+            </div>
+            {! (session?.user as any)?.mfaEnabled && (
+              <Button 
+                variant="outline" 
+                className="border-accent/40 text-accent hover:bg-accent/10 font-bold"
+                onClick={() => setIsMfaModalOpen(true)}
+              >
+                CONFIGURAR MFA
+              </Button>
+            )}
+          </div>
+        </div>
       </div>
+
+      <MFASetupModal 
+        open={isMfaModalOpen} 
+        onOpenChange={setIsMfaModalOpen}
+        onSuccess={() => update({ mfaEnabled: true })}
+      />
     </PageContainer>
   );
 }

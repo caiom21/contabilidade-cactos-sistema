@@ -3,7 +3,9 @@ import { Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { QueryProvider } from "@/components/providers/query-provider";
+import { SessionProvider } from "@/components/providers/session-provider";
 import { Toaster } from "@/components/ui/sonner";
+import { NotificationProvider } from "@/components/providers/notification-provider";
 
 const fontSans = Inter({
   variable: "--font-sans",
@@ -40,10 +42,14 @@ export default function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
-          <QueryProvider>
-            {children}
-            <Toaster richColors closeButton position="top-right" />
-          </QueryProvider>
+          <SessionProvider>
+            <QueryProvider>
+              <NotificationProvider>
+                {children}
+                <Toaster richColors closeButton position="top-right" />
+              </NotificationProvider>
+            </QueryProvider>
+          </SessionProvider>
         </ThemeProvider>
       </body>
     </html>

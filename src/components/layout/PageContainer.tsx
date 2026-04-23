@@ -16,10 +16,14 @@ export function PageContainer({
   actions,
 }: PageContainerProps) {
   return (
-    <div className={cn(
-      "flex flex-col gap-6 p-6 animate-in fade-in slide-in-from-bottom-2 duration-700",
-      className
-    )}>
+    <div 
+      id="main-content"
+      tabIndex={-1}
+      className={cn(
+        "flex flex-col gap-6 p-6 animate-in fade-in slide-in-from-bottom-2 duration-700 outline-none",
+        className
+      )}
+    >
       {(title || actions) && (
         <div className="flex items-start justify-between gap-4">
           <div className="space-y-1">

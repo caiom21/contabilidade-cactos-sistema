@@ -33,6 +33,14 @@ export default async function AuditoriaPage() {
   const logs = await prisma.auditLog.findMany({
     orderBy: { createdAt: "desc" },
     take: 50,
+    include: {
+      user: {
+        select: {
+          name: true,
+          email: true,
+        },
+      },
+    },
   });
 
   return (
@@ -52,12 +60,14 @@ export default async function AuditoriaPage() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {logs.map((log) => (
+            {logs.map((log: any) => (
               <TableRow key={log.id}>
                 <TableCell className="text-sm font-mono text-muted-foreground whitespace-nowrap">
                   {formatDateTime(log.createdAt)}
                 </TableCell>
-                <TableCell className="text-sm font-mono text-xs">{log.userId.slice(0, 8)}…</TableCell>
+                <TableCell className="text-sm font-medium">
+                  {log.user?.name || log.user?.email || "Sistema"}
+                </TableCell>
                 <TableCell>
                   <Badge variant={ACTION_COLORS[log.action] ?? "outline"}>
                     {log.action}

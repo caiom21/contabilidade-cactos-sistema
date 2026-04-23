@@ -19,9 +19,9 @@ export const CreateTaxRuleSchema = z.object({
 // Calculation Sheet Schemas
 // ============================================================
 export const CreateCalculationSchema = z.object({
-  clientId: z.string().uuid("Selecione um cliente válido"),
+  clientId: z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, "ID de cliente inválido"),
   competencia: z.coerce.date(),
-  taxRuleVersionId: z.string().uuid("Selecione uma regra tributária"),
+  taxRuleVersionId: z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, "ID de regra inválido"),
   baseValue: z.number().positive("Valor base deve ser positivo"),
   notes: z.string().max(1000).optional(),
 });

@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { formatCNPJ } from "@/lib/utils/formatters";
+import { cn } from "@/lib/utils";
 import { Users } from "lucide-react";
 import type { Client, User } from "@prisma/client";
 
@@ -20,70 +21,97 @@ interface ClientListProps {
   isLoading?: boolean;
 }
 
-export function ClientList({ clients, isLoading }: ClientListProps) {
-  if (isLoading) {
-    return (
-      <div className="space-y-3" aria-busy="true" aria-label="Carregando clientes...">
-        {Array.from({ length: 5 }).map((_, i) => (
-          <Skeleton key={i} className="h-20 w-full rounded-xl" />
-        ))}
-      </div>
-    );
-  }
+import { AdaptiveTable } from "@/components/ui/adaptive-table";
 
-  if (clients.length === 0) {
-    return (
-      <EmptyState
-        icon={Users}
-        title="Nenhum cliente encontrado"
-        description="Cadastre o primeiro cliente para começar."
-      />
-    );
-  }
+export function ClientList({ clients, isLoading }: ClientListProps) {
+  const columns = [
+    {
+      header: "Cliente",
+      accessorKey: "nomeRazaoSocial",
+      cell: (client: ClientWithUser) => (
+        <div className="flex items-center gap-3">
+          <div className="flex items-center justify-center w-9 h-9 rounded-xl bg-primary/10 border border-primary/20 text-primary font-bold text-xs shrink-0 transition-transform hover:rotate-6">
+            {client.nomeRazaoSocial.slice(0, 2).toUpperCase()}
+          </div>
+          <div className="min-w-0">
+            <p className="font-semibold text-sm truncate text-foreground group-hover:text-primary transition-colors">
+              {client.nomeRazaoSocial}
+            </p>
+            <p className="text-[10px] font-mono text-muted-foreground uppercase">{formatCNPJ(client.cnpj)}</p>
+          </div>
+        </div>
+      ),
+    },
+    {
+      header: "Responsável",
+      accessorKey: "responsibleUser.name",
+      cell: (client: ClientWithUser) => (
+        <div className="flex flex-col">
+          <span className="text-sm font-medium">{client.responsibleUser.name}</span>
+          <span className="text-[10px] text-muted-foreground uppercase tracking-tight">Atribuído</span>
+        </div>
+      ),
+    },
+    {
+      header: "Contagem",
+      accessorKey: "_count.documents",
+      cell: (client: ClientWithUser) => (
+        <Badge variant="outline" className="bg-muted/30 border-border/10 text-[10px] py-0 h-5">
+          {client._count?.documents ?? 0} Docs
+        </Badge>
+      ),
+    },
+    {
+      header: "Status",
+      accessorKey: "isActive",
+      cell: (client: ClientWithUser) => (
+        <Badge 
+          variant={client.isActive ? "success" : "outline"} 
+          className={cn(
+            "text-[10px] h-5",
+            client.isActive ? "bg-primary/20 text-primary border-primary/30" : "bg-muted/50"
+          )}
+        >
+          {client.isActive ? "ATIVO" : "INATIVO"}
+        </Badge>
+      ),
+    },
+    {
+      header: "Ações",
+      accessorKey: "actions",
+      className: "text-right",
+      cell: (client: ClientWithUser) => (
+        <div className="flex items-center justify-end gap-1">
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            render={<Link href={`/clientes/${client.id}`} />} 
+            className="h-8 w-8 hover:bg-primary/10 hover:text-primary transition-colors interactive"
+            aria-label={`Ver ${client.nomeRazaoSocial}`}
+          >
+            <Eye className="w-4 h-4" aria-hidden="true" />
+          </Button>
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            render={<Link href={`/clientes/${client.id}?edit=1`} />} 
+            className="h-8 w-8 hover:bg-primary/10 hover:text-primary transition-colors interactive"
+            aria-label={`Editar ${client.nomeRazaoSocial}`}
+          >
+            <Edit className="w-4 h-4" aria-hidden="true" />
+          </Button>
+        </div>
+      ),
+    },
+  ];
 
   return (
-    <div className="rounded-xl glass border-border/50 overflow-hidden shadow-sm">
-      <ul role="list" className="divide-y divide-border/50">
-        {clients.map((client) => (
-          <li
-            key={client.id}
-            className="group flex items-center justify-between gap-4 px-5 py-4 hover:bg-accent/[0.03] transition-all duration-300 interactive"
-          >
-            <div className="flex items-start gap-4 min-w-0">
-              <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-accent/10 border border-accent/20 shrink-0 text-accent font-bold text-sm glow-sm transition-transform group-hover:scale-110">
-                {client.nomeRazaoSocial.slice(0, 2).toUpperCase()}
-              </div>
-              <div className="min-w-0">
-                <p className="font-semibold text-sm truncate text-foreground/90 group-hover:text-accent transition-colors">
-                  {client.nomeRazaoSocial}
-                </p>
-                <p className="text-xs font-mono text-muted-foreground/80 mt-0.5">{formatCNPJ(client.cnpj)}</p>
-                <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1.5">
-                  <span className="w-1 h-1 rounded-full bg-border" />
-                  {client.responsibleUser.name}
-                  {client._count !== undefined && (
-                    <>
-                      <span className="w-1 h-1 rounded-full bg-border" />
-                      {client._count.documents} documentos
-                    </>
-                  )}
-                </p>
-              </div>
-            </div>
-            <div className="flex items-center gap-2 shrink-0 opacity-80 group-hover:opacity-100 transition-opacity">
-              <Badge variant={client.isActive ? "success" : "outline"} className={client.isActive ? "bg-accent/20 text-accent border-accent/30" : ""}>
-                {client.isActive ? "Ativo" : "Inativo"}
-              </Badge>
-              <Button variant="ghost" size="sm" render={<Link href={`/clientes/${client.id}`} />} className="h-8 hover:bg-accent/10 hover:text-accent" aria-label={`Ver ${client.nomeRazaoSocial}`}>
-                <Eye className="w-4 h-4 mr-1.5" aria-hidden="true" /> Ver
-              </Button>
-              <Button variant="ghost" size="sm" render={<Link href={`/clientes/${client.id}?edit=1`} />} className="h-8 hover:bg-accent/10 hover:text-accent" aria-label={`Editar ${client.nomeRazaoSocial}`}>
-                <Edit className="w-4 h-4 mr-1.5" aria-hidden="true" /> Editar
-              </Button>
-            </div>
-          </li>
-        ))}
-      </ul>
-    </div>
+    <AdaptiveTable
+      data={clients}
+      columns={columns}
+      isLoading={isLoading}
+      onRowClick={(client) => {/* Optional navigation */}}
+      emptyMessage="Nenhum cliente encontrado."
+    />
   );
 }

@@ -1,16 +1,18 @@
 export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 import { withAuth } from "@/lib/auth/withAuth";
-// prisma import moved inside handlers to avoid build errors
-import { createAuditLog } from "@/lib/db/audit";
 import { CreateUserSchema } from "@/lib/validators/user.schema";
 import { hashPassword } from "@/lib/auth/password";
+import { createAuditLog } from "@/lib/db/audit";
 
-// GET /api/users — Admin only
-export const GET = withAuth("READ", "USER", async (req, _ctx, session) => {
+// GET /api/users
+export const GET = withAuth("READ", "USER", async (req, ctx, _session) => {
   try {
     const { prisma } = await import("@/lib/db");
+    const isAdmin = _session.user.role === "ADMIN" || _session.user.role === ("admin" as any); // Double check case sensitivity if needed, but normally it's uppercase ADMIN
+
     const users = await prisma.user.findMany({
+      orderBy: { createdAt: "desc" },
       select: {
         id: true,
         email: true,
@@ -18,25 +20,21 @@ export const GET = withAuth("READ", "USER", async (req, _ctx, session) => {
         role: true,
         isActive: true,
         mfaEnabled: true,
-        createdAt: true,
+        mfaSecret: isAdmin, // Only include if admin
         lastLoginAt: true,
-        _count: { select: { clients: true } },
+        createdAt: true,
       },
-      orderBy: { createdAt: "desc" },
     });
     return NextResponse.json(users);
   } catch (error) {
-    console.error(error);
+    console.error("[GET_USERS_API]", error);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
 });
 
-// POST /api/users — Admin only
-export const POST = withAuth("CREATE", "USER", async (req, _ctx, session) => {
+// POST /api/users
+export const POST = withAuth("CREATE", "USER", async (req, ctx, session) => {
   try {
-    if (session.user.role !== "ADMIN") {
-      return NextResponse.json({ error: "Apenas administradores podem criar usuários" }, { status: 403 });
-    }
     const body = await req.json();
     const validation = CreateUserSchema.safeParse(body);
     if (!validation.success) {
@@ -45,28 +43,46 @@ export const POST = withAuth("CREATE", "USER", async (req, _ctx, session) => {
         { status: 400 }
       );
     }
-    const { name, email, password, role } = validation.data;
+
+    const { email, name, password, role } = validation.data;
     const { prisma } = await import("@/lib/db");
-    const exists = await prisma.user.findUnique({ where: { email: email.toLowerCase() } });
-    if (exists) {
-      return NextResponse.json({ error: "E-mail já cadastrado" }, { status: 409 });
+
+    // Check if email exists
+    const existing = await prisma.user.findUnique({ where: { email } });
+    if (existing) {
+      return NextResponse.json({ error: "E-mail já cadastrado" }, { status: 400 });
     }
+
     const passwordHash = await hashPassword(password);
+
     const user = await prisma.user.create({
-      data: { name, email: email.toLowerCase(), passwordHash, role },
-      select: { id: true, email: true, name: true, role: true, isActive: true, createdAt: true },
+      data: {
+        email,
+        name,
+        passwordHash,
+        role,
+        isActive: true,
+      },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        role: true,
+      },
     });
+
     await createAuditLog({
       userId: session.user.id,
       action: "CREATE",
       resource: "USER",
-      details: { after: { id: user.id, email: user.email, role: user.role } },
+      details: { newUserId: user.id, email: user.email },
       ipAddress: req.headers.get("x-forwarded-for"),
       userAgent: req.headers.get("user-agent"),
     });
+
     return NextResponse.json(user, { status: 201 });
   } catch (error) {
-    console.error(error);
+    console.error("[POST_USERS_API]", error);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
 });

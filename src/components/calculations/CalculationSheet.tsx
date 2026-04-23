@@ -12,10 +12,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { formatMoney } from "@/lib/utils/money";
 
 const schema = z.object({
-  clientId: z.string().min(1, "Selecione um cliente"),
-  taxRuleVersionId: z.string().min(1, "Selecione uma regra tributária"),
+  clientId: z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, "Selecione um cliente"),
+  taxRuleVersionId: z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, "Selecione uma regra tributária"),
   competencia: z.string().min(1, "Informe a competência"),
   baseValue: z.number().positive("Valor base deve ser positivo"),
   notes: z.string().optional(),
@@ -31,25 +32,44 @@ export function CalculationSheet({ onSuccess }: CalculationSheetProps) {
   const queryClient = useQueryClient();
   const [result, setResult] = useState<{
     id: string;
-    calculatedTax: number;
-    appliedFormula: { breakdown?: Record<string, number> };
+    calculatedTax: string; // BigInt centavos vem como string do JSON
+    appliedFormula: { breakdown?: Record<string, string> };
   } | null>(null);
 
   const { register, handleSubmit, setValue, watch, formState: { errors } } = useForm<FormValues>({
     resolver: zodResolver(schema),
   });
 
-  const { data: clients } = useQuery<{ id: string; nomeRazaoSocial: string }[]>({
+  const { data: clients, isLoading: isLoadingClients } = useQuery<{ id: string; nomeRazaoSocial: string }[]>({
     queryKey: ["clients-select"],
-    queryFn: () => fetch("/api/clients").then((r) => r.json()),
+    queryFn: async () => {
+      const res = await fetch("/api/clients");
+      if (!res.ok) throw new Error("Falha ao carregar clientes");
+      return res.json();
+    },
     staleTime: 5 * 60 * 1000,
   });
 
-  const { data: taxRules } = useQuery<{ id: string; ruleCode: string; name: string }[]>({
+  const { data: taxRules, isLoading: isLoadingRules } = useQuery<{ id: string; ruleCode: string; name: string }[]>({
     queryKey: ["tax-rules"],
-    queryFn: () => fetch("/api/tax-rules").then((r) => r.json()),
+    queryFn: async () => {
+      const res = await fetch("/api/tax-rules");
+      if (!res.ok) throw new Error("Falha ao carregar regras");
+      return res.json();
+    },
     staleTime: 10 * 60 * 1000,
   });
+
+  const selectedClientId = watch("clientId");
+
+  const { data: leadData } = useQuery<{ isLead: boolean }>({
+    queryKey: ["is-lead", selectedClientId],
+    queryFn: () => fetch(`/api/rbac/check-lead?clientId=${selectedClientId}`).then((r) => r.json()),
+    enabled: !!selectedClientId,
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const canApprove = leadData?.isLead ?? false;
 
   const createMutation = useMutation({
     mutationFn: async (values: FormValues) => {
@@ -106,9 +126,15 @@ export function CalculationSheet({ onSuccess }: CalculationSheetProps) {
                 <SelectValue placeholder="Selecionar cliente" />
               </SelectTrigger>
               <SelectContent>
-                {clients?.map((c) => (
-                  <SelectItem key={c.id} value={c.id}>{c.nomeRazaoSocial}</SelectItem>
-                ))}
+                {isLoadingClients ? (
+                  <div className="p-2 text-xs text-muted-foreground animate-pulse">Carregando...</div>
+                ) : Array.isArray(clients) ? (
+                  clients.map((c) => (
+                    <SelectItem key={c.id} value={c.id}>{c.nomeRazaoSocial}</SelectItem>
+                  ))
+                ) : (
+                  <div className="p-2 text-xs text-destructive">Erro ao carregar lista</div>
+                )}
               </SelectContent>
             </Select>
             {errors.clientId && <p className="text-xs text-destructive mt-1">{errors.clientId.message}</p>}
@@ -121,11 +147,17 @@ export function CalculationSheet({ onSuccess }: CalculationSheetProps) {
                 <SelectValue placeholder="Selecionar regra" />
               </SelectTrigger>
               <SelectContent>
-                {taxRules?.map((r) => (
-                  <SelectItem key={r.id} value={r.id}>
-                    {r.name} <span className="text-muted-foreground ml-1 text-xs">({r.ruleCode})</span>
-                  </SelectItem>
-                ))}
+                {isLoadingRules ? (
+                  <div className="p-2 text-xs text-muted-foreground animate-pulse">Carregando...</div>
+                ) : Array.isArray(taxRules) ? (
+                  taxRules.map((r) => (
+                    <SelectItem key={r.id} value={r.id}>
+                      {r.name} <span className="text-muted-foreground ml-1 text-xs">({r.ruleCode})</span>
+                    </SelectItem>
+                  ))
+                ) : (
+                  <div className="p-2 text-xs text-destructive">Erro ao carregar lista</div>
+                )}
               </SelectContent>
             </Select>
             {errors.taxRuleVersionId && <p className="text-xs text-destructive mt-1">{errors.taxRuleVersionId.message}</p>}
@@ -192,7 +224,7 @@ export function CalculationSheet({ onSuccess }: CalculationSheetProps) {
           <div className="text-center py-4">
             <p className="text-sm text-muted-foreground mb-1">Imposto Calculado</p>
             <p className="text-4xl font-bold text-accent drop-shadow-[0_0_12px_rgba(0,255,65,0.5)]">
-              R$ {Number(result.calculatedTax).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+              {formatMoney(BigInt(result.calculatedTax))}
             </p>
           </div>
 
@@ -203,8 +235,8 @@ export function CalculationSheet({ onSuccess }: CalculationSheetProps) {
                 {Object.entries(breakdown).map(([key, val]) => (
                   <div key={key} className="flex items-center justify-between text-sm py-1 px-2 rounded-lg hover:bg-accent/5 transition-colors">
                     <span className="text-muted-foreground capitalize">{key.replace(/_/g, " ")}</span>
-                    <span className={cn("font-mono", (val as number) < 0 ? "text-destructive" : "text-foreground")}>
-                      R$ {Number(val).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+                    <span className={cn("font-mono", BigInt(val) < 0n ? "text-destructive" : "text-foreground")}>
+                      {formatMoney(BigInt(val))}
                     </span>
                   </div>
                 ))}
@@ -212,18 +244,25 @@ export function CalculationSheet({ onSuccess }: CalculationSheetProps) {
             </div>
           )}
 
-          <div className="flex gap-2 pt-2">
-            <Button
-              onClick={() => approveMutation.mutate(result.id)}
-              disabled={approveMutation.isPending}
-              className="bg-accent text-[#1A1A1A] hover:bg-accent-dim flex-1"
-            >
-              {approveMutation.isPending ? (
-                <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Aprovando...</>
-              ) : (
-                <><Check className="w-4 h-4 mr-2" /> Aprovar</>
-              )}
-            </Button>
+          <div className="flex flex-col gap-2 pt-2">
+            {canApprove ? (
+              <Button
+                onClick={() => approveMutation.mutate(result.id)}
+                disabled={approveMutation.isPending}
+                className="bg-accent text-[#1A1A1A] hover:bg-accent-dim flex-1"
+              >
+                {approveMutation.isPending ? (
+                  <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Aprovando...</>
+                ) : (
+                  <><Check className="w-4 h-4 mr-2" /> Aprovar</>
+                )}
+              </Button>
+            ) : (
+              <div className="flex items-center gap-2 p-3 rounded-lg bg-yellow-500/10 border border-yellow-500/20 text-yellow-600 dark:text-yellow-500 text-xs">
+                <AlertTriangle className="w-4 h-4 shrink-0" />
+                Apenas o responsável (Lead) da carteira pode aprovar este cálculo.
+              </div>
+            )}
             <Button variant="outline" onClick={() => setResult(null)} className="flex-1">
               Novo Cálculo
             </Button>

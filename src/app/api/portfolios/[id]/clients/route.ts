@@ -2,65 +2,56 @@ export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 import { withAuth } from "@/lib/auth/withAuth";
 import { createAuditLog } from "@/lib/db/audit";
-import { AssignClientsSchema } from "@/lib/validators/portfolio.schema";
-import { clearPermissionCache } from "@/lib/rbac/access-control";
 
-// GET /api/portfolios/[id]/clients
-export const GET = withAuth("READ", "PORTFOLIO", async (req, ctx, session) => {
+// POST /api/portfolios/[id]/clients — Vincular Cliente
+export const POST = withAuth("CREATE", "PORTFOLIO", async (req, ctx, session) => {
   try {
-    const { id } = await ctx.params;
-    const { prisma } = await import("@/lib/db");
-    const assignments = await prisma.clientPortfolioAssignment.findMany({
-      where: { portfolioId: id as string },
-      include: {
-        client: { select: { id: true, nomeRazaoSocial: true, cnpj: true, isActive: true } },
-      },
-      orderBy: { assignedAt: "desc" },
-    });
-    return NextResponse.json(assignments.map((a) => a.client));
-  } catch (error) {
-    console.error(error);
-    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
-  }
-});
+    if (session.user.role !== "ADMIN") {
+      return NextResponse.json({ error: "Apenas administradores podem vincular clientes" }, { status: 403 });
+    }
 
-// POST /api/portfolios/[id]/clients (assign clients)
-export const POST = withAuth("MANAGE", "PORTFOLIO", async (req, ctx, session) => {
-  try {
-    const { id } = await ctx.params;
-    const body = await req.json();
-    const validation = AssignClientsSchema.safeParse(body);
-    if (!validation.success) {
-      return NextResponse.json(
-        { error: "Dados inválidos", details: validation.error.format() },
-        { status: 400 }
-      );
+    const { id: portfolioId } = await ctx.params;
+    const { clientId } = await req.json();
+
+    if (!clientId) {
+      return NextResponse.json({ error: "ID do cliente é obrigatório" }, { status: 400 });
     }
 
     const { prisma } = await import("@/lib/db");
-    const assigns = await prisma.clientPortfolioAssignment.createMany({
-      data: validation.data.clientIds.map((clientId) => ({
-        portfolioId: id as string,
-        clientId,
-        assignedById: session.user.id,
-      })),
-      skipDuplicates: true,
+
+    // Verificar se já existe vínculo
+    const existing = await prisma.clientPortfolioAssignment.findUnique({
+      where: { portfolioId_clientId: { portfolioId: portfolioId as string, clientId } }
     });
 
-    clearPermissionCache();
+    if (existing) {
+      return NextResponse.json({ error: "Cliente já vinculado a esta carteira" }, { status: 409 });
+    }
+
+    const assignment = await prisma.clientPortfolioAssignment.create({
+      data: {
+        portfolioId: portfolioId as string,
+        clientId,
+        assignedById: session.user.id
+      },
+      include: { client: { select: { id: true, nomeRazaoSocial: true } } }
+    });
 
     await createAuditLog({
       userId: session.user.id,
-      action: "CREATE",
+      action: "ASSIGN",
       resource: "PORTFOLIO_CLIENT",
-      details: { portfolioId: id, clientIds: validation.data.clientIds, count: assigns.count },
+      details: { portfolioId, clientId, clientName: assignment.client.nomeRazaoSocial },
       ipAddress: req.headers.get("x-forwarded-for"),
       userAgent: req.headers.get("user-agent"),
     });
 
-    return NextResponse.json({ assigned: assigns.count }, { status: 201 });
+    return NextResponse.json(assignment, { status: 201 });
   } catch (error) {
     console.error(error);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
 });
+
+// DELETE /api/portfolios/[id]/clients — Remover vínculo
+// Implementar DELETE no mesmo padrão se necessário v6.0

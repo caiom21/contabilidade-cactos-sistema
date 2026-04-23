@@ -2,7 +2,7 @@ export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 import { withAuth } from "@/lib/auth/withAuth";
 import { createAuditLog } from "@/lib/db/audit";
-import { decimalToNumber } from "@/lib/calculations/tax-engine";
+import { centsToNumber } from "@/lib/utils/money";
 
 // POST /api/calculations/[id]/approve
 export const POST = withAuth("APPROVE", "CALCULATION", async (req, ctx, session) => {
@@ -47,8 +47,8 @@ export const POST = withAuth("APPROVE", "CALCULATION", async (req, ctx, session)
       details: {
         id: approved.id,
         clientId: approved.clientId,
-        baseValue: decimalToNumber(approved.baseValue),
-        calculatedTax: decimalToNumber(approved.calculatedTax),
+        baseValue: centsToNumber(approved.baseValue),
+        calculatedTax: centsToNumber(approved.calculatedTax),
       },
       ipAddress: req.headers.get("x-forwarded-for"),
       userAgent: req.headers.get("user-agent"),

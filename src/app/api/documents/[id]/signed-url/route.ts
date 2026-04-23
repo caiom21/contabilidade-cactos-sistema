@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { withAuth } from "@/lib/auth/withAuth";
 import { supabase } from "@/lib/supabase";
-import { logAudit } from "@/lib/audit";
+import { createAuditLog as logAudit } from "@/lib/db/audit";
 import { prisma } from "@/lib/db";
 
 export const GET = withAuth("READ", "DOCUMENT", async (req, ctx, session) => {
@@ -19,7 +19,8 @@ export const GET = withAuth("READ", "DOCUMENT", async (req, ctx, session) => {
 
     // Generate signed URL with 900s (15 minutes) TTL
     // The bucket is 'documents'
-    const { data, error } = await supabase.storage
+    const { supabaseAdmin } = await import("@/lib/supabase");
+    const { data, error } = await supabaseAdmin.storage
       .from("documents")
       .createSignedUrl(document.storagePath, 900);
 

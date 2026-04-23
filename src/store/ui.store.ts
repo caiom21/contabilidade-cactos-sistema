@@ -4,10 +4,16 @@ import { persist } from "zustand/middleware";
 interface UIState {
   sidebarCollapsed: boolean;
   sidebarMobileOpen: boolean;
+  searchModalOpen: boolean;
+  uploadModalOpen: boolean;
+  
   toggleSidebar: () => void;
   setSidebarCollapsed: (collapsed: boolean) => void;
   openMobileSidebar: () => void;
   closeMobileSidebar: () => void;
+  
+  setSearchModalOpen: (open: boolean) => void;
+  setUploadModalOpen: (open: boolean) => void;
 }
 
 export const useUIStore = create<UIState>()(
@@ -15,6 +21,8 @@ export const useUIStore = create<UIState>()(
     (set) => ({
       sidebarCollapsed: false,
       sidebarMobileOpen: false,
+      searchModalOpen: false,
+      uploadModalOpen: false,
 
       toggleSidebar: () =>
         set((state) => ({ sidebarCollapsed: !state.sidebarCollapsed })),
@@ -24,10 +32,15 @@ export const useUIStore = create<UIState>()(
 
       openMobileSidebar: () => set({ sidebarMobileOpen: true }),
       closeMobileSidebar: () => set({ sidebarMobileOpen: false }),
+
+      setSearchModalOpen: (open) => set({ searchModalOpen: open }),
+      setUploadModalOpen: (open) => set({ uploadModalOpen: open }),
     }),
     {
       name: "cactos-ui",
-      partialize: (state) => ({ sidebarCollapsed: state.sidebarCollapsed }),
+      partialize: (state) => ({ 
+        sidebarCollapsed: state.sidebarCollapsed 
+      }),
     }
   )
 );

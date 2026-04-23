@@ -30,7 +30,11 @@ export function PortfolioManager() {
 
   const { data: portfolios, isLoading } = useQuery<Portfolio[]>({
     queryKey: ["portfolios"],
-    queryFn: () => fetch("/api/portfolios").then((r) => r.json()),
+    queryFn: async () => {
+      const res = await fetch("/api/portfolios");
+      if (!res.ok) throw new Error("Falha ao carregar carteiras");
+      return res.json();
+    },
   });
 
   const createMutation = useMutation({
@@ -82,7 +86,7 @@ export function PortfolioManager() {
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {portfolios?.map((p) => (
+          {Array.isArray(portfolios) && portfolios.map((p) => (
             <div
               key={p.id}
               className="rounded-xl border border-border glass p-5 space-y-4 interactive hover:neon-border transition-all duration-300"

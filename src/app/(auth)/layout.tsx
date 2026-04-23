@@ -1,28 +1,50 @@
+"use client";
+
 import { redirect } from "next/navigation";
-import { auth } from "@/lib/auth";
+import { useSession } from "next-auth/react";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { Header } from "@/components/layout/Header";
+import { SearchModal } from "@/components/layout/SearchModal";
 import { useUIStore } from "@/store/ui.store";
+import { cn } from "@/lib/utils";
 
-export default async function AuthLayout({
+export default function AuthLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const session = await auth();
+  const { data: session, status } = useSession();
+  const { sidebarCollapsed } = useUIStore();
 
-  if (!session?.user) {
+  if (status === "unauthenticated") {
     redirect("/login");
+  }
+
+  if (status === "loading") {
+    return null; // Or a full-screen loader
   }
 
   return (
     <div className="flex min-h-screen bg-background">
+      {/* Skip link for WCAG 2.1 AA */}
+      <a href="#main-content" className="skip-link">
+        Pular para o conteúdo principal
+      </a>
+
       <Sidebar />
-      {/* Content offset by sidebar width on desktop */}
-      <div className="flex flex-col flex-1 lg:ml-[280px] transition-all duration-300">
+      <SearchModal />
+      
+      {/* Content offset: dynamic based on sidebar state */}
+      <div 
+        className={cn(
+          "flex flex-col flex-1 transition-all duration-300 ease-in-out",
+          sidebarCollapsed ? "lg:ml-20" : "lg:ml-[280px]"
+        )}
+      >
         <Header />
+        
         {/* Content below fixed header */}
-        <main className="flex-1 pt-16" id="main-content">
+        <main className="flex-1 pt-16" id="main-content" role="main">
           {children}
         </main>
       </div>

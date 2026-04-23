@@ -1,4 +1,5 @@
 import { hash, verify } from "argon2";
+import { compare } from "bcryptjs";
 
 /**
  * Hash de senha usando Argon2id (padrão OWASP 2024)
@@ -13,14 +14,20 @@ export async function hashPassword(password: string): Promise<string> {
 }
 
 /**
- * Verificar senha
+ * Verificar senha (Retrocompatibilidade com Bcrypt para dados de desenvolvimento)
  */
 export async function verifyPassword(
-  hash: string,
+  hashString: string,
   password: string
 ): Promise<boolean> {
   try {
-    return await verify(hash, password);
+    // Detecta se o hash é Bcrypt antigo (ex: $2b$12$...)
+    if (hashString.startsWith("$2a$") || hashString.startsWith("$2b$") || hashString.startsWith("$2y$")) {
+      return await compare(password, hashString);
+    }
+    
+    // Padrão atual: Argon2id
+    return await verify(hashString, password);
   } catch {
     return false;
   }
