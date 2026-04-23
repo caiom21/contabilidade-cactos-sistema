@@ -109,7 +109,7 @@ async function main() {
         nomeRazaoSocial: "Alfa Comercio Ltda",
         nomeFantasia: "Alfa Varejo",
         email: "contato@alfacomercio.com.br",
-        responsibleUserId: "user-lead-roberto-0002-0002-000000",
+        responsibleUserId: "user-lead-roberto-0002-000000",
         status: "ativo"
       },
       {
