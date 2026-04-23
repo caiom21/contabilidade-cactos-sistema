@@ -4,9 +4,9 @@ import { PrismaClient, Role, PortfolioPermissionLevel, CalculationStatus, Docume
 const prisma = new PrismaClient();
 
 async function main() {
-  console.log("🧹 Limpando banco de dados para normalização v6.0...");
+  console.log("🧹 LIMPEZA TOTAL — Resetando banco para padrões oficiais SDD v1...");
   
-  // Limpeza em ordem de dependência
+  // Limpeza profunda em ordem de dependência
   await prisma.portfolioMember.deleteMany();
   await prisma.clientPortfolioAssignment.deleteMany();
   await prisma.document.deleteMany();
@@ -17,42 +17,40 @@ async function main() {
   await prisma.documentCategory.deleteMany();
   await prisma.user.deleteMany();
 
-  console.log("🌱 Semeando dados OFICIAIS (SDD_Testes_v1)...");
+  console.log("🌱 SEMEANDO DADOS IMUTÁVEIS (SDD_Testes_Cactos_v1.md)...");
 
-  // Hash para 'admin123' (Bcrypt compatível)
-  const defaultPasswordHash = "$2b$10$9aIWhY1nscSIy0WO6HchAeookYLkd/qt/DnixxA/Kz3BcefhisW56";
-
-  // 1. USUÁRIOS (Normalizando MFA para FALSE)
+  // 1. USUÁRIOS OFICIAIS (§2 do SDD_Testes)
   const users = [
     {
       id: "user-admin-carlos-0001-000000",
       email: "admin@cactos.com.br",
-      name: "Carlos Admin Official",
-      passwordHash: defaultPasswordHash,
+      name: "Carlos Admin",
+      passwordHash: "$2b$12$p49G7/nw6JiByDUVSfjHC.Gy6WtpJE1StYPe69vn6SE/auryaKCnq", // CactosAdmin@2025!
       role: Role.ADMIN,
-      mfaEnabled: false,
+      mfaEnabled: true,
+      mfaSecret: "JBSWY3DPEHPK3PXP", // Chave informada ao usuário
     },
     {
       id: "user-lead-roberto-0002-000000",
       email: "r.lead@cactos.com.br",
-      name: "Roberto Lead Official",
-      passwordHash: defaultPasswordHash,
+      name: "Roberto Lead",
+      passwordHash: "$2b$12$XB4FUv619g8YAbPtkSBhfuRHfoJKdHY9abiUTUEQiM6V9zFSuewTy", // CactosLead@2025!
       role: Role.ACCOUNTANT,
       mfaEnabled: false,
     },
     {
       id: "user-cont-fernanda-0003-00000",
       email: "f.cont@cactos.com.br",
-      name: "Fernanda Contador Official",
-      passwordHash: defaultPasswordHash,
+      name: "Fernanda Contador",
+      passwordHash: "$2b$12$ElPKIopqpkSEyVbQq6QfH.CEe6D.NVsOtoUymTRB1dwhtFDF1UjZC", // CactosCont@2025!
       role: Role.ACCOUNTANT,
       mfaEnabled: false,
     },
     {
       id: "user-aux-bruno-000004-0000000",
       email: "b.aux@cactos.com.br",
-      name: "Bruno Auxiliar Official",
-      passwordHash: defaultPasswordHash,
+      name: "Bruno Auxiliar",
+      passwordHash: "$2b$12$JImSBh9PhqgrPylXDxcRH.XUkn47Cs3EvyM6kBMtP4sIU4X1gNf3G", // CactosAux@2025!
       role: Role.AUXILIARY,
       mfaEnabled: false,
     }
@@ -62,44 +60,73 @@ async function main() {
     await prisma.user.create({ data: u });
   }
 
-  // 2. CATEGORIAS DE DOCUMENTOS (Exemplos do SDD)
+  // 2. TAXONOMIA (§5 do SDD_Testes)
   await prisma.documentCategory.createMany({
     data: [
       { id: "cat-fiscal-001", code: "FISCAL", name: "Fiscal", level: 1 },
-      { id: "cat-fiscal-nfe-001", code: "NF.NFE", name: "NF-e", level: 2, parentId: "cat-fiscal-001" },
+      { id: "cat-nf-nfe-000002", code: "NF.NFE", name: "NF-e", level: 2, parentId: "cat-fiscal-001" },
+      { id: "cat-cert-001", code: "CERT", name: "Certidões", level: 1 },
+      { id: "cat-cert-cnd-000003", code: "CERT.CND", name: "CND", level: 2, parentId: "cat-cert-001" },
       { id: "cat-trab-001", code: "TRAB", name: "Trabalhista", level: 1 },
-      { id: "cat-trab-fgts-001", code: "FISCAL.FED.FGTS", name: "FGTS", level: 2, parentId: "cat-trab-001" },
+      { id: "cat-fiscal-fed-fgts-000001", code: "FISCAL.FED.FGTS", name: "FGTS", level: 2, parentId: "cat-trab-001" },
+      { id: "cat-calc-honor-001", code: "CALC.HONOR", name: "Honorários", level: 2, parentId: "cat-fiscal-001" },
     ]
   });
 
-  // 3. CARTEIRAS
-  await prisma.clientPortfolio.create({
-    data: {
-      id: "port-varejo-001",
-      name: "Carteira Varejo (A)",
-      ownerUserId: "user-admin-carlos-0001-000000",
-      members: {
-        create: {
-          userId: "user-lead-roberto-0002-000000",
-          permissionLevel: PortfolioPermissionLevel.MANAGE,
-          grantedById: "user-admin-carlos-0001-000000"
-        }
+  // 3. CARTEIRAS (§3.2 do SDD_Testes)
+  await prisma.clientPortfolio.createMany({
+    data: [
+      {
+        id: "cart-aaaa-0001-varejo-0000000",
+        name: "Carteira Varejo",
+        description: "Clientes do segmento varejista",
+        ownerUserId: "user-admin-carlos-0001-000000",
+      },
+      {
+        id: "cart-bbbb-0001-tech-000000000",
+        name: "Carteira Tecnologia",
+        description: "Clientes de tecnologia e software",
+        ownerUserId: "user-admin-carlos-0001-000000",
       }
-    }
+    ]
   });
 
-  // 4. CLIENTES
-  await prisma.client.create({
-    data: {
-      id: "clie-aaaa-alfa-0001-00000000",
-      cnpj: "11222333000144",
-      nomeRazaoSocial: "Empresa Alfa Comércio Ltda",
-      email: "contato@alfacomercio.com.br",
-      responsibleUserId: "user-lead-roberto-0002-000000"
-    }
+  // 4. MEMBROS DAS CARTEIRAS (§3.1)
+  await prisma.portfolioMember.createMany({
+    data: [
+      { portfolioId: "cart-aaaa-0001-varejo-0000000", userId: "user-lead-roberto-0002-000000", roleInPortfolio: "lead", grantedById: "user-admin-carlos-0001-000000" },
+      { portfolioId: "cart-aaaa-0001-varejo-0000000", userId: "user-aux-bruno-000004-0000000", roleInPortfolio: "auxiliar", grantedById: "user-admin-carlos-0001-000000" },
+      { portfolioId: "cart-bbbb-0001-tech-000000000", userId: "user-cont-fernanda-0003-00000", roleInPortfolio: "contador", grantedById: "user-admin-carlos-0001-000000" },
+    ]
   });
 
-  console.log("✅ Seed finalizado. MFA desativado para todos os usuários de teste.");
+  // 5. CLIENTES (§3.3)
+  await prisma.client.createMany({
+    data: [
+      {
+        id: "clie-aaaa-alfa-0001-000000",
+        cnpj: "11222333000144",
+        nomeRazaoSocial: "Empresa Alfa Comércio Ltda",
+        nomeFantasia: "Alfa Comércio",
+        email: "contato@alfacomercio.com.br",
+        responsibleUserId: "user-lead-roberto-0002-000000",
+        portfolioId: "cart-aaaa-0001-varejo-0000000",
+        status: "ativo"
+      },
+      {
+        id: "clie-bbbb-beta-0002-000000",
+        cnpj: "44555666000177",
+        nomeRazaoSocial: "Tech Beta Soluções S/A",
+        nomeFantasia: "Tech Beta",
+        email: "contato@techbeta.com.br",
+        responsibleUserId: "user-cont-fernanda-0003-00000",
+        portfolioId: "cart-bbbb-0001-tech-000000000",
+        status: "ativo"
+      }
+    ]
+  });
+
+  console.log("✅ BANCO DE DADOS RESTAURADO: Credenciais e MFA sincronizados com SDD v1.");
 }
 
 main()
