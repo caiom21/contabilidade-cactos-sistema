@@ -44,7 +44,9 @@ export const authConfig: NextAuthConfig = {
         const { verifyTOTP } = await import("@/lib/auth/mfa");
         const validTotp = verifyTOTP(user.mfaSecret, totpCode);
         
-        if (!validTotp) return null;
+        if (!validTotp) {
+          throw new Error("INVALID_TOTP_CODE");
+        }
 
         // Atualizar último login
         await prisma.user.update({
