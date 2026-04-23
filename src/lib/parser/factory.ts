@@ -11,8 +11,9 @@ export class FiscalParserFactory {
     this.parser = new XMLParser({
       ignoreAttributes: false,
       attributeNamePrefix: "@_",
-      textNodeName: "#text",
-      parseTagValue: false, // IDs e CNPJs como literais
+      isArray: (name) => ["det", "CNPJ", "NCM"].includes(name),
+      parseTagValue: true,
+      trimValues: true,
     });
 
     this.strategies = [

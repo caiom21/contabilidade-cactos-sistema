@@ -61,20 +61,22 @@ export async function POST(req: Request) {
       // Delete from quarantine
       await supabaseAdmin.storage.from("quarantine").remove([document.storagePath]);
 
-      // Update Database
+      // Update Database - v6.0 Conformity (status: PENDENTE)
       await prisma.document.update({
         where: { id: fileId },
         data: {
-          status: "CONCLUIDO",
+          status: "PENDENTE",
           storagePath: newPath,
         },
       });
 
+      const SYSTEM_USER_ID = "00000000-0000-0000-0000-000000000001";
+
       await logAudit({
-        userId: "SYSTEM_SCANNER",
-        action: "UPDATE",
+        userId: SYSTEM_USER_ID,
+        action: "SYSTEM_UPDATE",
         resource: `DOCUMENT:${fileId}`,
-        details: { status: "clean", movedTo: newPath },
+        details: { event: "SCAN_COMPLETED", status: "clean", movedTo: newPath },
       });
 
       // v6.0 — Automation Layer Extraction
@@ -93,16 +95,16 @@ export async function POST(req: Request) {
 
             // 5. Update Access Key and check duplicates
             if (extracted.accessKey) {
-              const existingAccessKey = await prisma.document.findUnique({
-                where: { accessKey: extracted.accessKey }
+              const existingNfe = await prisma.document.findUnique({
+                where: { nfeAccessKey: extracted.accessKey }
               });
 
-              if (existingAccessKey) {
+              if (existingNfe) {
                  await logAudit({
-                  userId: "SYSTEM_AUTOMATION",
-                  action: "SKIP",
+                  userId: SYSTEM_USER_ID,
+                  action: "DUPLICATE_REJECTED",
                   resource: `DOCUMENT:${fileId}`,
-                  details: { reason: "Duplicate access_key", accessKey: extracted.accessKey },
+                  details: { event: "NFE_DUPLICATE", nfe_access_key: extracted.accessKey, original_doc_id: existingNfe.id },
                 });
               } else {
                 const docWithClient = await prisma.document.findUnique({
@@ -110,80 +112,84 @@ export async function POST(req: Request) {
                   include: { client: true }
                 });
 
-                // Update document with access key
+                // v6.0 §2.2 - Build standardized extra_metadata
+                const extraMetadata = {
+                  emitente_cnpj: extracted.emitente.cnpj,
+                  destinatario_cnpj: extracted.destinatario.cnpj,
+                  nfe_access_key: extracted.accessKey,
+                  emissao_at: extracted.dhEmi,
+                  valor_total_centavos: extracted.financials.totalValue,
+                  icms_origem_centavos: extracted.financials.vIcms,
+                  ipi_centavos: extracted.financials.vIpi,
+                  cfops_detectados: extracted.items.map((i: any) => i.cfop).filter(Boolean),
+                  ncms_detectados: extracted.items.map((i: any) => i.ncm).filter(Boolean),
+                  uf_emitente: extracted.emitente.uf,
+                  uf_destinatario: extracted.destinatario.uf,
+                  parser_version: "6.0.0",
+                  parsed_at: new Date().toISOString(),
+                  parse_status: "ok"
+                };
+
+                // Update document with v6 fields
                 await prisma.document.update({
                   where: { id: fileId },
-                  data: { accessKey: extracted.accessKey }
+                  data: { 
+                    nfeAccessKey: extracted.accessKey,
+                    parseStatus: "ok",
+                    extraMetadata: extraMetadata as any
+                  }
                 });
 
                 // 6. Validate CNPJ and Create Auto-Draft
                 const clientCnpj = docWithClient?.client.cnpj.replace(/\D/g, "");
                 const xmlDestCnpj = extracted.destinatario.cnpj?.replace(/\D/g, "");
 
-                if (clientCnpj !== xmlDestCnpj) {
-                  // BLOQUEIO DE SEGURANÇA: CNPJ Divergente
+                if (clientCnpj !== xmlDestCnpj && xmlDestCnpj) {
                   await prisma.document.update({
                     where: { id: fileId },
-                    data: { status: "METADATA_MISMATCH" }
+                    data: { status: "METADATA_MISMATCH", parseStatus: "unauthorized_cnpj" }
                   });
 
                   await logAudit({
-                    userId: "SYSTEM_AUTOMATION",
-                    action: "SECURITY_BLOCK",
+                    userId: SYSTEM_USER_ID,
+                    action: "SECURITY_EVENT",
                     resource: `DOCUMENT:${fileId}`,
-                    details: { 
-                      error: "CNPJ_MISMATCH", 
-                      expected: clientCnpj, 
-                      found: xmlDestCnpj,
-                      accessKey: extracted.accessKey
-                    },
+                    details: { event: "CNPJ_TENANT_VIOLATION", expected: clientCnpj, found: xmlDestCnpj },
                   });
-                  return; // Aborta criação de draft
+                  return;
                 }
 
-                // Se CNPJ OK, prossegue com Auto-Draft
-                // Find default tax rule for this client (v5.0 logic placeholder)
-                const taxRule = await prisma.taxRuleVersion.findFirst({
-                  where: { createdById: { not: null } }, // Generic rule detection
-                  orderBy: { createdAt: "desc" }
-                } as any) || await prisma.taxRuleVersion.findFirst();
+                // Auto-Draft Interestadual (§3.1)
+                const isInterestadual = extraMetadata.uf_emitente !== extraMetadata.uf_destinatario && 
+                                      extraMetadata.cfops_detectados.some((c: string) => /^[12]/.test(c));
 
-                if (taxRule) {
-                  await prisma.calculationSheet.create({
-                    data: {
-                      clientId: document.clientId,
-                      competencia: document.competencia || new Date(),
-                      taxRuleVersionId: taxRule.id,
-                      baseValue: extracted.financials.totalValue,
-                      calculatedTax: 0n,
-                      appliedFormula: {
-                        source: "XML_AUTOMATION",
-                        type: extracted.type,
-                        nfe_key: extracted.accessKey,
-                        extracted_data: {
-                          vNF: extracted.financials.totalValue.toString(),
-                          vICMS: extracted.financials.vIcms.toString(),
-                          vISS: extracted.financials.vIss.toString(),
-                          vIPI: extracted.financials.vIpi.toString(),
-                          items_count: extracted.items.length
-                        }
-                      },
-                      status: "DRAFT",
-                      createdById: document.uploadedById,
-                      notes: `Gerado auto via ${extracted.type} ${extracted.accessKey}`,
-                    }
-                  });
+                if (isInterestadual) {
+                  const taxRule = await prisma.taxRuleVersion.findFirst({
+                    orderBy: { createdAt: "desc" }
+                  } as any) || await prisma.taxRuleVersion.findFirst();
 
-                  await logAudit({
-                    userId: "SYSTEM_AUTOMATION",
-                    action: "SYSTEM_UPDATE",
-                    resource: `DOCUMENT:${fileId}`,
-                    details: { 
-                      automation: "AUTO_DRAFT_CREATED", 
-                      accessKey: extracted.accessKey,
-                      type: extracted.type
-                    },
-                  });
+                  if (taxRule) {
+                    await prisma.calculationSheet.create({
+                      data: {
+                        clientId: document.clientId,
+                        competencia: document.competencia || new Date(),
+                        taxRuleVersionId: taxRule.id,
+                        baseValue: extracted.financials.totalValue,
+                        calculatedTax: 0n,
+                        appliedFormula: { source: "XML_AUTOMATION", type: extracted.type, nfe_key: extracted.accessKey },
+                        status: "DRAFT",
+                        createdById: SYSTEM_USER_ID,
+                        notes: `Auto-Draft v6.0: ${extracted.accessKey}`,
+                      }
+                    });
+
+                    await logAudit({
+                      userId: SYSTEM_USER_ID,
+                      action: "SYSTEM_UPDATE",
+                      resource: `DOCUMENT:${fileId}`,
+                      details: { event: "XML_PARSE_COMPLETED", parse_status: "ok", draft_created: true },
+                    });
+                  }
                 }
               }
             }

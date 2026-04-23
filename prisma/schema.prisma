@@ -98,11 +98,17 @@ model Document {
   clientId      String                   @map("client_id") @db.Uuid
   uploadedById  String                   @map("uploaded_by_id") @db.Uuid
   accessKey     String?                  @unique @map("access_key")
+  /// @since v6.0 - Anti-duplicidade de NFe
+  nfeAccessKey  String?                  @unique @db.VarChar(44) @map("nfe_access_key")
+  /// @since v6.0 - Status da extração automática
+  parseStatus   String?                  @db.VarChar(30) @map("parse_status")
+  
   category      DocumentCategory?        @relation(fields: [categoryId], references: [id])
   client        Client                   @relation(fields: [clientId], references: [id])
   uploadedBy    User                     @relation(fields: [uploadedById], references: [id])
   versionOfDoc  Document?                @relation("DocumentVersions", fields: [versionOf], references: [id])
   versions      Document[]               @relation("DocumentVersions")
+  parseJobs     XmlParseJob[]
 
   @@index([versionOf])
   @@index([categoryId])
@@ -270,4 +276,21 @@ enum CalculationStatus {
   DRAFT
   APPROVED
   CANCELLED
+}
+
+/// @since v6.0 - Fila de Jobs de Parsing
+model XmlParseJob {
+  id             String    @id @default(uuid()) @db.Uuid
+  documentId     String    @db.Uuid @map("document_id")
+  status         String    @default("pending") @db.VarChar(20)
+  attempt        Int       @default(0) @db.SmallInt
+  lastError      String?   @db.Text @map("last_error")
+  scheduledAt    DateTime  @default(now()) @map("scheduled_at") @db.Timestamptz
+  processedAt    DateTime? @map("processed_at") @db.Timestamptz
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  document       Document  @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([status, scheduledAt], name: "idx_parse_jobs_pending")
+  @@map("xml_parse_jobs")
 }
