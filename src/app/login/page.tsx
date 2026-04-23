@@ -50,7 +50,7 @@ export default function LoginPage() {
     }
 
     if (result?.error) {
-      setError("E-mail ou senha inválidos");
+      setError(`Erro: ${result.error === "CredentialsSignin" ? "E-mail ou senha inválidos" : result.error}`);
       return;
     }
     router.push("/dashboard");
