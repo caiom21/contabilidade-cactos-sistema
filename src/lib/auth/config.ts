@@ -3,6 +3,8 @@ import CredentialsProvider from "next-auth/providers/credentials";
 import { verifyPassword } from "@/lib/auth/password";
 import { loginSchema } from "@/lib/validators/auth";
 import { Role } from "@prisma/client";
+import { prisma } from "@/lib/db/index";
+import { verifyTOTP } from "@/lib/auth/mfa";
 
 class CustomAuthError extends CredentialsSignin {
   constructor(code: string) {
@@ -28,8 +30,7 @@ export const authConfig: NextAuthConfig = {
 
         const { email, password, totpCode } = validated.data;
 
-        // Buscar usuário (Lazy import)
-        const { prisma } = await import("@/lib/db");
+        // Buscar usuário usando static import
         const user = await prisma.user.findUnique({
           where: { email: email.toLowerCase() },
         });
@@ -49,7 +50,6 @@ export const authConfig: NextAuthConfig = {
           throw new CustomAuthError("MFA_REQUIRED");
         }
 
-        const { verifyTOTP } = await import("@/lib/auth/mfa");
         const validTotp = verifyTOTP(user.mfaSecret, totpCode);
         
         if (!validTotp) {
