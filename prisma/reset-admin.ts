@@ -1,18 +1,14 @@
 import { PrismaClient } from "@prisma/client";
-import { hash } from "argon2";
+import { hash } from "bcryptjs";
 
 const prisma = new PrismaClient();
 
 async function reset() {
-  // Hash Argon2id para "CactosAdmin@2025!"
-  const newHash = await hash("CactosAdmin@2025!", {
-    type: 2, // Argon2id
-    memoryCost: 65536,
-    timeCost: 3,
-    parallelism: 4,
-  });
+  // Hash Bcrypt para "CactosAdmin@2025!"
+  const newHash = await hash("CactosAdmin@2025!", 12);
 
   await prisma.user.update({
+
     where: { email: "admin@cactos.com.br" },
     data: { 
       passwordHash: newHash,

@@ -1,5 +1,5 @@
 import { PrismaClient, Role, PortfolioPermissionLevel } from "@prisma/client";
-import { hash } from "argon2";
+import { hash } from "bcryptjs";
 
 const prisma = new PrismaClient();
 
@@ -35,11 +35,12 @@ async function main() {
   };
 
   const passwordHashes = {
-    admin: await hash("CactosAdmin@2025!", { type: 2 }),
-    lead: await hash("CactosLead@2025!", { type: 2 }),
-    cont: await hash("CactosCont@2025!", { type: 2 }),
-    aux: await hash("CactosAux@2025!", { type: 2 }),
+    admin: await hash("CactosAdmin@2025!", 12),
+    lead: await hash("CactosLead@2025!", 12),
+    cont: await hash("CactosCont@2025!", 12),
+    aux: await hash("CactosAux@2025!", 12),
   };
+
 
   const users = [
     { id: IDS.ADMIN, email: "admin@cactos.com.br", name: "Carlos Admin", passwordHash: passwordHashes.admin, role: Role.ADMIN, mfaEnabled: true, mfaSecret: "JBSWY3DPEHPK3PXP" },
