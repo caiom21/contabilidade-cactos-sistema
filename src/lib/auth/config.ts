@@ -6,6 +6,8 @@ import { loginSchema } from "@/lib/validators/auth";
 import { Role } from "@prisma/client";
 
 export const authConfig: NextAuthConfig = {
+  secret: process.env.AUTH_SECRET,
+  trustHost: true,
   providers: [
     CredentialsProvider({
       credentials: {
