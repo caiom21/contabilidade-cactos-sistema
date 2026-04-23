@@ -100,29 +100,35 @@ async function main() {
     ]
   });
 
-  // 5. CLIENTES (§3.3)
+  // 3. CLIENTES (§3.1)
   await prisma.client.createMany({
     data: [
       {
-        id: "clie-aaaa-alfa-0001-000000",
-        cnpj: "11222333000144",
-        nomeRazaoSocial: "Empresa Alfa Comércio Ltda",
-        nomeFantasia: "Alfa Comércio",
+        id: "client-aaaa-01-alfa-000000000000",
+        cnpj: "12345678000100",
+        nomeRazaoSocial: "Alfa Comercio Ltda",
+        nomeFantasia: "Alfa Varejo",
         email: "contato@alfacomercio.com.br",
-        responsibleUserId: "user-lead-roberto-0002-000000",
-        portfolioId: "cart-aaaa-0001-varejo-0000000",
+        responsibleUserId: "user-lead-roberto-0002-0002-000000",
         status: "ativo"
       },
       {
-        id: "clie-bbbb-beta-0002-000000",
-        cnpj: "44555666000177",
-        nomeRazaoSocial: "Tech Beta Soluções S/A",
-        nomeFantasia: "Tech Beta",
-        email: "contato@techbeta.com.br",
-        responsibleUserId: "user-cont-fernanda-0003-00000",
-        portfolioId: "cart-bbbb-0001-tech-000000000",
+        id: "client-bbbb-02-beta-000000000000",
+        cnpj: "98765432000199",
+        nomeRazaoSocial: "Beta Tech S.A.",
+        nomeFantasia: "Beta Software",
+        email: "financeiro@betatech.com",
+        responsibleUserId: "user-lead-roberto-0002-0002-000000",
         status: "ativo"
       }
+    ] as any
+  });
+
+  // ASSOCIAÇÃO CLIENTE <-> CARTEIRA
+  await prisma.clientPortfolioAssignment.createMany({
+    data: [
+      { clientId: "client-aaaa-01-alfa-000000000000", portfolioId: "cart-aaaa-0001-varejo-0000000", assignedById: "user-admin-carlos-0001-000000" },
+      { clientId: "client-bbbb-02-beta-000000000000", portfolioId: "cart-bbbb-0001-tech-000000000", assignedById: "user-admin-carlos-0001-000000" }
     ]
   });
 
