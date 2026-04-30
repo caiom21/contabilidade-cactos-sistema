@@ -18,7 +18,7 @@ export const UpdatePortfolioSchema = z.object({
 // Portfolio Member Schemas
 // ============================================================
 export const AddMemberSchema = z.object({
-  userId: z.string().uuid("Selecione um usuário válido"),
+  userId: z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, "Selecione um usuário válido"),
   permissionLevel: z.enum(["VIEW", "EDIT", "MANAGE"]).default("VIEW"),
 });
 
@@ -30,22 +30,22 @@ export const UpdateMemberSchema = z.object({
 // Client Assignment Schemas
 // ============================================================
 export const AssignClientsSchema = z.object({
-  clientIds: z.array(z.string().uuid()).min(1, "Selecione ao menos um cliente"),
+  clientIds: z.array(z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i)).min(1, "Selecione ao menos um cliente"),
 });
 
 // ============================================================
 // Permission Grant Schemas
 // ============================================================
 export const GrantPermissionSchema = z.object({
-  userId: z.string().uuid("Selecione um usuário válido"),
+  userId: z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, "Selecione um usuário válido"),
   resourceType: z.enum(["PORTFOLIO", "CATEGORY", "CLIENT"]),
-  resourceId: z.string().uuid("ID do recurso inválido"),
+  resourceId: z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, "ID do recurso inválido"),
   actions: z.array(z.string()).min(1, "Selecione ao menos uma ação").default(["VIEW"]),
   expiresAt: z.coerce.date().optional().nullable(),
 });
 
 export const RevokePermissionSchema = z.object({
-  permissionId: z.string().uuid("ID da permissão inválido"),
+  permissionId: z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, "ID da permissão inválido"),
 });
 
 // ============================================================

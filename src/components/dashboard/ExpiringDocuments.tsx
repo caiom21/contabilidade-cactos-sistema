@@ -2,6 +2,8 @@ import Link from "next/link";
 import { formatDate, dueDaysFromNow } from "@/lib/utils/formatters";
 import { cn } from "@/lib/utils";
 
+import { AdaptiveText } from "@/components/ui/AdaptiveText";
+
 interface ExpiringDoc {
   id: string;
   fileName: string;
@@ -62,7 +64,12 @@ export function ExpiringDocuments({ documents }: ExpiringDocumentsProps) {
                   <p className="text-sm font-medium truncate group-hover:text-accent transition-colors">
                     {doc.documentType} · {doc.client.nomeRazaoSocial}
                   </p>
-                  <p className="text-xs text-muted-foreground truncate">{doc.fileName}</p>
+                  <AdaptiveText
+                    text={doc.fileName}
+                    variant="middle"
+                    tailChars={16}
+                    className="bg-transparent border-none p-0 text-xs text-muted-foreground"
+                  />
                 </div>
               </div>
               <span className={cn("text-xs font-medium shrink-0", getStatusColor(daysLeft))}>

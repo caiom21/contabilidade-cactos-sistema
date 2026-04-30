@@ -9,6 +9,7 @@ import { formatDate, formatDateTime, formatFileSize } from "@/lib/utils/formatte
 import { Button } from "@/components/ui/button";
 import { Download, ArrowLeft } from "lucide-react";
 import Link from "next/link";
+import { InternalAuditPanel } from "@/components/documents/InternalAuditPanel";
 import { cn } from "@/lib/utils";
 
 export async function generateMetadata({
@@ -131,6 +132,9 @@ export default async function DocumentDetailPage({
               </div>
             )}
           </div>
+
+          {/* Auditoria Fiscal v8.0 */}
+          <InternalAuditPanel documentId={doc.id} initialUf={doc.selectedUf || ""} />
 
           {/* Versions History */}
           <div className="rounded-xl border border-border bg-card p-5 space-y-4">

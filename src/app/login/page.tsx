@@ -5,7 +5,8 @@ import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Eye, EyeOff, Loader2, Leaf } from "lucide-react";
+import { Eye, EyeOff, Loader2 } from "lucide-react";
+import { CactusIcon } from "@/components/shared/CactusIcon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -63,10 +64,10 @@ export default function LoginPage() {
         {/* Brand */}
         <div className="flex flex-col items-center gap-3">
           <div className="flex items-center justify-center w-14 h-14 rounded-2xl bg-accent shadow-lg shadow-accent/30 animate-[glow_2s_ease-in-out_infinite]">
-            <Leaf className="w-8 h-8 text-[#1A1A1A]" aria-hidden="true" />
+            <CactusIcon className="w-8 h-8 text-[#1A1A1A]" aria-hidden="true" />
           </div>
           <div className="text-center">
-            <h1 className="text-2xl font-bold tracking-tight">Contabilidade Cactos</h1>
+            <h1 className="text-2xl font-bold tracking-tight">Cactos Contabilidade</h1>
             <p className="text-sm text-muted-foreground mt-1">Sistema de Gestão Documental</p>
           </div>
         </div>

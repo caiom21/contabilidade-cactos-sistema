@@ -17,6 +17,7 @@ import { formatFileSize } from "@/lib/utils/formatters";
 import { cn } from "@/lib/utils";
 import { uploadToQuarantine } from "@/lib/storage";
 import { ExtractionReviewModal } from "./ExtractionReviewModal";
+import { AdaptiveText } from "@/components/ui/AdaptiveText";
 
 const ALLOWED_TYPES = ["application/pdf", "text/xml", "application/xml", "image/jpeg", "image/png"];
 const MAX_SIZE = 10 * 1024 * 1024; // 10MB
@@ -276,13 +277,20 @@ export function UploadModal({ open, onOpenChange }: UploadModalProps) {
 
           {/* File list */}
           {files.length > 0 && (
-            <ul className="space-y-2">
+            <ul className="space-y-2 max-h-40 overflow-y-auto pr-1 scrollbar-thin scrollbar-thumb-accent/20 scrollbar-track-transparent">
               {files.map((uf) => (
-                <li key={uf.id} className="flex items-center gap-3 p-2 rounded-lg border border-border">
-                  <FileText className="w-5 h-5 text-muted-foreground shrink-0" aria-hidden="true" />
+                <li key={uf.id} className="flex items-center gap-3 p-2 rounded-lg border border-border bg-muted/20">
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm truncate">{uf.file.name}</p>
-                    <p className="text-xs text-muted-foreground">{formatFileSize(uf.file.size)}</p>
+                    <AdaptiveText
+                      text={uf.file.name}
+                      variant="middle"
+                      tailChars={16}
+                      metadata={formatFileSize(uf.file.size)}
+                      onRemove={() => removeFile(uf.id)}
+                      removeLabel="Remover arquivo"
+                      icon={<FileText size={16} />}
+                      className="bg-transparent border-none p-0"
+                    />
                     {uf.status === "uploading" && (
                       <div className="mt-1 h-1.5 rounded-full bg-muted overflow-hidden">
                         <div
@@ -292,23 +300,14 @@ export function UploadModal({ open, onOpenChange }: UploadModalProps) {
                       </div>
                     )}
                   </div>
-                  {uf.status === "done" ? (
+                  {uf.status === "done" && (
                     <Check className="w-4 h-4 text-accent shrink-0" aria-hidden="true" />
-                  ) : uf.status === "error" ? (
+                  )}
+                  {uf.status === "error" && (
                     <AlertTriangle className="w-4 h-4 text-destructive shrink-0" aria-hidden="true" />
-                  ) : uf.status === "uploading" ? (
+                  )}
+                  {uf.status === "uploading" && (
                     <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
-                  ) : (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      className="shrink-0 h-6 w-6"
-                      aria-label={`Remover ${uf.file.name}`}
-                      onClick={() => removeFile(uf.id)}
-                    >
-                      <X className="w-3.5 h-3.5" aria-hidden="true" />
-                    </Button>
                   )}
                 </li>
               ))}

@@ -6,6 +6,8 @@ import { StatusBadge } from "@/components/documents/StatusBadge";
 import { formatDate, formatCNPJ } from "@/lib/utils/formatters";
 import type { Client, User, Document } from "@prisma/client";
 
+import { AdaptiveText } from "@/components/ui/AdaptiveText";
+
 type ClientWithRelations = Client & {
   responsibleUser: Pick<User, "id" | "name" | "role">;
   documents: Pick<Document, "id" | "fileName" | "documentType" | "status" | "dueDate" | "createdAt">[];
@@ -78,7 +80,12 @@ export function ClientDetail({ client }: ClientDetailProps) {
                 className="flex items-center justify-between gap-4 p-3 rounded-lg border border-border hover:bg-muted transition-colors"
               >
                 <div className="min-w-0">
-                  <p className="text-sm font-medium truncate">{doc.fileName}</p>
+                  <AdaptiveText
+                    text={doc.fileName}
+                    variant="middle"
+                    tailChars={16}
+                    className="bg-transparent border-none p-0 text-sm font-medium"
+                  />
                   <p className="text-xs text-muted-foreground">
                     {doc.documentType} · {formatDate(doc.dueDate)}
                   </p>

@@ -9,7 +9,7 @@ export function generateMFASecret(email: string): {
   uri: string;
 } {
   const totp = new TOTP({
-    issuer: "Contabilidade Cactos",
+    issuer: "Cactos Contabilidade",
     label: email,
     algorithm: "SHA1",
     digits: 6,

@@ -40,6 +40,7 @@ interface DocumentListProps {
 }
 
 import { AdaptiveTable } from "@/components/ui/adaptive-table";
+import { AdaptiveText } from "@/components/ui/AdaptiveText";
 
 export function DocumentList({
   documents,
@@ -76,14 +77,13 @@ export function DocumentList({
       accessorKey: "fileName",
       cell: (doc: DocumentWithRelations) => (
         <div className="flex items-center gap-2 max-w-[200px]">
-          <div className="flex flex-col min-w-0">
-            <p className="text-sm font-semibold truncate hover:text-primary transition-colors cursor-pointer">
-              {doc.fileName}
-            </p>
-            <p className="text-[10px] text-muted-foreground font-mono uppercase tracking-tight">
-              {formatFileSize(doc.fileSize)}
-            </p>
-          </div>
+          <AdaptiveText
+            text={doc.fileName}
+            variant="middle"
+            tailChars={16}
+            metadata={formatFileSize(doc.fileSize)}
+            className="bg-transparent border-none p-0 gap-2 text-sm font-semibold hover:text-primary transition-colors cursor-pointer"
+          />
           {doc.archived && (
             <Badge variant="outline" className="text-[10px] py-0 h-4 bg-muted/50 border-border/10">
               ARQ
@@ -141,18 +141,18 @@ export function DocumentList({
       className: "text-right",
       cell: (doc: DocumentWithRelations) => (
         <div className="flex items-center justify-end gap-1">
-          <Button 
-            variant="ghost" 
-            size="icon" 
-            render={<Link href={`/documentos/${doc.id}`} />} 
+          <Button
+            variant="ghost"
+            size="icon"
+            render={<Link href={`/documentos/${doc.id}`} />}
             aria-label={`Ver ${doc.fileName}`}
             className="h-8 w-8 hover:bg-primary/10 hover:text-primary interactive"
           >
             <Eye className="w-4 h-4" aria-hidden="true" />
           </Button>
-          <Button 
-            variant="ghost" 
-            size="icon" 
+          <Button
+            variant="ghost"
+            size="icon"
             aria-label={`Baixar ${doc.fileName}`}
             className="h-8 w-8 hover:bg-primary/10 hover:text-primary interactive"
           >
@@ -180,14 +180,14 @@ export function DocumentList({
                   success: async (res) => {
                     const data = await res.json();
                     queryClient.invalidateQueries({ queryKey: ["documents"] });
-                    
+
                     if (data.reviewData) {
                       setReviewData(data.reviewData);
                       setReviewStatus(data.status);
                       setExpectedCnpj(data.expectedCnpj);
                       setReviewOpen(true);
                     }
-                    
+
                     return "Escaneamento concluído!";
                   },
                   error: (err) => `Erro: ${err.message || "Falha no escaneamento"}`,
@@ -228,7 +228,7 @@ export function DocumentList({
         data={documents}
         columns={columns}
         isLoading={isLoading}
-        onRowClick={(doc) => {/* Navigation or detail logic */}}
+        onRowClick={(doc) => {/* Navigation or detail logic */ }}
         emptyMessage="Nenhum documento encontrado."
       />
 

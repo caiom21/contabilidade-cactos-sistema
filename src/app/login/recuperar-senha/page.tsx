@@ -4,7 +4,8 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2, ArrowLeft, Leaf } from "lucide-react";
+import { Loader2, ArrowLeft } from "lucide-react";
+import { CactusIcon } from "@/components/shared/CactusIcon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -30,7 +31,7 @@ export default function RecuperarSenhaPage() {
       <div className="w-full max-w-sm space-y-8">
         <div className="flex flex-col items-center gap-3">
           <div className="flex items-center justify-center w-14 h-14 rounded-2xl bg-accent shadow-lg shadow-accent/30">
-            <Leaf className="w-8 h-8 text-[#1A1A1A]" aria-hidden="true" />
+            <CactusIcon className="w-8 h-8 text-[#1A1A1A]" aria-hidden="true" />
           </div>
           <h1 className="text-xl font-bold">Recuperar Senha</h1>
         </div>

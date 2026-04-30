@@ -14,7 +14,7 @@ jest.mock("next/server", () => ({
 // Mock withAuth para evitar importação do next-auth e problemas de ESM
 jest.mock("@/lib/auth/withAuth", () => ({
   withAuth: jest.fn((action, resource, handler) => {
-    return async (req, ctx) => {
+    return async (req: any, ctx: any) => {
       return handler(req, ctx, { user: { id: "test-user", role: "ADMIN" } });
     };
   }),

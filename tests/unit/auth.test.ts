@@ -7,7 +7,7 @@ describe("Password Hashing", () => {
     const password = "SecureP@ssw0rd123";
     const hash = await hashPassword(password);
     
-    expect(hash).toContain("$argon2id$");
+    expect(hash).toMatch(/^\$(2a|2b)\$/);
     expect(await verifyPassword(hash, password)).toBe(true);
     expect(await verifyPassword(hash, "wrong")).toBe(false);
   });

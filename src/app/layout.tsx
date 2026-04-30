@@ -19,8 +19,8 @@ const fontMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "Contabilidade Cactos",
-    template: "%s | Contabilidade Cactos",
+    default: "Cactos Contabilidade",
+    template: "%s | Cactos Contabilidade",
   },
   description: "Sistema de Gestão Documental & Contábil Integrado",
 };

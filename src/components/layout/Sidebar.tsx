@@ -11,12 +11,12 @@ import {
   ClipboardList,
   Settings,
   ChevronLeft,
-  Leaf,
   Calculator,
   Briefcase,
   Shield,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { CactusIcon } from "@/components/shared/CactusIcon";
 import { useUIStore } from "@/store/ui.store";
 import { Button } from "@/components/ui/button";
 import { getInitials } from "@/lib/utils/formatters";
@@ -68,7 +68,7 @@ const navItems = [
     label: "Auditoria",
     href: "/auditoria",
     icon: ClipboardList,
-    roles: ["ADMIN"],
+    roles: ["ADMIN", "ACCOUNTANT"],
   },
 ];
 
@@ -112,15 +112,15 @@ export function Sidebar() {
             sidebarCollapsed && "lg:justify-center lg:px-0"
           )}>
             <div className="flex items-center justify-center w-9 h-9 rounded-xl bg-primary neon-glow shrink-0 transition-transform hover:rotate-6">
-              <Leaf className="w-5 h-5 text-black" aria-hidden="true" />
+              <CactusIcon className="w-5 h-5 text-black" aria-hidden="true" />
             </div>
             {!sidebarCollapsed && (
               <div className="flex flex-col">
-                <span className="font-bold text-sm tracking-tight leading-none text-foreground">
-                  Contabilidade
-                </span>
-                <span className="font-bold text-accent text-sm tracking-tight">
+                <span className="font-bold text-accent text-sm tracking-tight leading-none">
                   Cactos
+                </span>
+                <span className="font-bold text-foreground text-sm tracking-tight">
+                  Contabilidade
                 </span>
               </div>
             )}

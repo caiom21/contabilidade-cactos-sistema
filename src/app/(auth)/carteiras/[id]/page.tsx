@@ -5,15 +5,17 @@ import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { Button } from "@/components/ui/button";
-import { 
-  Users, 
-  Briefcase, 
+import {
+  Users,
+  Briefcase,
   Loader2,
   ShieldCheck,
   UserPlus,
   Building2,
   Trash2,
-  ArrowLeft
+  ArrowLeft,
+  Settings,
+  Archive,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -43,11 +45,13 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 
 interface PortfolioDetail {
   id: string;
   name: string;
   description: string | null;
+  isActive: boolean;
   owner: { id: string; name: string; email: string };
   members: Array<{
     id: string;
@@ -60,13 +64,60 @@ interface PortfolioDetail {
   }>;
 }
 
+/** Modal de confirmação genérico */
+function ConfirmDialog({
+  open,
+  onOpenChange,
+  title,
+  description,
+  confirmLabel = "Confirmar",
+  destructive = true,
+  loading,
+  onConfirm,
+}: {
+  open: boolean;
+  onOpenChange: (v: boolean) => void;
+  title: string;
+  description: string;
+  confirmLabel?: string;
+  destructive?: boolean;
+  loading: boolean;
+  onConfirm: () => void;
+}) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-[400px] bg-[#1A1A1A] border-border/50">
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+          <DialogDescription>{description}</DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={loading}>
+            Cancelar
+          </Button>
+          <Button
+            onClick={onConfirm}
+            disabled={loading}
+            className={
+              destructive
+                ? "bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                : "bg-accent text-[#1A1A1A] hover:bg-accent-dim"
+            }
+          >
+            {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : confirmLabel}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export default function PortfolioDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const router = useRouter();
 
-  // v6.0 — Validação de UUID no Client Side para evitar chamadas de API inválidas
+  // v6.0 — Validação de UUID no Client Side
   const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
-  
   useEffect(() => {
     if (!isUuid) {
       toast.error("Identificador de carteira inválido");
@@ -75,14 +126,31 @@ export default function PortfolioDetailPage({ params }: { params: Promise<{ id: 
   }, [isUuid, router]);
 
   const { data: session, status } = useSession();
+  const isAdmin = session?.user?.role === "ADMIN";
+
   const [portfolio, setPortfolio] = useState<PortfolioDetail | null>(null);
   const [loading, setLoading] = useState(true);
+
+  // Modals — vincular
   const [isClientModalOpen, setIsClientModalOpen] = useState(false);
   const [isMemberModalOpen, setIsMemberModalOpen] = useState(false);
   const [availableClients, setAvailableClients] = useState<any[]>([]);
   const [availableUsers, setAvailableUsers] = useState<any[]>([]);
   const [selectedClientId, setSelectedClientId] = useState("");
   const [selectedMember, setSelectedMember] = useState({ userId: "", level: "VIEW" });
+
+  // Modal — configurações
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [settingsForm, setSettingsForm] = useState({ name: "", description: "" });
+
+  // Modal — confirmação de remoção
+  const [confirmDialog, setConfirmDialog] = useState<{
+    open: boolean;
+    title: string;
+    description: string;
+    onConfirm: () => void;
+  }>({ open: false, title: "", description: "", onConfirm: () => {} });
+
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   async function fetchPortfolio() {
@@ -91,11 +159,12 @@ export default function PortfolioDetailPage({ params }: { params: Promise<{ id: 
       const data = await res.json();
       if (res.ok) {
         setPortfolio(data);
+        setSettingsForm({ name: data.name, description: data.description ?? "" });
       } else {
         toast.error(data.error || "Erro ao carregar detalhes");
         router.push("/carteiras");
       }
-    } catch (error) {
+    } catch {
       toast.error("Erro de conexão");
     } finally {
       setLoading(false);
@@ -106,18 +175,14 @@ export default function PortfolioDetailPage({ params }: { params: Promise<{ id: 
     try {
       const [clientsRes, usersRes] = await Promise.all([
         fetch("/api/clients"),
-        fetch("/api/users")
+        fetch("/api/users"),
       ]);
       const clients = await clientsRes.json();
       const users = await usersRes.json();
-      
-      // Filtrar clientes que já estão no portfólio
-      const linkedClientIds = new Set(portfolio?.clients.map(c => c.client.id) || []);
-      setAvailableClients(clients.filter((c: any) => !linkedClientIds.has(c.id)));
-      
-      // Filtrar usuários que já são membros
-      const linkedUserIds = new Set(portfolio?.members.map(m => m.user.id) || []);
-      setAvailableUsers(users.filter((u: any) => !linkedUserIds.has(u.id)));
+      const linkedClientIds = new Set(portfolio?.clients.map((c) => c.client.id) || []);
+      setAvailableClients(Array.isArray(clients) ? clients.filter((c: any) => !linkedClientIds.has(c.id)) : []);
+      const linkedUserIds = new Set(portfolio?.members.map((m) => m.user.id) || []);
+      setAvailableUsers(Array.isArray(users) ? users.filter((u: any) => !linkedUserIds.has(u.id)) : []);
     } catch (error) {
       console.error("Erro ao carregar entidades para vínculo", error);
     }
@@ -130,40 +195,158 @@ export default function PortfolioDetailPage({ params }: { params: Promise<{ id: 
       const res = await fetch(`/api/portfolios/${id}/clients`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ clientId: selectedClientId })
+        body: JSON.stringify({ clientId: selectedClientId }),
       });
-      if (!res.ok) throw new Error();
+      if (!res.ok) {
+        const data = await res.json();
+        const detailMsg = data.details ? JSON.stringify(data.details) : "";
+        throw new Error(data.error + (detailMsg ? ": " + detailMsg : "") || "Erro ao vincular cliente");
+      }
       toast.success("Cliente vinculado com sucesso");
       setIsClientModalOpen(false);
+      setSelectedClientId("");
       fetchPortfolio();
-    } catch (error) {
-      toast.error("Erro ao vincular cliente");
+    } catch (error: any) {
+      toast.error(error.message);
     } finally {
       setIsSubmitting(false);
     }
   }
 
   async function handleAddMember() {
-    if (!selectedMember.userId) return;
+    if (!selectedMember.userId) {
+      toast.error("Selecione um usuário primeiro");
+      return;
+    }
     setIsSubmitting(true);
     try {
       const res = await fetch(`/api/portfolios/${id}/members`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ 
-          userId: selectedMember.userId, 
-          permissionLevel: selectedMember.level 
-        })
+        body: JSON.stringify({ userId: selectedMember.userId, permissionLevel: selectedMember.level }),
       });
-      if (!res.ok) throw new Error();
+      if (!res.ok) {
+        const data = await res.json();
+        const detailMsg = data.details ? JSON.stringify(data.details) : "";
+        throw new Error(data.error + (detailMsg ? ": " + detailMsg : "") || "Erro ao adicionar membro");
+      }
       toast.success("Membro adicionado com sucesso");
       setIsMemberModalOpen(false);
+      setSelectedMember({ userId: "", level: "VIEW" });
       fetchPortfolio();
-    } catch (error) {
-      toast.error("Erro ao adicionar membro");
+    } catch (error: any) {
+      console.error("[ADD_MEMBER_ERROR]", error);
+      toast.error(`${error.message} (ID Enviado: ${selectedMember.userId})`);
     } finally {
       setIsSubmitting(false);
     }
+  }
+
+  /** Handler real de remoção de membro — chamado após confirmação */
+  async function doRemoveMember(memberId: string) {
+    setIsSubmitting(true);
+    try {
+      const res = await fetch(`/api/portfolios/${id}/members/${memberId}`, { method: "DELETE" });
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.error || "Erro ao remover membro");
+      }
+      toast.success("Membro removido da carteira");
+      fetchPortfolio();
+    } catch (error: any) {
+      toast.error(error.message);
+    } finally {
+      setIsSubmitting(false);
+      setConfirmDialog((prev) => ({ ...prev, open: false }));
+    }
+  }
+
+  /** Handler real de desvinculação de cliente — chamado após confirmação */
+  async function doUnassignClient(clientId: string) {
+    setIsSubmitting(true);
+    try {
+      const res = await fetch(`/api/portfolios/${id}/clients?clientId=${clientId}`, { method: "DELETE" });
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.error || "Erro ao desvincular cliente");
+      }
+      toast.success("Cliente removido da carteira");
+      fetchPortfolio();
+    } catch (error: any) {
+      toast.error(error.message);
+    } finally {
+      setIsSubmitting(false);
+      setConfirmDialog((prev) => ({ ...prev, open: false }));
+    }
+  }
+
+  /** Abre confirm dialog para remover membro */
+  function confirmRemoveMember(memberId: string, memberName: string) {
+    setConfirmDialog({
+      open: true,
+      title: "Remover Membro",
+      description: `Tem certeza que deseja remover "${memberName}" desta carteira? O acesso será revogado imediatamente.`,
+      onConfirm: () => doRemoveMember(memberId),
+    });
+  }
+
+  /** Abre confirm dialog para desvincular cliente */
+  function confirmUnassignClient(clientId: string, clientName: string) {
+    setConfirmDialog({
+      open: true,
+      title: "Desvincular Empresa",
+      description: `Tem certeza que deseja remover "${clientName}" desta carteira? Os documentos não serão excluídos.`,
+      onConfirm: () => doUnassignClient(clientId),
+    });
+  }
+
+  async function handleSaveSettings(e: React.FormEvent) {
+    e.preventDefault();
+    if (!settingsForm.name) return toast.error("O nome é obrigatório");
+    setIsSubmitting(true);
+    try {
+      const res = await fetch(`/api/portfolios/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(settingsForm),
+      });
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.error || "Erro ao salvar configurações");
+      }
+      toast.success("Carteira atualizada com sucesso");
+      setIsSettingsOpen(false);
+      fetchPortfolio();
+    } catch (error: any) {
+      toast.error(error.message);
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  async function handleArchivePortfolio() {
+    setConfirmDialog({
+      open: true,
+      title: "Arquivar Carteira",
+      description: `Arquivar "${portfolio?.name}" irá ocultá-la do sistema. Clientes e membros não serão excluídos.`,
+      onConfirm: async () => {
+        setIsSubmitting(true);
+        try {
+          const res = await fetch(`/api/portfolios/${id}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ isActive: false }),
+          });
+          if (!res.ok) throw new Error();
+          toast.success("Carteira arquivada");
+          router.push("/carteiras");
+        } catch {
+          toast.error("Erro ao arquivar carteira");
+          setIsSubmitting(false);
+          setConfirmDialog((prev) => ({ ...prev, open: false }));
+        }
+      },
+    });
   }
 
   useEffect(() => {
@@ -183,6 +366,12 @@ export default function PortfolioDetailPage({ params }: { params: Promise<{ id: 
 
   if (!portfolio) return null;
 
+  const permLevelColors: Record<string, string> = {
+    VIEW: "border-blue-500/30 text-blue-400",
+    EDIT: "border-yellow-500/30 text-yellow-400",
+    MANAGE: "border-accent/30 text-accent",
+  };
+
   return (
     <PageContainer
       title={portfolio.name}
@@ -193,8 +382,12 @@ export default function PortfolioDetailPage({ params }: { params: Promise<{ id: 
             <ArrowLeft className="w-4 h-4 mr-2" />
             Voltar
           </Button>
-          {session?.user?.role === "ADMIN" && (
-            <Button className="bg-accent text-[#1A1A1A] hover:bg-accent-dim">
+          {isAdmin && (
+            <Button
+              className="bg-accent text-[#1A1A1A] hover:bg-accent-dim"
+              onClick={() => setIsSettingsOpen(true)}
+            >
+              <Settings className="w-4 h-4 mr-2" />
               Configurações
             </Button>
           )}
@@ -202,7 +395,7 @@ export default function PortfolioDetailPage({ params }: { params: Promise<{ id: 
       }
     >
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Lado Esquerdo: Estatísticas e Info */}
+        {/* Resumo lateral */}
         <div className="lg:col-span-1 space-y-6">
           <div className="p-6 rounded-2xl border border-border/50 glass-card">
             <h3 className="text-sm font-medium text-muted-foreground mb-4 uppercase tracking-wider">Resumo</h3>
@@ -231,7 +424,7 @@ export default function PortfolioDetailPage({ params }: { params: Promise<{ id: 
           </div>
         </div>
 
-        {/* Lado Direito: Tabelas de Gestão */}
+        {/* Tabelas de gestão */}
         <div className="lg:col-span-2 space-y-8">
           {/* Seção de Membros */}
           <div className="rounded-2xl border border-border/50 overflow-hidden bg-card/30 backdrop-blur-sm">
@@ -240,15 +433,12 @@ export default function PortfolioDetailPage({ params }: { params: Promise<{ id: 
                 <Users className="w-4 h-4 text-accent" />
                 EQUIPE DA CARTEIRA
               </div>
-              {session?.user?.role === "ADMIN" && (
-                <Button 
-                  size="sm" 
-                  variant="ghost" 
+              {isAdmin && (
+                <Button
+                  size="sm"
+                  variant="ghost"
                   className="text-accent hover:bg-accent/10"
-                  onClick={() => {
-                    fetchAvailableEntities();
-                    setIsMemberModalOpen(true);
-                  }}
+                  onClick={() => { fetchAvailableEntities(); setIsMemberModalOpen(true); }}
                 >
                   <UserPlus className="w-4 h-4 mr-2" />
                   Convidar Membro
@@ -273,19 +463,35 @@ export default function PortfolioDetailPage({ params }: { params: Promise<{ id: 
                       </div>
                     </TableCell>
                     <TableCell>
-                      <Badge variant="outline" className="text-[10px] uppercase font-bold tracking-tight">
+                      <Badge
+                        variant="outline"
+                        className={cn("text-[10px] uppercase font-bold tracking-tight", permLevelColors[m.permissionLevel])}
+                      >
                         {m.permissionLevel}
                       </Badge>
                     </TableCell>
                     <TableCell className="text-right">
-                      {session?.user?.role === "ADMIN" && m.user.id !== portfolio.owner.id && (
-                        <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:bg-destructive/10">
+                      {isAdmin && m.user.id !== portfolio.owner.id && (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8 text-destructive hover:bg-destructive/10"
+                          onClick={() => confirmRemoveMember(m.id, m.user.name)}
+                          title={`Remover ${m.user.name}`}
+                        >
                           <Trash2 className="w-4 h-4" />
                         </Button>
                       )}
                     </TableCell>
                   </TableRow>
                 ))}
+                {portfolio.members.length === 0 && (
+                  <TableRow>
+                    <TableCell colSpan={3} className="text-center py-8 text-muted-foreground italic text-sm">
+                      Nenhum membro nesta carteira.
+                    </TableCell>
+                  </TableRow>
+                )}
               </TableBody>
             </Table>
           </div>
@@ -297,15 +503,12 @@ export default function PortfolioDetailPage({ params }: { params: Promise<{ id: 
                 <Building2 className="w-4 h-4 text-accent" />
                 CLIENTES VINCULADOS
               </div>
-              {session?.user?.role === "ADMIN" && (
-                <Button 
-                  size="sm" 
-                  variant="ghost" 
+              {isAdmin && (
+                <Button
+                  size="sm"
+                  variant="ghost"
                   className="text-accent hover:bg-accent/10"
-                  onClick={() => {
-                    fetchAvailableEntities();
-                    setIsClientModalOpen(true);
-                  }}
+                  onClick={() => { fetchAvailableEntities(); setIsClientModalOpen(true); }}
                 >
                   <ShieldCheck className="w-4 h-4 mr-2" />
                   Vincular Empresa
@@ -323,15 +526,17 @@ export default function PortfolioDetailPage({ params }: { params: Promise<{ id: 
               <TableBody>
                 {portfolio.clients.map((c) => (
                   <TableRow key={c.id} className="border-border/50 hover:bg-white/5 transition-colors">
-                    <TableCell className="text-sm font-medium">
-                      {c.client.nomeRazaoSocial}
-                    </TableCell>
-                    <TableCell className="text-xs font-mono text-muted-foreground">
-                      {c.client.cnpj}
-                    </TableCell>
+                    <TableCell className="text-sm font-medium">{c.client.nomeRazaoSocial}</TableCell>
+                    <TableCell className="text-xs font-mono text-muted-foreground">{c.client.cnpj}</TableCell>
                     <TableCell className="text-right">
-                      {session?.user?.role === "ADMIN" && (
-                        <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:bg-destructive/10">
+                      {isAdmin && (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8 text-destructive hover:bg-destructive/10"
+                          onClick={() => confirmUnassignClient(c.client.id, c.client.nomeRazaoSocial)}
+                          title={`Desvincular ${c.client.nomeRazaoSocial}`}
+                        >
                           <Trash2 className="w-4 h-4" />
                         </Button>
                       )}
@@ -356,19 +561,17 @@ export default function PortfolioDetailPage({ params }: { params: Promise<{ id: 
         <DialogContent className="sm:max-w-[425px] bg-[#1A1A1A] border-border/50">
           <DialogHeader>
             <DialogTitle>Vincular Empresa</DialogTitle>
-            <DialogDescription>
-              Selecione uma empresa já cadastrada para adicionar a esta carteira.
-            </DialogDescription>
+            <DialogDescription>Selecione uma empresa já cadastrada para adicionar a esta carteira.</DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-4">
             <div className="space-y-2">
               <Label>Selecionar Cliente</Label>
-              <Select onValueChange={(val: any) => setSelectedClientId(val)}>
+              <Select onValueChange={(val: string | null) => { if (val) setSelectedClientId(val); }}>
                 <SelectTrigger className="bg-black/20 border-border/50">
                   <SelectValue placeholder="Selecione uma empresa..." />
                 </SelectTrigger>
                 <SelectContent className="bg-[#1A1A1A] border-border/50">
-                  {availableClients.map(c => (
+                  {availableClients.map((c) => (
                     <SelectItem key={c.id} value={c.id}>{c.nomeRazaoSocial}</SelectItem>
                   ))}
                   {availableClients.length === 0 && (
@@ -380,7 +583,7 @@ export default function PortfolioDetailPage({ params }: { params: Promise<{ id: 
           </div>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setIsClientModalOpen(false)}>Cancelar</Button>
-            <Button 
+            <Button
               className="bg-accent text-[#1A1A1A] hover:bg-accent-dim"
               onClick={handleAssignClient}
               disabled={isSubmitting || !selectedClientId}
@@ -396,19 +599,20 @@ export default function PortfolioDetailPage({ params }: { params: Promise<{ id: 
         <DialogContent className="sm:max-w-[425px] bg-[#1A1A1A] border-border/50">
           <DialogHeader>
             <DialogTitle>Adicionar à Equipe</DialogTitle>
-            <DialogDescription>
-              Escolha um membro da equipe e seu nível de permissão nesta carteira.
-            </DialogDescription>
+            <DialogDescription>Escolha um membro da equipe e seu nível de permissão.</DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-4">
             <div className="space-y-2">
               <Label>Membro</Label>
-              <Select onValueChange={(val: any) => setSelectedMember({...selectedMember, userId: val})}>
+              <Select 
+                value={selectedMember.userId}
+                onValueChange={(val) => setSelectedMember({ ...selectedMember, userId: val })}
+              >
                 <SelectTrigger className="bg-black/20 border-border/50">
                   <SelectValue placeholder="Selecione um funcionário..." />
                 </SelectTrigger>
                 <SelectContent className="bg-[#1A1A1A] border-border/50">
-                  {availableUsers.map(u => (
+                  {availableUsers.map((u) => (
                     <SelectItem key={u.id} value={u.id}>{u.name} ({u.role})</SelectItem>
                   ))}
                 </SelectContent>
@@ -416,7 +620,10 @@ export default function PortfolioDetailPage({ params }: { params: Promise<{ id: 
             </div>
             <div className="space-y-2">
               <Label>Nível de Acesso</Label>
-              <Select onValueChange={(val: any) => setSelectedMember({...selectedMember, level: val})} defaultValue="VIEW">
+              <Select
+                onValueChange={(val: string | null) => { if (val) setSelectedMember({ ...selectedMember, level: val }); }}
+                defaultValue="VIEW"
+              >
                 <SelectTrigger className="bg-black/20 border-border/50">
                   <SelectValue />
                 </SelectTrigger>
@@ -430,7 +637,7 @@ export default function PortfolioDetailPage({ params }: { params: Promise<{ id: 
           </div>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setIsMemberModalOpen(false)}>Cancelar</Button>
-            <Button 
+            <Button
               className="bg-accent text-[#1A1A1A] hover:bg-accent-dim"
               onClick={handleAddMember}
               disabled={isSubmitting || !selectedMember.userId}
@@ -440,6 +647,70 @@ export default function PortfolioDetailPage({ params }: { params: Promise<{ id: 
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Modal Configurações */}
+      <Dialog open={isSettingsOpen} onOpenChange={setIsSettingsOpen}>
+        <DialogContent className="sm:max-w-[450px] bg-[#1A1A1A] border-border/50">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Settings className="w-4 h-4 text-accent" /> Configurações da Carteira
+            </DialogTitle>
+            <DialogDescription>Edite as informações da carteira ou arquive-a.</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleSaveSettings} className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="settings-name">Nome da Carteira</Label>
+              <Input
+                id="settings-name"
+                className="bg-black/20 border-border/50 focus:border-accent"
+                value={settingsForm.name}
+                onChange={(e) => setSettingsForm({ ...settingsForm, name: e.target.value })}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="settings-desc">Descrição</Label>
+              <Textarea
+                id="settings-desc"
+                className="bg-black/20 border-border/50 focus:border-accent min-h-[80px]"
+                value={settingsForm.description}
+                onChange={(e) => setSettingsForm({ ...settingsForm, description: e.target.value })}
+              />
+            </div>
+            <DialogFooter className="flex-col sm:flex-row gap-2 pt-2">
+              <Button
+                type="button"
+                variant="ghost"
+                className="text-destructive hover:bg-destructive/10 hover:text-destructive sm:mr-auto"
+                onClick={handleArchivePortfolio}
+                disabled={isSubmitting}
+              >
+                <Archive className="w-4 h-4 mr-2" />
+                Arquivar Carteira
+              </Button>
+              <Button type="button" variant="ghost" onClick={() => setIsSettingsOpen(false)} disabled={isSubmitting}>
+                Cancelar
+              </Button>
+              <Button
+                type="submit"
+                className="bg-accent text-[#1A1A1A] hover:bg-accent-dim"
+                disabled={isSubmitting}
+              >
+                {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : "Salvar Alterações"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Confirm Dialog global */}
+      <ConfirmDialog
+        open={confirmDialog.open}
+        onOpenChange={(v) => setConfirmDialog((prev) => ({ ...prev, open: v }))}
+        title={confirmDialog.title}
+        description={confirmDialog.description}
+        loading={isSubmitting}
+        onConfirm={confirmDialog.onConfirm}
+      />
     </PageContainer>
   );
 }

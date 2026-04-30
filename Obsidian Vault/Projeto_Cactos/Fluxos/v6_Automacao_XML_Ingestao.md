@@ -11,7 +11,7 @@ Foco na automação fiscal e redução de trabalho manual do contador através d
    - Validação de CNPJ contra o Tenant (`client_portfolio`).
 4. **Auto-Draft**:
    - Geração automática de `calculation_sheets` caso o CFOP/NCM indique operação tributável.
-   - Cruzamento com `tax_rule_versions`.
+   - Cruzamento com `tax_rule_versions` e acionamento do motor de cálculo (Ver: [[v7_Motor_Calculo_Tributario]]).
 
 ## 🛠️ Implementação Técnica (Strategy Pattern)
 

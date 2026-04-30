@@ -39,7 +39,7 @@ export const ClientSchema = z.object({
   nomeFantasia: z.string().optional().nullable(),
   email: z.string().email("E-mail inválido").optional().nullable(),
   telefone: z.string().optional().nullable(),
-  responsibleUserId: z.string().uuid("Vínculo de usuário inválido"),
+  responsibleUserId: z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, "Vínculo de usuário inválido"),
   regime: z.string().refine(v => ["SN", "NORMAL"].includes(v), { message: "Selecione o regime tributário" }).default("NORMAL"),
 });
 

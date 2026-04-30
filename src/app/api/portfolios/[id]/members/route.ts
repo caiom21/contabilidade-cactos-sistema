@@ -4,9 +4,11 @@ import { withAuth } from "@/lib/auth/withAuth";
 import { createAuditLog } from "@/lib/db/audit";
 import { z } from "zod";
 
+import { PortfolioPermissionLevel } from "@prisma/client";
+
 const AddMemberSchema = z.object({
-  userId: z.string().uuid(),
-  permissionLevel: z.enum(["VIEW", "EDIT", "MANAGE"]),
+  userId: z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, { message: "ID de usuário inválido (UUID esperado)" }),
+  permissionLevel: z.nativeEnum(PortfolioPermissionLevel, { errorMap: () => ({ message: "Nível de permissão inválido" }) }),
 });
 
 // POST /api/portfolios/[id]/members — Adicionar Membro
@@ -16,12 +18,23 @@ export const POST = withAuth("CREATE", "PORTFOLIO", async (req, ctx, session) =>
       return NextResponse.json({ error: "Apenas administradores podem adicionar membros" }, { status: 403 });
     }
 
-    const { id: portfolioId } = await ctx.params;
+    const { id: portfolioId } = (await ctx.params) as { id: string };
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (!uuidRegex.test(portfolioId)) {
+      return NextResponse.json({ error: "Identificador de carteira inválido" }, { status: 400 });
+    }
+
     const body = await req.json();
     const validation = AddMemberSchema.safeParse(body);
 
     if (!validation.success) {
-      return NextResponse.json({ error: "Dados inválidos", details: validation.error.format() }, { status: 400 });
+      const details = validation.error.format();
+      console.error("[POST /portfolios/[id]/members] Validation failed:", JSON.stringify(details), "Body received:", JSON.stringify(body));
+      return NextResponse.json({ 
+        error: "Dados inválidos", 
+        details,
+        receivedBody: body // Help debug what was actually received
+      }, { status: 400 });
     }
 
     const { userId, permissionLevel } = validation.data;

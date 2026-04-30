@@ -9,6 +9,7 @@ import { detectDuplicate } from "@/lib/documents/duplicate-check";
 import { syncDocumentCalculation } from "@/lib/calculations/sync";
 import { xmlParser } from "@/lib/services/xml-parser";
 import { downloadDocument } from "@/lib/storage";
+import { parseNFSeText } from "@/lib/parser/nfse-text-parser";
 
 // GET /api/documents
 export const GET = withAuth("READ", "DOCUMENT", async (req, _ctx, session) => {
@@ -113,67 +114,82 @@ export const POST = withAuth(
         }
       }
 
-      // v6.0 — Segurança e Conformidade Fiscal para XML
+      // v6.0 — Segurança e Conformidade Fiscal para XML/Texto
       let accessKey = null;
-      if (body.fileName.toLowerCase().endsWith(".xml")) {
+      const isXml = body.fileName.toLowerCase().endsWith(".xml");
+      const isTxt = body.fileName.toLowerCase().endsWith(".txt");
+      
+      if (isXml || isTxt) {
         try {
-          // 1. Baixar XML da quarentena para inspeção e extração
-          const xmlBuffer = await downloadDocument(body.storagePath, "quarantine");
-          const xmlContent = xmlBuffer.toString("utf-8");
-          const xmlData = xmlParser.parse(xmlContent);
-          accessKey = xmlData.accessKey;
-
-          // Preparar metadados para persistência (Converte BigInt para String para o JSON)
-          body.extraMetadata = {
-            ...body.extraMetadata,
-            type: xmlData.type,
-            nNF: xmlData.rawJson?.nfeProc?.NFe?.infNFe?.ide?.nNF || "",
-            emitente: xmlData.emitente,
-            destinatario: xmlData.destinatario,
-            financeiro: {
-              valorTotal: xmlData.financials.totalValue.toString(),
-              valorIcms: xmlData.financials.vIcms.toString(),
-              vBc: xmlData.financials.bcIcms.toString(),
-            },
-            itens: xmlData.items.map(item => ({
-              ...item,
-              vProd: item.vProd.toString(),
-              vBc: item.vBc?.toString() || "0"
-            }))
-          };
-
-          // 2. Fiscal Lock: Validar CNPJ (Multitenancy Check)
-          const targetClient = await prisma.client.findUnique({
-            where: { id: body.clientId },
-            select: { cnpj: true }
-          });
+          // 1. Baixar arquivo da quarentena para inspeção e extração
+          const fileBuffer = await downloadDocument(body.storagePath, "quarantine");
+          const fileContent = fileBuffer.toString("utf-8");
           
-          if (targetClient) {
-            const clientCnpjClean = targetClient.cnpj.replace(/\D/g, "");
-            const emitCnpjClean = xmlData.emitente.cnpj.replace(/\D/g, "");
-            const destCnpjClean = xmlData.destinatario.cnpj.replace(/\D/g, "");
+          let parsedData = null;
+          if (fileContent.includes("ChavedeAcessodaNFS-e")) {
+            parsedData = parseNFSeText(fileContent);
+          } else if (isXml) {
+            parsedData = xmlParser.parse(fileContent);
+          }
+
+          if (parsedData) {
+            accessKey = parsedData.accessKey;
+
+            // Preparar metadados para persistência
+            body.extraMetadata = {
+              ...body.extraMetadata,
+              type: parsedData.type,
+              nNF: parsedData.docNumber || "",
+              ncm: "00000000", // Fallback para NFSe
+              totalBaseCalculoIcms: (Number(parsedData.financials.bcIcms) / 100).toFixed(2),
+              totalIcms: (Number(parsedData.financials.vIss) / 100).toFixed(2), // Usando ISS como imposto
+              emitente: parsedData.emitente,
+              destinatario: parsedData.destinatario,
+              financeiro: {
+                valorTotal: parsedData.financials.totalValue.toString(),
+                valorIcms: (parsedData.type === "NFSe" ? parsedData.financials.vIss : parsedData.financials.vIcms).toString(),
+                vBc: parsedData.financials.bcIcms.toString(),
+              },
+              itens: parsedData.items.map(item => ({
+                ...item,
+                vProd: item.vProd.toString(),
+                vBc: item.vProd.toString()
+              }))
+            };
+
+            // 2. Fiscal Lock: Validar CNPJ (Multitenancy Check)
+            const targetClient = await prisma.client.findUnique({
+              where: { id: body.clientId },
+              select: { cnpj: true }
+            });
             
-            if (emitCnpjClean !== clientCnpjClean && destCnpjClean !== clientCnpjClean) {
-              return NextResponse.json({ 
-                error: "Conformidade Fiscal: CNPJ do XML não coincide com o cliente selecionado.",
-                details: { expected: targetClient.cnpj, received: { emitente: xmlData.emitente.cnpj, destinatario: xmlData.destinatario.cnpj } }
-              }, { status: 403 });
+            if (targetClient) {
+              const clientCnpjClean = targetClient.cnpj.replace(/\D/g, "");
+              const emitCnpjClean = parsedData.emitente.cnpj.replace(/\D/g, "");
+              const destCnpjClean = parsedData.destinatario.cnpj.replace(/\D/g, "");
+              
+              if (emitCnpjClean !== clientCnpjClean && destCnpjClean !== clientCnpjClean) {
+                return NextResponse.json({ 
+                  error: "Conformidade Fiscal: CNPJ do documento não coincide com o cliente selecionado.",
+                  details: { expected: targetClient.cnpj, received: { emitente: parsedData.emitente.cnpj, destinatario: parsedData.destinatario.cnpj } }
+                }, { status: 403 });
+              }
+            }
+
+            // 3. Anti-Duplicidade por AccessKey (Chave de Acesso Única)
+            const existingByKeys = await prisma.document.findUnique({
+              where: { accessKey: parsedData.accessKey }
+            });
+            
+            if (existingByKeys) {
+               return NextResponse.json({ 
+                error: "Documento duplicado (Fiscal)",
+                message: `Esta nota fiscal já foi processada anteriormente (ID: ${existingByKeys.id}).`
+              }, { status: 409 });
             }
           }
-
-          // 3. Anti-Duplicidade por AccessKey (Chave de Acesso Única)
-          const existingByKeys = await prisma.document.findUnique({
-            where: { accessKey: xmlData.accessKey }
-          });
-          
-          if (existingByKeys) {
-             return NextResponse.json({ 
-              error: "Documento duplicado (Fiscal)",
-              message: `Esta nota fiscal já foi processada anteriormente (ID: ${existingByKeys.id}).`
-            }, { status: 409 });
-          }
         } catch (xmlErr: any) {
-          console.error("XML Compliance Check Error:", xmlErr);
+          console.error("Document Compliance Check Error:", xmlErr);
         }
       }
 

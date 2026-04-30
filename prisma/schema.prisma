@@ -1,7 +1,7 @@
 generator client {
   provider      = "prisma-client-js"
-  engineType    = "library"
   binaryTargets = ["native", "rhel-openssl-1.0.x", "rhel-openssl-3.0.x", "debian-openssl-3.0.x"]
+  engineType    = "library"
 }
 
 datasource db {
@@ -27,6 +27,7 @@ model User {
   portfolioAssignments ClientPortfolioAssignment[] @relation("AssignedByUser")
   ownedPortfolios      ClientPortfolio[]           @relation("PortfolioOwner")
   clients              Client[]
+  reviewedDocuments    Document[]                  @relation("DocumentReviewer")
   documents            Document[]
   grantedMembers       PortfolioMember[]           @relation("MemberGrantedBy")
   portfolioMembers     PortfolioMember[]
@@ -66,50 +67,76 @@ model Client {
   updatedAt            DateTime                    @updatedAt @map("updated_at")
   id                   String                      @id @default(uuid()) @db.Uuid
   responsibleUserId    String                      @map("responsible_user_id") @db.Uuid
+  extraMetadata        Json?                       @default("{}") @map("extra_metadata")
+  /// @since v9.0 - Systax Integration
+  cnae                 String?                     @db.VarChar(7)
+  contribuinteIpi      Boolean                     @default(false) @map("contribuinte_ipi")
+  regimePisCofins      String?                     @map("regime_pis_cofins") @db.VarChar(50)
   calculationSheets    CalculationSheet[]
   portfolioAssignments ClientPortfolioAssignment[]
-  extraMetadata        Json?                       @default("{}") @map("extra_metadata")
   responsibleUser      User                        @relation(fields: [responsibleUserId], references: [id])
+  digitalCertificate   DigitalCertificate?
   documents            Document[]
 
   @@map("clients")
 }
 
 model Document {
-  fileName      String                   @map("file_name")
-  fileSize      Int                      @map("file_size")
-  mimeType      String                   @map("mime_type")
-  storagePath   String                   @map("storage_path")
+  fileName           String                   @map("file_name")
+  fileSize           Int                      @map("file_size")
+  mimeType           String                   @map("mime_type")
+  storagePath        String                   @map("storage_path")
   /// @deprecated Use categoryId instead. Mantido para compatibilidade.
-  documentType  DocumentType             @map("document_type")
-  status        DocumentStatus           @default(PENDENTE)
-  dueDate       DateTime?                @map("due_date")
-  competencia   DateTime?
-  tags          String[]                 @default([])
-  versionOf     String?                  @map("version_of") @db.Uuid
-  versionNumber Int                      @default(1) @map("version_number") @db.SmallInt
-  searchVector  Unsupported("tsvector")? @map("search_vector")
-  categoryId    String?                  @map("category_id") @db.Uuid
-  extraMetadata Json?                    @default("{}") @map("extra_metadata")
-  archived      Boolean                  @default(false)
-  archivedAt    DateTime?                @map("archived_at")
-  createdAt     DateTime                 @default(now()) @map("created_at")
-  updatedAt     DateTime                 @updatedAt @map("updated_at")
-  id            String                   @id @default(uuid()) @db.Uuid
-  clientId      String                   @map("client_id") @db.Uuid
-  uploadedById  String                   @map("uploaded_by_id") @db.Uuid
-  accessKey     String?                  @unique @map("access_key")
+  documentType       DocumentType             @map("document_type")
+  status             DocumentStatus           @default(PENDENTE)
+  dueDate            DateTime?                @map("due_date")
+  competencia        DateTime?
+  tags               String[]                 @default([])
+  versionOf          String?                  @map("version_of") @db.Uuid
+  versionNumber      Int                      @default(1) @map("version_number") @db.SmallInt
+  searchVector       Unsupported("tsvector")? @map("search_vector")
+  categoryId         String?                  @map("category_id") @db.Uuid
+  extraMetadata      Json?                    @default("{}") @map("extra_metadata")
+  archived           Boolean                  @default(false)
+  archivedAt         DateTime?                @map("archived_at")
+  createdAt          DateTime                 @default(now()) @map("created_at")
+  updatedAt          DateTime                 @updatedAt @map("updated_at")
+  id                 String                   @id @default(uuid()) @db.Uuid
+  clientId           String                   @map("client_id") @db.Uuid
+  uploadedById       String                   @map("uploaded_by_id") @db.Uuid
+  accessKey          String?                  @unique @map("access_key")
   /// @since v6.0 - Anti-duplicidade de NFe
-  nfeAccessKey  String?                  @unique @db.VarChar(44) @map("nfe_access_key")
+  nfeAccessKey       String?                  @unique @map("nfe_access_key") @db.VarChar(44)
   /// @since v6.0 - Status da extração automática
-  parseStatus   String?                  @db.VarChar(30) @map("parse_status")
-  
-  category      DocumentCategory?        @relation(fields: [categoryId], references: [id])
-  client        Client                   @relation(fields: [clientId], references: [id])
-  uploadedBy    User                     @relation(fields: [uploadedById], references: [id])
-  versionOfDoc  Document?                @relation("DocumentVersions", fields: [versionOf], references: [id])
-  versions      Document[]               @relation("DocumentVersions")
-  parseJobs     XmlParseJob[]
+  parseStatus        String?                  @map("parse_status") @db.VarChar(30)
+  auditStatus        String                   @default("pending") @map("audit_status") @db.VarChar(20)
+  calculatedIcms     BigInt?                  @map("calculated_icms_centavos")
+  divergenceValue    BigInt?                  @map("divergence_value_centavos")
+  needsContestation  Boolean                  @default(false) @map("needs_contestation")
+  /// @since v8.0 - Auditoria Externa e Contestação
+  selectedUf         String?                  @map("selected_uf") @db.VarChar(2)
+  supplierId         String?                  @map("supplier_id") @db.Uuid
+  systaxCacheHit     Boolean                  @default(false) @map("systax_cache_hit")
+  /// @since v9.0 - Systax Integration
+  systaxLogId        String?                  @map("systax_log_id") @db.Uuid
+  systaxQueriedAt    DateTime?                @map("systax_queried_at") @db.Timestamptz(6)
+  auditedAt          DateTime?                @map("audited_at") @db.Timestamptz(6)
+  /// @since v10.0 - Revisão e Captura Automática
+  isReviewed         Boolean                  @default(false) @map("is_reviewed")
+  reviewedAt         DateTime?                @map("reviewed_at") @db.Timestamptz(6)
+  reviewedByUserId   String?                  @map("reviewed_by_user_id") @db.Uuid
+  sourceType         String                   @default("MANUAL_UPLOAD") @map("source_type") @db.VarChar(30)
+  auditJobs          AuditJob[]
+  contestationDrafts ContestationDraft[]
+  category           DocumentCategory?        @relation(fields: [categoryId], references: [id])
+  client             Client                   @relation(fields: [clientId], references: [id])
+  reviewedBy         User?                    @relation("DocumentReviewer", fields: [reviewedByUserId], references: [id])
+  supplier           Supplier?                @relation(fields: [supplierId], references: [id])
+  uploadedBy         User                     @relation(fields: [uploadedById], references: [id])
+  versionOfDoc       Document?                @relation("DocumentVersions", fields: [versionOf], references: [id])
+  versions           Document[]               @relation("DocumentVersions")
+  systaxQueryLogs    SystaxQueryLog[]
+  parseJobs          XmlParseJob[]
 
   @@index([versionOf])
   @@index([categoryId])
@@ -237,6 +264,157 @@ model CalculationSheet {
   @@map("calculation_sheets")
 }
 
+/// @since v6.0 - Fila de Jobs de Parsing
+model XmlParseJob {
+  id          String    @id @default(uuid()) @db.Uuid
+  documentId  String    @map("document_id") @db.Uuid
+  status      String    @default("pending") @db.VarChar(20)
+  attempt     Int       @default(0) @db.SmallInt
+  lastError   String?   @map("last_error")
+  scheduledAt DateTime  @default(now()) @map("scheduled_at") @db.Timestamptz(6)
+  processedAt DateTime? @map("processed_at") @db.Timestamptz(6)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  document    Document  @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([status, scheduledAt], map: "idx_parse_jobs_pending")
+  @@map("xml_parse_jobs")
+}
+
+/// @since v8.0 - Fila de Auditoria Externa
+model AuditJob {
+  id          String    @id @default(uuid()) @db.Uuid
+  documentId  String    @map("document_id") @db.Uuid
+  status      String    @default("pending") @db.VarChar(20)
+  attempt     Int       @default(0) @db.SmallInt
+  lastError   String?   @map("last_error")
+  startedAt   DateTime? @map("started_at") @db.Timestamptz(6)
+  completedAt DateTime? @map("completed_at") @db.Timestamptz(6)
+  scheduledAt DateTime  @default(now()) @map("scheduled_at") @db.Timestamptz(6)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  document    Document  @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([status, scheduledAt], map: "idx_audit_jobs_pending")
+  @@map("audit_jobs")
+}
+
+/// @since v8.0 - Rascunhos de Contestação
+model ContestationDraft {
+  id              String   @id @default(uuid()) @db.Uuid
+  documentId      String   @map("document_id") @db.Uuid
+  clientId        String   @map("client_id") @db.Uuid
+  icmsDestacado   BigInt   @map("icms_destacado_centavos")
+  icmsCorreto     BigInt   @map("icms_correto_centavos")
+  divergencia     BigInt   @map("divergencia_centavos")
+  fundamentoLegal String   @map("fundamento_legal")
+  textoRascunho   String   @map("texto_rascunho")
+  status          String   @default("draft") @db.VarChar(20)
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  document        Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([clientId, status], map: "idx_contestation_by_client")
+  @@map("contestation_drafts")
+}
+
+/// @since v9.0 - Systax Logs
+model SystaxQueryLog {
+  id             String    @id @default(uuid()) @db.Uuid
+  documentId     String?   @map("document_id") @db.Uuid
+  endpoint       String    @db.VarChar(255)
+  payload        Json
+  responseStatus Int       @map("response_status") @db.SmallInt
+  responseData   Json      @map("response_data")
+  errorMessage   String?   @map("error_message")
+  responseTimeMs Int       @map("response_time_ms")
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  document       Document? @relation(fields: [documentId], references: [id])
+
+  @@index([documentId])
+  @@index([createdAt])
+  @@map("systax_query_logs")
+}
+
+/// @since v9.0 - Systax Regimes
+model SystaxRegimeId {
+  id          String   @id @default(uuid()) @db.Uuid
+  regimeType  String   @unique @map("regime_type") @db.VarChar(50)
+  systaxId    Int      @map("systax_id")
+  description String?  @db.VarChar(255)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("systax_regime_ids")
+}
+
+/// @since v9.0 - Fornecedores
+model Supplier {
+  id              String     @id @default(uuid()) @db.Uuid
+  cnpj            String     @unique @db.VarChar(14)
+  razaoSocial     String     @map("razao_social") @db.VarChar(255)
+  uf              String     @db.VarChar(2)
+  cnae            String?    @db.VarChar(7)
+  contribuinteIpi Boolean    @default(false) @map("contribuinte_ipi")
+  regimePisCofins String?    @map("regime_pis_cofins") @db.VarChar(50)
+  createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
+  documents       Document[]
+
+  @@map("suppliers")
+}
+
+/// @since v10.0 - Certificados Digitais A1
+model DigitalCertificate {
+  id                String             @id @default(uuid()) @db.Uuid
+  clientId          String             @unique @map("client_id") @db.Uuid
+  encryptedFile     String             @map("encrypted_file")
+  encryptedPassword String             @map("encrypted_password")
+  expiryDate        DateTime           @map("expiry_date") @db.Timestamptz(6)
+  notifiedAt        DateTime?          @map("notified_at") @db.Timestamptz(6)
+  updatedAt         DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  captureJobs       CaptureJob[]
+  events            CertificateEvent[]
+  client            Client             @relation(fields: [clientId], references: [id])
+
+  @@map("digital_certificates")
+}
+
+/// @since v10.0 - Log Auditavel de Uso do Certificado
+model CertificateEvent {
+  id            String             @id @default(uuid()) @db.Uuid
+  certificateId String             @map("certificate_id") @db.Uuid
+  clientId      String             @map("client_id") @db.Uuid
+  action        String             @db.VarChar(50)
+  performedBy   String             @map("performed_by") @db.VarChar(100)
+  success       Boolean
+  details       Json?
+  createdAt     DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  certificate   DigitalCertificate @relation(fields: [certificateId], references: [id])
+
+  @@index([clientId], map: "idx_cert_events_client")
+  @@map("certificate_events")
+}
+
+/// @since v10.0 - Fila de Capturas SEFAZ
+model CaptureJob {
+  id            String             @id @default(uuid()) @db.Uuid
+  clientId      String             @map("client_id") @db.Uuid
+  certificateId String             @map("certificate_id") @db.Uuid
+  status        String             @default("pending") @db.VarChar(20)
+  attempt       Int                @default(0) @db.SmallInt
+  downloaded    Int                @default(0)
+  skipped       Int                @default(0)
+  errorsCount   Int                @default(0) @map("errors_count")
+  lastError     String?            @map("last_error")
+  startedAt     DateTime?          @map("started_at") @db.Timestamptz(6)
+  completedAt   DateTime?          @map("completed_at") @db.Timestamptz(6)
+  scheduledAt   DateTime           @default(now()) @map("scheduled_at") @db.Timestamptz(6)
+  createdAt     DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  certificate   DigitalCertificate @relation(fields: [certificateId], references: [id])
+
+  @@index([status, scheduledAt], map: "idx_capture_jobs_pending")
+  @@map("capture_jobs")
+}
+
 enum Role {
   ADMIN
   ACCOUNTANT
@@ -277,21 +455,4 @@ enum CalculationStatus {
   DRAFT
   APPROVED
   CANCELLED
-}
-
-/// @since v6.0 - Fila de Jobs de Parsing
-model XmlParseJob {
-  id             String    @id @default(uuid()) @db.Uuid
-  documentId     String    @db.Uuid @map("document_id")
-  status         String    @default("pending") @db.VarChar(20)
-  attempt        Int       @default(0) @db.SmallInt
-  lastError      String?   @db.Text @map("last_error")
-  scheduledAt    DateTime  @default(now()) @map("scheduled_at") @db.Timestamptz
-  processedAt    DateTime? @map("processed_at") @db.Timestamptz
-  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz
-
-  document       Document  @relation(fields: [documentId], references: [id], onDelete: Cascade)
-
-  @@index([status, scheduledAt], name: "idx_parse_jobs_pending")
-  @@map("xml_parse_jobs")
 }

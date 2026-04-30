@@ -58,7 +58,7 @@ export const POST = withAuth("UPDATE", "DOCUMENT", async (req, ctx, session) => 
         const destCnpj = extracted.destinatario.cnpj.replace(/\D/g, "");
 
         if (emitCnpj !== clientCnpj && destCnpj !== clientCnpj) {
-          return NextResponse.json({ 
+          return NextResponse.json({
             error: "Fiscal Lock: O CNPJ deste XML não corresponde ao cliente vinculado.",
             details: { xml: emitCnpj === clientCnpj ? destCnpj : emitCnpj, expected: clientCnpj }
           }, { status: 403 });
@@ -102,7 +102,7 @@ export const POST = withAuth("UPDATE", "DOCUMENT", async (req, ctx, session) => 
       userId: session.user.id,
       action: "UPDATE",
       resource: "DOCUMENT",
-      details: { 
+      details: {
         event: "SCAN_COMPLETE",
         documentId: id,
         from: doc.storagePath,
@@ -118,13 +118,13 @@ export const POST = withAuth("UPDATE", "DOCUMENT", async (req, ctx, session) => 
       reviewData: {
         type: doc.mimeType.includes("xml") ? "NFe" : "PDF",
         accessKey,
-        emitente: { 
-          nome: extraMetadata.emitente || "Não detectado", 
-          cnpj: extraMetadata.financials?.emitenteCnpj || "Não detectado" 
+        emitente: {
+          nome: extraMetadata.emitente || "Não detectado",
+          cnpj: extraMetadata.financials?.emitenteCnpj || "Não detectado"
         },
-        destinatario: { 
-          nome: extraMetadata.destinatario || "Não detectado", 
-          cnpj: extraMetadata.financials?.destinatarioCnpj || "Não detectado" 
+        destinatario: {
+          nome: extraMetadata.destinatario || "Não detectado",
+          cnpj: extraMetadata.financials?.destinatarioCnpj || "Não detectado"
         },
         financials: extraMetadata.financials || { totalValue: 0, icmsValue: 0, ipiValue: 0, issValue: 0 },
         items_count: extraMetadata.itemsCount || 0
@@ -135,9 +135,9 @@ export const POST = withAuth("UPDATE", "DOCUMENT", async (req, ctx, session) => 
 
   } catch (error: any) {
     console.error("Error in document processing:", error);
-    return NextResponse.json({ 
-      error: "Falha ao processar documento", 
-      details: error.message 
+    return NextResponse.json({
+      error: "Falha ao processar documento",
+      details: error.message
     }, { status: 500 });
   }
 });

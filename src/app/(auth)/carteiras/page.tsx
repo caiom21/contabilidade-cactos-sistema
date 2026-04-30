@@ -13,7 +13,8 @@ import {
   Loader2,
   ShieldCheck,
   MoreVertical,
-  Plus
+  Plus,
+  Search
 } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -44,6 +45,7 @@ export default function CarteirasPage() {
   const router = useRouter();
   const [portfolios, setPortfolios] = useState<Portfolio[]>([]);
   const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formData, setFormData] = useState({ name: "", description: "" });
@@ -100,24 +102,41 @@ export default function CarteirasPage() {
     );
   }
 
+  const filtered = portfolios.filter((p) =>
+    p.name.toLowerCase().includes(search.toLowerCase())
+  );
+
   return (
     <PageContainer
       title="Gestão de Carteiras"
       description="Agrupe clientes e defina quem da sua equipe terá acesso a eles."
       actions={
-        session?.user?.role === "ADMIN" && (
-          <Button 
-            className="bg-accent text-[#1A1A1A] hover:bg-accent-dim"
-            onClick={() => setIsModalOpen(true)}
-          >
-            <FolderPlus className="w-4 h-4 mr-2" />
-            Nova Carteira
-          </Button>
-        )
+        <div className="flex items-center gap-3">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <input
+              id="search-carteiras"
+              type="text"
+              placeholder="Buscar carteira..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="pl-9 pr-4 py-2 text-sm rounded-lg bg-black/20 border border-border/50 focus:outline-none focus:border-accent placeholder:text-muted-foreground/60 w-48"
+            />
+          </div>
+          {session?.user?.role === "ADMIN" && (
+            <Button 
+              className="bg-accent text-[#1A1A1A] hover:bg-accent-dim"
+              onClick={() => setIsModalOpen(true)}
+            >
+              <FolderPlus className="w-4 h-4 mr-2" />
+              Nova Carteira
+            </Button>
+          )}
+        </div>
       }
     >
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {portfolios.map((portfolio) => (
+        {filtered.map((portfolio) => (
           <div
             key={portfolio.id}
             className={cn(
@@ -169,14 +188,26 @@ export default function CarteirasPage() {
           </div>
         ))}
 
-        {portfolios.length === 0 && (
+        {filtered.length === 0 && (
           <div className="col-span-full py-20 text-center border-2 border-dashed border-border/50 rounded-3xl">
             <Briefcase className="w-12 h-12 text-muted-foreground/30 mx-auto mb-4" />
-            <h3 className="text-lg font-medium text-muted-foreground">Nenhuma carteira criada</h3>
-            <p className="text-sm text-muted-foreground/60 mb-6">Crie a primeira carteira para começar a organizar seus clientes.</p>
-            <Button variant="outline" className="border-accent/50 text-accent">
-              Começar Agora
-            </Button>
+            <h3 className="text-lg font-medium text-muted-foreground">
+              {search ? "Nenhuma carteira encontrada" : "Nenhuma carteira criada"}
+            </h3>
+            <p className="text-sm text-muted-foreground/60 mb-6">
+              {search
+                ? `Sem resultados para "${search}"`
+                : "Crie a primeira carteira para começar a organizar seus clientes."}
+            </p>
+            {!search && session?.user?.role === "ADMIN" && (
+              <Button
+                variant="outline"
+                className="border-accent/50 text-accent"
+                onClick={() => setIsModalOpen(true)}
+              >
+                Criar Primeira Carteira
+              </Button>
+            )}
           </div>
         )}
       </div>

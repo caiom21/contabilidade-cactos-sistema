@@ -4,6 +4,7 @@ import { xmlParser } from "@/lib/services/xml-parser";
 import { prisma } from "@/lib/db";
 import { calculateTax, snapshotFormula } from "@/lib/calculations/tax-engine";
 import { userCanAccessClient } from "@/lib/rbac/access-control";
+import { parseNFSeText } from "@/lib/parser/nfse-text-parser";
 
 /**
  * POST /api/documents/extract
@@ -34,8 +35,17 @@ export const POST = withAuth("CREATE", "DOCUMENT", async (req, _ctx, session) =>
       return NextResponse.json({ error: "Cliente não encontrado" }, { status: 404 });
     }
 
-    // 3. Parsear XML (v6.0 — Motor de Estratégias)
-    const xmlData = xmlParser.parse(xmlContent);
+    // 3. Parsear XML ou Texto (v6.0 — Motor de Estratégias)
+    let xmlData = null;
+    if (xmlContent.includes("ChavedeAcessodaNFS-e")) {
+      xmlData = parseNFSeText(xmlContent);
+    } else {
+      xmlData = xmlParser.parse(xmlContent);
+    }
+
+    if (!xmlData) {
+      return NextResponse.json({ error: "Layout de arquivo não suportado ou dados insuficientes." }, { status: 400 });
+    }
 
     // 4. Validar Conformidade de CNPJ (Fiscal Lock) — Deve ser para este cliente
     const xmlCnpjClean = xmlData.destinatario.cnpj.replace(/\D/g, "");
@@ -62,7 +72,7 @@ export const POST = withAuth("CREATE", "DOCUMENT", async (req, _ctx, session) =>
           const formula = await snapshotFormula(taxRule.id);
           const enrichedFormula = {
             ...formula,
-            aliq_inter: xmlData.financials.aliqIcmsRef || formula.aliq_inter || 12,
+            aliq_inter: ("aliqIcmsRef" in xmlData.financials ? (xmlData.financials as any).aliqIcmsRef : null) || formula.aliq_inter || 12,
             aliq_interna: formula.aliq_interna || 18,
           };
           calculationPreview = calculateTax(xmlData.financials.totalValue, enrichedFormula);
@@ -83,14 +93,14 @@ export const POST = withAuth("CREATE", "DOCUMENT", async (req, _ctx, session) =>
           vIss: Number(xmlData.financials.vIss),
           vIpi: Number(xmlData.financials.vIpi),
           bcIcms: Number(xmlData.financials.bcIcms),
-          aliqIcms: xmlData.financials.aliqIcmsRef,
+          aliqIcms: "aliqIcmsRef" in xmlData.financials ? (xmlData.financials as any).aliqIcmsRef : null,
         },
         items: xmlData.items.map(it => ({
           ...it,
-          unitPrice: Number(it.unitPrice),
-          vProd: Number(it.vProd),
-          vBc: Number(it.vBc || 0n),
-          vIcms: Number(it.vIcms || 0n)
+          unitPrice: Number("unitPrice" in it ? (it as any).unitPrice : ("total" in it ? (it as any).total : 0n)),
+          vProd: Number("vProd" in it ? (it as any).vProd : ("total" in it ? (it as any).total : 0n)),
+          vBc: Number("vBc" in it ? (it as any).vBc : 0n),
+          vIcms: Number("vIcms" in it ? (it as any).vIcms : 0n)
         })),
         items_count: xmlData.items.length
       },
