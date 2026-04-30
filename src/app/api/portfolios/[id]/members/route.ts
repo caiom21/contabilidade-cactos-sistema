@@ -8,7 +8,7 @@ import { PortfolioPermissionLevel } from "@prisma/client";
 
 const AddMemberSchema = z.object({
   userId: z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, { message: "ID de usuário inválido (UUID esperado)" }),
-  permissionLevel: z.nativeEnum(PortfolioPermissionLevel, { errorMap: () => ({ message: "Nível de permissão inválido" }) }),
+  permissionLevel: z.nativeEnum(PortfolioPermissionLevel, { message: "Nível de permissão inválido" }),
 });
 
 // POST /api/portfolios/[id]/members — Adicionar Membro
@@ -30,8 +30,8 @@ export const POST = withAuth("CREATE", "PORTFOLIO", async (req, ctx, session) =>
     if (!validation.success) {
       const details = validation.error.format();
       console.error("[POST /portfolios/[id]/members] Validation failed:", JSON.stringify(details), "Body received:", JSON.stringify(body));
-      return NextResponse.json({ 
-        error: "Dados inválidos", 
+      return NextResponse.json({
+        error: "Dados inválidos",
         details,
         receivedBody: body // Help debug what was actually received
       }, { status: 400 });

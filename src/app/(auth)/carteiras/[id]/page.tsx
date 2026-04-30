@@ -149,7 +149,7 @@ export default function PortfolioDetailPage({ params }: { params: Promise<{ id: 
     title: string;
     description: string;
     onConfirm: () => void;
-  }>({ open: false, title: "", description: "", onConfirm: () => {} });
+  }>({ open: false, title: "", description: "", onConfirm: () => { } });
 
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -604,9 +604,9 @@ export default function PortfolioDetailPage({ params }: { params: Promise<{ id: 
           <div className="space-y-4 py-4">
             <div className="space-y-2">
               <Label>Membro</Label>
-              <Select 
+              <Select
                 value={selectedMember.userId}
-                onValueChange={(val) => setSelectedMember({ ...selectedMember, userId: val })}
+                onValueChange={(val) => { if (val) setSelectedMember({ ...selectedMember, userId: val }); }}
               >
                 <SelectTrigger className="bg-black/20 border-border/50">
                   <SelectValue placeholder="Selecione um funcionário..." />
