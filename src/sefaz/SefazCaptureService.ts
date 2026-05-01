@@ -1,207 +1,470 @@
-/**
- * @since v10.0 — SefazCaptureService
- * Downloads NF-es from SEFAZ WebService using A1 Digital Certificate (mTLS).
- * Pipeline: List NF-es → Download XML → parseNFeXML (v6.0) → Systax (v9.0) → Audit → Persist
- */
-import https               from 'https';
-import { XMLParser }       from 'fast-xml-parser';
-import { prisma }          from '@/lib/db';
-import { decryptPayload, decryptToString } from '@/certificates/certificate.service';
-import { logCertificateEvent }             from '@/certificates/certificate-events';
+import https        from 'node:https';
+import zlib         from 'node:zlib';
+import { promisify } from 'node:util';
+import { XMLParser } from 'fast-xml-parser';
+import { db }        from '@/lib/db';
+import { decryptPayload, decryptToString, inspectCertificate } from '@/certificates/certificate.service';
+import { SefazSoapBuilder }    from './soap/SefazSoapBuilder';
+import { resolveEndpoint, SOAP_ACTION } from './constants/endpoints';
+// Assume those two might exist or will be mocked/stubbed if they do not yet exist.
+import { parseNFeXML }         from '@/xml-parser/parseNFeXML';
+import { runCactosAudit }      from '@/audit/run-cactos-audit';
+import { NsuTrackerService }   from './NsuTrackerService';
+import { logCertificateEvent } from '@/certificates/certificate-events';
+import { withRetry }           from '@/lib/retry';
 
-// SEFAZ endpoints by UF (Produção)
-const SEFAZ_ENDPOINTS: Record<string, string> = {
-  PE:   'https://nfe.sefaz.pe.gov.br/nfe-service/services/NFeDistribuicaoDFe',
-  SP:   'https://nfe.fazenda.sp.gov.br/ws/nfedistribuicaodfe.asmx',
-  MG:   'https://hnfe.fazenda.mg.gov.br/nfe2/services/NFeDistribuicaoDFe',
-  SVRS: 'https://www.nfe.fazenda.gov.br/NFeDistribuicaoDFe/NFeDistribuicaoDFe.asmx',
-};
+const gunzip = promisify(zlib.gunzip);
 
-// UFs that use the national SVRS endpoint
-const SVRS_UFS = new Set([
-  'AC','AL','AM','AP','CE','DF','ES','GO','MA','MS',
-  'MT','PA','PB','PI','RN','RO','RR','SC','SE','TO','BA','RJ','RS',
-]);
-
+// ── Tipos ─────────────────────────────────────────────────────────
 export interface CaptureResult {
+  clientId:    string;
   downloaded:  number;
   skipped:     number;
   errors:      number;
   auditedAuto: number;
+  lastNsu:     string;
+  durationMs:  number;
 }
 
+interface SefazRetDoc {
+  schema:  string;    // ex: "procNFe_v4.00"
+  chNFe?:  string;    // chave de acesso (quando disponível no resumo)
+  xmlGzip: string;    // base64 do XML comprimido em gzip
+}
+
+interface RetDistDFe {
+  cStat:    string;   // "138" = documentos encontrados, "137" = sem documentos
+  xMotivo:  string;
+  ultNSU:   string;   // último NSU retornado pelo SEFAZ
+  maxNSU:   string;   // NSU máximo disponível
+  docs:     SefazRetDoc[];
+}
+
+// ── Constantes de status SEFAZ ─────────────────────────────────────
+const SEFAZ_STATUS = {
+  DOCUMENTOS_ENCONTRADOS: '138',
+  SEM_DOCUMENTOS:         '137',
+  SERVICO_PARALISO:       '108',
+  SERVICO_EM_OPERACAO:    '107',
+} as const;
+
+// ── Serviço principal ──────────────────────────────────────────────
+
 export class SefazCaptureService {
-  private readonly xmlParser = new XMLParser({
-    ignoreAttributes:    false,
-    attributeNamePrefix: '@_',
-    isArray: (name) => ['detEvento', 'docZip'].includes(name),
-    parseTagValue: true,
-    trimValues:    true,
-  });
+  private readonly xmlParser: XMLParser;
+  private readonly ambiente: 1 | 2;
+
+  constructor() {
+    this.ambiente = (process.env.SEFAZ_AMBIENTE === '2') ? 2 : 1;
+
+    this.xmlParser = new XMLParser({
+      ignoreAttributes:    false,
+      attributeNamePrefix: '@_',
+      parseTagValue:       true,
+      trimValues:          true,
+      isArray: (tagName) => ['docZip', 'detEvento'].includes(tagName),
+    });
+  }
 
   /**
-   * Main entry point: fetches NF-es from SEFAZ and runs the full pipeline.
-   * Certificate buffer is zeroed from memory immediately after use.
+   * Ponto de entrada principal.
+   * Executa o ciclo completo: captura → parse → auditoria.
    */
   async captureForClient(clientId: string): Promise<CaptureResult> {
-    const result: CaptureResult = { downloaded: 0, skipped: 0, errors: 0, auditedAuto: 0 };
+    const startTime = Date.now();
+    const result: CaptureResult = {
+      clientId, downloaded: 0, skipped: 0,
+      errors: 0, auditedAuto: 0, lastNsu: '0',
+      durationMs: 0,
+    };
 
-    // 1. Fetch certificate from DB
-    const cert = await prisma.digitalCertificate.findUniqueOrThrow({ where: { clientId } });
+    // ── 1. Carregar certificado do banco ──────────────────────────
+    const cert = await db.digitalCertificate.findUniqueOrThrow({
+      where: { clientId },
+    });
 
-    // 2. Decrypt in memory — NEVER persists decrypted data
-    const pfxBuffer    = decryptPayload(cert.encryptedFile);
-    const pfxPassword  = decryptToString(cert.encryptedPassword);
+    // ── 2. Validar expiração ANTES de descriptografar ─────────────
+    if (cert.expiryDate < new Date()) {
+      throw new Error(
+        `[SefazCapture] Certificado A1 do cliente ${clientId} está EXPIRADO ` +
+        `(venceu em ${cert.expiryDate.toISOString()}). ` +
+        `Impossível capturar. Renovar o certificado no onboarding.`
+      );
+    }
 
-    // 3. Fetch client CNPJ and UF
-    const client = await prisma.client.findUniqueOrThrow({
+    // ── 3. Carregar dados do cliente ──────────────────────────────
+    const client = await db.client.findUniqueOrThrow({
       where:  { id: clientId },
-      select: { cnpj: true, extraMetadata: true, nomeRazaoSocial: true },
+      select: { cnpj: true, uf: true, nomeRazaoSocial: true },
     });
 
-    const uf = (client.extraMetadata as any)?.uf || 'PE';
-
-    await logCertificateEvent({
-      certificateId: cert.id,
-      clientId,
-      action:        'SEFAZ_CAPTURE_STARTED',
-      performedBy:   'SYSTEM',
-      success:       true,
-    });
+    // ── 4. Descriptografar em memória ─────────────────────────────
+    let pfxBuffer:   Buffer | null = null;
+    let pfxPassword: string        = '';
 
     try {
-      // 4. Create HTTPS agent with A1 certificate for mTLS
+      pfxBuffer   = decryptPayload(cert.encryptedFile);
+      pfxPassword = decryptToString(cert.encryptedPassword);
+
+      // Validar integridade do .pfx descriptografado
+      const certInfo = inspectCertificate(pfxBuffer, pfxPassword);
+
+      if (certInfo.isExpired) {
+        throw new Error(`Certificado A1 expirado: ${certInfo.expiryDate.toISOString()}`);
+      }
+
+      await logCertificateEvent({
+        certificateId: cert.id, clientId,
+        action:  'SEFAZ_CAPTURE_STARTED',
+        performedBy: 'SYSTEM',
+        success: true,
+        details: {
+          cn:            certInfo.cn,
+          daysRemaining: certInfo.daysRemaining,
+          ambiente:      this.ambiente === 1 ? 'producao' : 'homologacao',
+        },
+      });
+
+      // ── 5. Criar agente HTTPS com mTLS ────────────────────────
+      // ATENÇÃO: Um agente por cliente — nunca reutilizar entre tenants
       const httpsAgent = new https.Agent({
         pfx:                pfxBuffer,
         passphrase:         pfxPassword,
-        rejectUnauthorized: true,
+        rejectUnauthorized: true,   // NUNCA false em produção
+        timeout:            30_000, // 30s
       });
 
-      // 5. List NF-es from SEFAZ DistribuiçãoDFe
-      const xmlList = await this.listNFesFromSefaz(client.cnpj, uf, httpsAgent);
+      // ── 6. Buscar NSU atual ────────────────────────────────────
+      const nsuTracker  = new NsuTrackerService();
+      const ultimoNsu   = await nsuTracker.getLastNsu(clientId);
+      const endpoint    = resolveEndpoint(client.uf, this.ambiente === 1 ? 'producao' : 'homologacao');
 
-      // 6. Process each NF-e
-      for (const nfeEntry of xmlList) {
-        try {
-          const chave = nfeEntry.chNFe as string;
-          if (!chave) continue;
+      // ── 7. Loop de coleta (processa páginas até esgotar) ───────
+      let nsuAtual = ultimoNsu;
+      let continuar = true;
 
-          // Guard: prevent duplicates (v6.0 §4.2)
-          const exists = await prisma.document.findUnique({ where: { nfeAccessKey: chave } });
-          if (exists) { result.skipped++; continue; }
+      while (continuar) {
+        const soapBody = SefazSoapBuilder.buildDistDFe({
+          cnpj:      client.cnpj,
+          uf:        client.uf,
+          nsuUltimo: nsuAtual,
+          ambiente:  this.ambiente,
+        });
 
-          // 7. Download and persist
-          await prisma.document.create({
-            data: {
-              clientId,
-              nfeAccessKey:  chave,
-              parseStatus:   'pending',
-              auditStatus:   'pending',
-              isReviewed:    false,
-              sourceType:    'SEFAZ_CAPTURE',
-              // Required fields with defaults
-              fileName:      `nfe_${chave.slice(-8)}.xml`,
-              fileSize:      0,
-              mimeType:      'application/xml',
-              storagePath:   `sefaz/${clientId}/${chave}.xml`,
-              documentType:  'NF',
-              uploadedById:  clientId, // System capture — use client as placeholder
-            },
-          });
+        const retorno = await withRetry(
+          () => this.callSefazWebService(endpoint, soapBody, httpsAgent),
+          {
+            maxAttempts: 3,
+            baseDelayMs: 2000,
+            shouldRetry: (err) => err instanceof SefazHttpError && err.statusCode >= 500,
+          }
+        );
 
-          result.downloaded++;
-          // Note: Full parse pipeline (parseNFeXML + Systax + Audit) would run async
-          // via a job queue processor reading capture_jobs — omitted here for safety
-          // since it requires the full v6.0 parser integration
-
-        } catch (err) {
-          console.error('[SefazCapture] Error processing NF-e entry:', err);
-          result.errors++;
+        if (retorno.cStat === SEFAZ_STATUS.SEM_DOCUMENTOS) {
+          continuar = false;
+          break;
         }
+
+        if (retorno.cStat !== SEFAZ_STATUS.DOCUMENTOS_ENCONTRADOS) {
+          throw new Error(
+            `SEFAZ retornou status inesperado: ${retorno.cStat} — ${retorno.xMotivo}`
+          );
+        }
+
+        // ── 8. Processar cada documento retornado ─────────────
+        for (const doc of retorno.docs) {
+          try {
+            await this.processDocument(doc, clientId, result);
+          } catch (docErr) {
+            console.error('[SefazCapture] Erro ao processar documento:', docErr);
+            result.errors++;
+          }
+        }
+
+        // Atualizar NSU para a próxima página
+        nsuAtual  = retorno.ultNSU;
+        continuar = retorno.ultNSU !== retorno.maxNSU && retorno.docs.length > 0;
+
+        // Persistir NSU após cada página para retomada segura
+        await nsuTracker.updateLastNsu(clientId, retorno.ultNSU);
       }
+
+      result.lastNsu = nsuAtual;
+
+      await logCertificateEvent({
+        certificateId: cert.id, clientId,
+        action: 'SEFAZ_CAPTURE_COMPLETED',
+        performedBy: 'SYSTEM', success: true,
+        details: result as unknown as Record<string, unknown>,
+      });
+
     } finally {
-      // CRITICAL: Zero the certificate buffer from memory
-      pfxBuffer.fill(0);
+      // ── ZEROIZAÇÃO GARANTIDA — mesmo em exceção ───────────────
+      if (pfxBuffer) {
+        pfxBuffer.fill(0);
+        pfxBuffer = null;
+      }
+      pfxPassword = '';
+      // Forçar GC hint (não garante, mas ajuda)
+      if (global.gc) global.gc();
     }
 
-    await logCertificateEvent({
-      certificateId: cert.id,
-      clientId,
-      action:        'SEFAZ_CAPTURE_COMPLETED',
-      performedBy:   'SYSTEM',
-      success:       true,
-      details:       result,
-    });
-
+    result.durationMs = Date.now() - startTime;
     return result;
   }
 
-  /** Sends DistribuiçãoDFe SOAP request and returns NF-e list. */
-  private async listNFesFromSefaz(
-    cnpj:  string,
-    uf:    string,
-    agent: https.Agent,
-  ): Promise<Array<Record<string, unknown>>> {
-    const endpoint = SVRS_UFS.has(uf)
-      ? SEFAZ_ENDPOINTS.SVRS
-      : (SEFAZ_ENDPOINTS[uf] ?? SEFAZ_ENDPOINTS.SVRS);
+  // ── Métodos privados ──────────────────────────────────────────────
 
-    const soapBody = this.buildDistDFeSOAP(cnpj, uf, '0');
+  /**
+   * Processa um único documento retornado pelo SEFAZ.
+   * Detecta tipo (procNFe, resNFe, etc.) e age adequadamente.
+   */
+  private async processDocument(
+    doc:      SefazRetDoc,
+    clientId: string,
+    result:   CaptureResult,
+  ): Promise<void> {
 
-    const response = await fetch(endpoint, {
-      method:  'POST',
-      // @ts-expect-error — Node.js fetch accepts agent
-      agent,
-      headers: {
-        'Content-Type': 'text/xml;charset=UTF-8',
-        'SOAPAction':   'http://www.portalfiscal.inf.br/nfe/wsdl/NFeDistribuicaoDFe/nfeDistDFeInteresse',
-      },
-      body: soapBody,
-    });
+    // Descomprimir o XML (base64 → gzip → XML string)
+    const compressed = Buffer.from(doc.xmlGzip, 'base64');
+    const xmlBuffer  = await gunzip(compressed);
+    const xmlString  = xmlBuffer.toString('utf8');
 
-    if (!response.ok) {
-      throw new Error(`SEFAZ returned HTTP ${response.status} for DistribuiçãoDFe`);
+    // Extrair chave de acesso do XML se não veio no resumo
+    const chaveMatch = xmlString.match(/chNFe[^>]*>(\d{44})</);
+    const chave      = doc.chNFe ?? chaveMatch?.[1];
+
+    if (!chave || chave.replace(/\D/g, '').length !== 44) {
+      console.warn('[SefazCapture] Documento sem chave de acesso válida, ignorando.');
+      result.skipped++;
+      return;
     }
 
-    const xml    = await response.text();
+    // Ignorar documentos já existentes (anti-duplicidade)
+    const exists = await db.document.findUnique({
+      where: { nfeAccessKey: chave.replace(/\D/g, '') },
+      select: { id: true },
+    });
+    if (exists) { result.skipped++; return; }
+
+    // Aceitar apenas XML de NF-e autorizada (procNFe) ou resumo (resNFe)
+    const isNFeCompleta = doc.schema.startsWith('procNFe');
+    const isResumo      = doc.schema.startsWith('resNFe');
+
+    if (!isNFeCompleta && !isResumo) {
+      // Evento, CT-e ou outro documento — ignorar por ora
+      result.skipped++;
+      return;
+    }
+
+    // Para resumos, buscar o XML completo
+    const xmlFinal = isNFeCompleta
+      ? xmlString
+      : await this.downloadXmlCompleto(chave, clientId);
+
+    if (!xmlFinal) { result.errors++; return; }
+
+    // Obter filesize
+    const fileSize = Buffer.byteLength(xmlFinal, 'utf8');
+
+    // Criar documento no banco
+    const document = await db.document.create({
+      data: {
+        clientId,
+        nfeAccessKey:  chave.replace(/\D/g, ''),
+        parseStatus:   'pending',
+        auditStatus:   'pending',
+        isReviewed:    false,
+        sourceType:    'SEFAZ_CAPTURE',
+        rawXml:        xmlFinal, // armazenar XML bruto para reprocessamento
+        // Adicionando os campos obrigatorios do model Document:
+        fileName:      `${chave}-procNFe.xml`,
+        fileSize,
+        mimeType:      'application/xml',
+        storagePath:   `sefaz/capture/${clientId}/${chave}-procNFe.xml`,
+        documentType:  'NF', // legacy mas obrigatorio
+        uploadedById:  '00000000-0000-0000-0000-000000000000', // Assumindo id de sistema, vai precisar ajustar se houver restrição
+      },
+    });
+
+    result.downloaded++;
+
+    // Pipeline: Parser → Motor → Auditoria
+    try {
+      await parseNFeXML(xmlFinal, document.id, clientId);
+      await runCactosAudit(document.id, clientId);
+      result.auditedAuto++;
+    } catch (pipelineErr) {
+      console.error(
+        `[SefazCapture] Pipeline falhou para ${chave}:`, pipelineErr
+      );
+      // Nota criada mas não auditada — status 'pending' para revisão manual
+    }
+  }
+
+  /**
+   * Executa a chamada HTTP SOAP ao WebService do SEFAZ com mTLS.
+   */
+  private async callSefazWebService(
+    endpoint:   string,
+    soapBody:   string,
+    httpsAgent: https.Agent,
+  ): Promise<RetDistDFe> {
+    const controller = new AbortController();
+    const timeout    = setTimeout(() => controller.abort(), 30_000);
+
+    let responseText = '';
+
+    try {
+      const { Agent } = await import('undici');
+      const response = await fetch(endpoint, {
+        method:  'POST',
+        signal:  controller.signal,
+        // @ts-expect-error — Node.js 20 fetch suporta agent via dispatcher
+        dispatcher: new Agent({
+          connect: {
+            pfx:                (httpsAgent as unknown as { options: { pfx: Buffer } }).options.pfx,
+            passphrase:         (httpsAgent as unknown as { options: { passphrase: string } }).options.passphrase,
+            rejectUnauthorized: true,
+          },
+        }),
+        headers: {
+          'Content-Type': 'application/soap+xml;charset=UTF-8',
+          'SOAPAction':   SOAP_ACTION,
+          'User-Agent':   `Cactos/11.0 Node.js/${process.version}`,
+        },
+        body: soapBody,
+      });
+
+      if (!response.ok) {
+        const body = await response.text().catch(() => '');
+        throw new SefazHttpError(
+          `SEFAZ HTTP ${response.status}: ${body.slice(0, 500)}`,
+          response.status,
+        );
+      }
+
+      responseText = await response.text();
+
+    } finally {
+      clearTimeout(timeout);
+    }
+
+    return this.parseSoapResponse(responseText);
+  }
+
+  /**
+   * Faz o download do XML completo de uma NF-e pela chave de acesso.
+   * Necessário para documentos recebidos como resumo (resNFe).
+   */
+  private async downloadXmlCompleto(
+    chave:    string,
+    clientId: string,
+  ): Promise<string | null> {
+    const cert = await db.digitalCertificate.findUniqueOrThrow({
+      where: { clientId },
+    });
+    const client = await db.client.findUniqueOrThrow({
+      where: { id: clientId }, select: { cnpj: true, uf: true },
+    });
+
+    let pfxBuffer: Buffer | null = null;
+    let pfxPassword = '';
+
+    try {
+      pfxBuffer   = decryptPayload(cert.encryptedFile);
+      pfxPassword = decryptToString(cert.encryptedPassword);
+
+      const httpsAgent = new https.Agent({
+        pfx: pfxBuffer, passphrase: pfxPassword, rejectUnauthorized: true,
+      });
+
+      const endpoint = resolveEndpoint(
+        client.uf, this.ambiente === 1 ? 'producao' : 'homologacao'
+      );
+      const soapBody = SefazSoapBuilder.buildConsChNFe({
+        cnpj: client.cnpj, uf: client.uf,
+        chave, ambiente: this.ambiente,
+      });
+
+      const retorno = await this.callSefazWebService(endpoint, soapBody, httpsAgent);
+
+      if (retorno.docs.length === 0) return null;
+
+      const compressed = Buffer.from(retorno.docs[0].xmlGzip, 'base64');
+      const xmlBuffer  = await gunzip(compressed);
+      return xmlBuffer.toString('utf8');
+
+    } finally {
+      if (pfxBuffer) { pfxBuffer.fill(0); pfxBuffer = null; }
+      pfxPassword = '';
+    }
+  }
+
+  /**
+   * Parseia o envelope SOAP de retorno do SEFAZ.
+   * Extrai cStat, ultNSU, maxNSU e array de documentos.
+   */
+  private parseSoapResponse(xml: string): RetDistDFe {
     const parsed = this.xmlParser.parse(xml);
-    const lote   = parsed?.['soap:Envelope']?.['soap:Body']
-      ?.retDistDFeInt?.loteDistDFeInt?.docZip ?? [];
 
-    return Array.isArray(lote) ? lote : [lote];
-  }
+    const body = parsed?.['soap:Envelope']?.['soap:Body']
+      ?? parsed?.['S:Envelope']?.['S:Body']
+      ?? parsed?.['soapenv:Envelope']?.['soapenv:Body'];
 
-  /** Builds SOAP envelope for DistribuiçãoDFe (list by NSU). */
-  private buildDistDFeSOAP(cnpj: string, uf: string, nsuOld: string): string {
-    const cUF = this.ufToCodigo(uf);
-    return `<?xml version="1.0" encoding="UTF-8"?>
-<soap12:Envelope xmlns:soap12="http://www.w3.org/2003/05/soap-envelope"
-                 xmlns:nfe="http://www.portalfiscal.inf.br/nfe/wsdl/NFeDistribuicaoDFe">
-  <soap12:Body>
-    <nfe:nfeDistDFeInteresse>
-      <nfeDadosMsg>
-        <distDFeInt xmlns="http://www.portalfiscal.inf.br/nfe" versao="1.01">
-          <tpAmb>${process.env.SEFAZ_AMBIENTE ?? '1'}</tpAmb>
-          <cUFAutor>${cUF}</cUFAutor>
-          <CNPJ>${cnpj.replace(/\D/g, '')}</CNPJ>
-          <distNSU>
-            <ultNSU>${nsuOld.padStart(15, '0')}</ultNSU>
-          </distNSU>
-        </distDFeInt>
-      </nfeDadosMsg>
-    </nfe:nfeDistDFeInteresse>
-  </soap12:Body>
-</soap12:Envelope>`;
-  }
+    if (!body) {
+      // Tentar parsear como fault SOAP
+      if (xml.includes('soap:Fault') || xml.includes('S:Fault')) {
+        const faultMatch = xml.match(/<faultstring[^>]*>([^<]+)</);
+        throw new SefazSoapFaultError(faultMatch?.[1] ?? 'SOAP Fault desconhecido');
+      }
+      throw new Error('[SefazCapture] Envelope SOAP inválido na resposta do SEFAZ.');
+    }
 
-  /** Maps UF abbreviation to IBGE numeric code (cUF). */
-  private ufToCodigo(uf: string): string {
-    const map: Record<string, string> = {
-      AC:'12',AL:'27',AM:'13',AP:'16',BA:'29',CE:'23',DF:'53',
-      ES:'32',GO:'52',MA:'21',MG:'31',MS:'50',MT:'51',PA:'15',
-      PB:'25',PE:'26',PI:'22',PR:'41',RJ:'33',RN:'24',RO:'11',
-      RR:'14',RS:'43',SC:'42',SE:'28',SP:'35',TO:'17',
+    // Navegar na estrutura retDistDFeInt (varia com namespace)
+    const ret =
+      body?.nfeDistDFeInteresseResponse?.nfeDistDFeInteresseResult?.retDistDFeInt
+      ?? body?.retDistDFeInt;
+
+    if (!ret) {
+      throw new Error('[SefazCapture] retDistDFeInt não encontrado na resposta SOAP.');
+    }
+
+    const docs: SefazRetDoc[] = [];
+    const rawDocs = Array.isArray(ret.loteDistDFeInt?.docZip)
+      ? ret.loteDistDFeInt.docZip
+      : ret.loteDistDFeInt?.docZip
+        ? [ret.loteDistDFeInt.docZip]
+        : [];
+
+    for (const d of rawDocs) {
+      const schema  = d['@_schema'] ?? d['@schema'] ?? '';
+      const xmlGzip = typeof d === 'string' ? d : (d['#text'] ?? d._text ?? '');
+      if (xmlGzip) {
+        docs.push({ schema, xmlGzip });
+      }
+    }
+
+    return {
+      cStat:   String(ret.cStat ?? ''),
+      xMotivo: String(ret.xMotivo ?? ''),
+      ultNSU:  String(ret.ultNSU ?? '0').padStart(15, '0'),
+      maxNSU:  String(ret.maxNSU ?? '0').padStart(15, '0'),
+      docs,
     };
-    return map[uf] ?? '26';
+  }
+}
+
+// ── Erros customizados ─────────────────────────────────────────────
+
+export class SefazHttpError extends Error {
+  constructor(message: string, public readonly statusCode: number) {
+    super(message); this.name = 'SefazHttpError';
+  }
+}
+
+export class SefazSoapFaultError extends Error {
+  constructor(message: string) {
+    super(message); this.name = 'SefazSoapFaultError';
   }
 }

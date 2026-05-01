@@ -1,19 +1,21 @@
 'use client';
 
 /**
- * @since v10.0 — AuditDashboard
+ * @since v11.0 — AuditDashboard v2
  * Exception-based management interface for fiscal auditing.
- * Provides bulk selection, batch audit, reviewer workflow, and note-level drawer.
- * Redesigned for the Neon Dark design system.
+ * New: Recovery tab, regime filter, CactosTaxEngine triple comparison,
+ * color-coded rows, and Tese de Recuperação badge.
  */
 import React, { useState, useMemo, useCallback } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { cn } from '@/lib/utils';
 import { AdaptiveText } from '@/components/ui/AdaptiveText';
+import { RecoveryBadge } from './RecoveryBadge';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 type AuditStatus = 'pending' | 'conform' | 'divergent';
+type Regime = 'ALL' | 'SIMPLES_NACIONAL' | 'NORMAL' | 'MEI';
 
 interface AuditDocument {
   id:                    string;
@@ -28,7 +30,10 @@ interface AuditDocument {
   isReviewed:            boolean;
   reviewedAt?:           string;
   needsContestation:     boolean;
-  systaxQueriedAt?:      string;
+  // @since v11.0 — CactosTaxEngine fields
+  recoveryOpportunity:   boolean;
+  decretoAplicado?:      string;
+  regimeTributario?:     string;
 }
 
 // ─── Formatters ───────────────────────────────────────────────────────────────
@@ -103,6 +108,8 @@ function AuditDrawer({ doc, onClose }: { doc: AuditDocument | null; onClose: () 
   if (!doc) return null;
   const delta      = doc.divergenceCentavos;
   const isCritical = delta > THRESHOLD;
+  const isRecovery = doc.recoveryOpportunity;
+  const isDivergent = !isRecovery && doc.needsContestation;
 
   return (
     <>
@@ -124,7 +131,26 @@ function AuditDrawer({ doc, onClose }: { doc: AuditDocument | null; onClose: () 
 
         {/* Body */}
         <div className="flex-1 overflow-y-auto px-6 py-5 space-y-6 custom-scrollbar">
-          {doc.needsContestation && (
+
+          {/* Recovery opportunity banner */}
+          {isRecovery && (
+            <div className="rounded-xl border border-purple-500/30 bg-purple-500/10 p-4 shadow-[inset_0_0_15px_rgba(168,85,247,0.08)]">
+              <div className="flex items-start gap-3">
+                <span className="text-2xl">🟣</span>
+                <div>
+                  <p className="text-sm font-bold text-purple-300">Tese de Recuperação de Crédito</p>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    O ICMS destacado na NF (<strong className="text-purple-300">{fmtBRL(doc.icmsXmlCentavos)}</strong>) é
+                    superior ao calculado pelo motor Cactos (<strong className="text-purple-300">{fmtBRL(doc.icmsCalculadoCentavos)}</strong>).
+                    Diferença de <strong className="text-purple-300">{fmtBRL(delta)}</strong> pode ser recuperada.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Divergência contra o cliente */}
+          {isDivergent && (
             <div className="rounded-xl border border-orange-500/20 bg-orange-500/10 p-4 shadow-[inset_0_0_15px_rgba(249,115,22,0.05)]">
               <div className="flex items-start gap-3">
                 <span className="text-2xl">⚠️</span>
@@ -145,24 +171,57 @@ function AuditDrawer({ doc, onClose }: { doc: AuditDocument | null; onClose: () 
               <DataField label="Emissão"          value={fmtDate(doc.emissaoAt)} />
               <DataField label="Valor Total NF"   value={fmtBRL(doc.valorNotaCentavos)} />
               <DataField label="Status"           value={<StatusBadge status={doc.auditStatus} />} />
+              {doc.regimeTributario && (
+                <DataField label="Regime" value={doc.regimeTributario.replace('_', ' ')} />
+              )}
             </div>
           </section>
 
+          {/* Triple comparison: XML vs Engine vs Delta */}
           <section>
-            <h3 className="text-xs font-bold text-muted-foreground/60 uppercase tracking-widest mb-3">Comparativo ICMS</h3>
+            <h3 className="text-xs font-bold text-muted-foreground/60 uppercase tracking-widest mb-3">
+              Comparativo CactosTaxEngine v11.0
+            </h3>
             <div className="rounded-xl border border-border/10 overflow-hidden bg-muted/10">
               <div className="grid grid-cols-3 bg-muted/20 text-xs font-bold text-muted-foreground uppercase tracking-wide px-4 py-2.5 border-b border-border/10">
-                <span>Campo</span><span className="text-center">NF (XML)</span><span className="text-center">Calculado</span>
+                <span>ICMS (XML)</span>
+                <span className="text-center">ICMS Cactos Eng.</span>
+                <span className="text-center">Diferença (Δ)</span>
               </div>
-              <CompareRow label="ICMS" xml={doc.icmsXmlCentavos} calc={doc.icmsCalculadoCentavos} />
-              <div className="grid grid-cols-3 px-4 py-3 text-sm bg-muted/5">
-                <span className="text-muted-foreground font-medium">Δ Divergência</span>
-                <span />
-                <span className={`text-center font-mono font-bold ${isCritical ? 'text-orange-400 drop-shadow-[0_0_8px_rgba(251,146,60,0.3)]' : 'text-foreground'}`}>
-                  {fmtBRL(delta)}
+              <div className="grid grid-cols-3 px-4 py-3 text-sm">
+                <span className="font-mono font-semibold text-foreground tabular-nums">
+                  {fmtBRL(doc.icmsXmlCentavos)}
+                </span>
+                <span className={`text-center font-mono font-semibold tabular-nums ${
+                  doc.icmsCalculadoCentavos > 0n ? 'text-primary' : 'text-muted-foreground/40'
+                }`}>
+                  {doc.icmsCalculadoCentavos > 0n ? fmtBRL(doc.icmsCalculadoCentavos) : '—'}
+                </span>
+                <span className={`text-center font-mono font-bold tabular-nums ${
+                  isRecovery
+                    ? 'text-purple-300 drop-shadow-[0_0_8px_rgba(168,85,247,0.4)]'
+                    : isCritical
+                      ? 'text-orange-400 drop-shadow-[0_0_8px_rgba(251,146,60,0.3)]'
+                      : 'text-muted-foreground'
+                }`}>
+                  {delta > 0n ? fmtBRL(delta) : '—'}
+                  {isRecovery && <span className="ml-1 text-xs">↑</span>}
                 </span>
               </div>
+              {/* Tese badge row */}
+              {(isRecovery || isDivergent) && (
+                <div className="px-4 pb-3 flex justify-end">
+                  <RecoveryBadge opportunity={isRecovery} divergent={isDivergent} />
+                </div>
+              )}
             </div>
+
+            {/* Decreto legal applied */}
+            {doc.decretoAplicado && (
+              <p className="mt-2 text-xs text-muted-foreground/60">
+                📜 Base legal: <span className="text-muted-foreground font-medium">{doc.decretoAplicado}</span>
+              </p>
+            )}
           </section>
 
           <section>
@@ -172,9 +231,6 @@ function AuditDrawer({ doc, onClose }: { doc: AuditDocument | null; onClose: () 
             </p>
           </section>
 
-          {doc.systaxQueriedAt && (
-            <p className="text-xs text-muted-foreground/50">Fonte: Systax · Consultado em {fmtDate(doc.systaxQueriedAt)}</p>
-          )}
         </div>
 
         {/* Footer */}
@@ -253,17 +309,20 @@ async function fetchDocuments(): Promise<AuditDocument[]> {
   const data = await res.json() as Array<Record<string, unknown>>;
   return data.map(d => ({
     ...d,
-    valorNotaCentavos:     BigInt((d.valor_total_centavos as number | string) ?? 0),
-    icmsXmlCentavos:       BigInt((d.icms_origem_centavos as number | string) ?? 0),
-    icmsCalculadoCentavos: BigInt((d.calculated_icms as string) ?? '0'),
-    divergenceCentavos:    BigInt((d.divergence_value as string) ?? '0'),
+    valorNotaCentavos:     BigInt((d.valorNotaCentavos as number | string) ?? 0),
+    icmsXmlCentavos:       BigInt((d.icmsXmlCentavos as number | string) ?? 0),
+    icmsCalculadoCentavos: BigInt((d.icmsCalculadoCentavos as string) ?? '0'),
+    divergenceCentavos:    BigInt((d.divergenceCentavos as string) ?? '0'),
     auditStatus:           ((d.auditStatus as string)?.toLowerCase() ?? 'pending') as AuditStatus,
+    recoveryOpportunity:   (d.recoveryOpportunity as boolean) ?? false,
+    decretoAplicado:       (d.decretoAplicado as string | null) ?? undefined,
+    regimeTributario:      (d.regimeTributario as string) ?? 'NORMAL',
   })) as unknown as AuditDocument[];
 }
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 
-type FilterTab = 'all' | 'pending' | 'conform' | 'divergent';
+type FilterTab = 'all' | 'pending' | 'conform' | 'divergent' | 'recovery';
 
 export default function AuditDashboard() {
   const queryClient = useQueryClient();
@@ -276,24 +335,36 @@ export default function AuditDashboard() {
 
   const [selected,  setSelected]  = useState<Set<string>>(new Set());
   const [filter,    setFilter]    = useState<FilterTab>('all');
+  const [regime,    setRegime]    = useState<Regime>('ALL');
   const [drawerDoc, setDrawerDoc] = useState<AuditDocument | null>(null);
   const [searchQ,   setSearchQ]   = useState('');
 
-  // Filter + search
+  // Filter + search + regime
   const filtered = useMemo(() => {
-    let docs = filter === 'all' ? documents : documents.filter(d => d.auditStatus === filter);
+    let docs: AuditDocument[];
+    if (filter === 'recovery') {
+      docs = documents.filter(d => d.recoveryOpportunity);
+    } else if (filter === 'all') {
+      docs = [...documents];
+    } else {
+      docs = documents.filter(d => d.auditStatus === filter);
+    }
+    if (regime !== 'ALL') {
+      docs = docs.filter(d => d.regimeTributario === regime);
+    }
     if (searchQ.trim()) {
       const q = searchQ.toLowerCase();
       docs = docs.filter(d => d.nfeAccessKey.includes(q) || d.emitenteCnpj.includes(q));
     }
     return docs;
-  }, [documents, filter, searchQ]);
+  }, [documents, filter, regime, searchQ]);
 
   const counts = useMemo(() => ({
     all:       documents.length,
     pending:   documents.filter(d => d.auditStatus === 'pending').length,
     conform:   documents.filter(d => d.auditStatus === 'conform').length,
     divergent: documents.filter(d => d.auditStatus === 'divergent').length,
+    recovery:  documents.filter(d => d.recoveryOpportunity).length,
   }), [documents]);
 
   const allFilteredIds = useMemo(() => filtered.map(d => d.id), [filtered]);
@@ -342,6 +413,7 @@ export default function AuditDashboard() {
     { key: 'pending',   label: 'Pendentes' },
     { key: 'conform',   label: 'Conformes' },
     { key: 'divergent', label: 'Divergentes' },
+    { key: 'recovery',  label: '🟣 Recuperação' },
   ];
 
   return (
@@ -351,7 +423,7 @@ export default function AuditDashboard() {
         <div className="flex items-center justify-between max-w-screen-xl mx-auto">
           <div>
             <h1 className="text-lg font-bold text-foreground tracking-tight">Dashboard de Auditoria</h1>
-            <p className="text-xs text-muted-foreground mt-0.5">Gestão por exceção · Cactos v10.0</p>
+            <p className="text-xs text-muted-foreground mt-0.5">Gestão por exceção · CactosTaxEngine v11.0</p>
           </div>
           <div className="relative">
             <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -370,7 +442,7 @@ export default function AuditDashboard() {
 
       <main className="max-w-screen-xl mx-auto px-8 py-6">
         {/* Filter tabs */}
-        <nav className="flex gap-1 mb-6 bg-muted/20 p-1 rounded-xl w-fit border border-border/10">
+        <nav className="flex gap-1 mb-4 bg-muted/20 p-1 rounded-xl w-fit border border-border/10">
           {TABS.map(({ key, label }) => {
             const active = filter === key;
             const count  = counts[key];
@@ -379,7 +451,9 @@ export default function AuditDashboard() {
                 className={cn(
                   "flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition",
                   active
-                    ? 'bg-primary/20 text-primary border border-primary/20 shadow-[inset_0_0_15px_rgba(0,255,65,0.05)]'
+                    ? key === 'recovery'
+                      ? 'bg-purple-500/20 text-purple-300 border border-purple-500/20 shadow-[inset_0_0_15px_rgba(168,85,247,0.05)]'
+                      : 'bg-primary/20 text-primary border border-primary/20 shadow-[inset_0_0_15px_rgba(0,255,65,0.05)]'
                     : 'text-muted-foreground hover:text-foreground hover:bg-muted/10'
                 )}>
                 {label}
@@ -387,12 +461,30 @@ export default function AuditDashboard() {
                   "text-xs rounded-full px-1.5 py-0.5 font-bold",
                   key === 'divergent' && count > 0
                     ? 'bg-orange-500/20 text-orange-400'
-                    : 'bg-muted/30 text-muted-foreground'
+                    : key === 'recovery' && count > 0
+                      ? 'bg-purple-500/20 text-purple-300'
+                      : 'bg-muted/30 text-muted-foreground'
                 )}>{count}</span>
               </button>
             );
           })}
         </nav>
+
+        {/* Regime filter */}
+        <div className="flex items-center gap-3 mb-6">
+          <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Regime:</label>
+          {(['ALL', 'NORMAL', 'SIMPLES_NACIONAL', 'MEI'] as Regime[]).map(r => (
+            <button key={r} onClick={() => setRegime(r)}
+              className={cn(
+                "px-3 py-1 rounded-full text-xs font-semibold border transition",
+                regime === r
+                  ? 'bg-primary/15 text-primary border-primary/30'
+                  : 'border-border/20 text-muted-foreground hover:border-border/40 hover:text-foreground'
+              )}>
+              {r === 'ALL' ? 'Todos' : r.replace('_', ' ')}
+            </button>
+          ))}
+        </div>
 
         {/* Table */}
         <div className="glass rounded-2xl border border-border/10 overflow-hidden">
@@ -416,7 +508,7 @@ export default function AuditDashboard() {
                       <input type="checkbox" checked={allSelected} onChange={toggleAll}
                         className="w-4 h-4 rounded border-border/30 text-primary cursor-pointer focus:ring-primary/20 bg-muted/20" aria-label="Selecionar todos" />
                     </th>
-                    {['Emissão','Emitente','Valor NF','ICMS Nota','ICMS Systax','Δ Divergência','Status','Revisado'].map(h => (
+                    {['Emissão','Emitente','Valor NF','ICMS Nota','ICMS Cactos Engine','Δ Divergência','Tese / Status','Revisado'].map(h => (
                       <th key={h} className="px-4 py-3 text-left font-semibold text-muted-foreground text-xs uppercase tracking-wide last:text-center">
                         {h}
                       </th>
@@ -425,17 +517,20 @@ export default function AuditDashboard() {
                 </thead>
                 <tbody className="divide-y divide-border/5">
                   {filtered.map(doc => {
-                    const isSelected = selected.has(doc.id);
-                    const isCritical = doc.divergenceCentavos > THRESHOLD;
+                    const isSelected    = selected.has(doc.id);
+                    const isCritical    = doc.divergenceCentavos > THRESHOLD;
+                    const isRecovery    = doc.recoveryOpportunity;
                     return (
                       <tr key={doc.id} onClick={() => setDrawerDoc(doc)}
                         className={cn(
                           "cursor-pointer transition-colors",
                           isSelected
                             ? 'bg-primary/5 hover:bg-primary/10'
-                            : isCritical
-                              ? 'bg-orange-500/5 hover:bg-orange-500/10'
-                              : 'hover:bg-muted/5'
+                            : isRecovery
+                              ? 'bg-purple-500/5 hover:bg-purple-500/10'
+                              : isCritical
+                                ? 'bg-orange-500/5 hover:bg-orange-500/10'
+                                : 'hover:bg-muted/5'
                         )}>
                         <td className="px-4 py-3" onClick={e => { e.stopPropagation(); toggleOne(doc.id); }}>
                           <input type="checkbox" checked={isSelected} onChange={() => toggleOne(doc.id)}
@@ -454,11 +549,17 @@ export default function AuditDashboard() {
                         </td>
                         <td className="px-4 py-3 text-right font-mono text-foreground tabular-nums">{fmtBRL(doc.valorNotaCentavos)}</td>
                         <td className="px-4 py-3 text-right font-mono text-muted-foreground tabular-nums">{fmtBRL(doc.icmsXmlCentavos)}</td>
-                        <td className="px-4 py-3 text-right font-mono text-muted-foreground tabular-nums">
-                          {doc.icmsCalculadoCentavos > 0n ? fmtBRL(doc.icmsCalculadoCentavos) : <span className="text-muted-foreground/30">—</span>}
+                        <td className="px-4 py-3 text-right font-mono tabular-nums">
+                          {doc.icmsCalculadoCentavos > 0n
+                            ? <span className={isRecovery ? 'text-purple-300' : 'text-muted-foreground'}>{fmtBRL(doc.icmsCalculadoCentavos)}</span>
+                            : <span className="text-muted-foreground/30">—</span>}
                         </td>
                         <td className="px-4 py-3 text-right"><DivergenceCell centavos={doc.divergenceCentavos} /></td>
-                        <td className="px-4 py-3 text-center"><StatusBadge status={doc.auditStatus} /></td>
+                        <td className="px-4 py-3 text-center">
+                          {isRecovery
+                            ? <RecoveryBadge opportunity compact />
+                            : <StatusBadge status={doc.auditStatus} />}
+                        </td>
                         <td className="px-4 py-3 text-center"><ReviewedChip isReviewed={doc.isReviewed} reviewedAt={doc.reviewedAt} /></td>
                       </tr>
                     );

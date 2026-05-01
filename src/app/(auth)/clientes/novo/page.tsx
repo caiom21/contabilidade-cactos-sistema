@@ -1,47 +1,29 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { ClientForm } from "@/components/clients/ClientForm";
 import { PageContainer } from "@/components/layout/PageContainer";
-import { Card } from "@/components/ui/card";
-import { UserPlus } from "lucide-react";
+import { OnboardingWizard } from "@/components/onboarding/OnboardingWizard";
+import { Rocket } from "lucide-react";
 
 export default function NovoClientePage() {
-  const router = useRouter();
-
   return (
-    <PageContainer 
-      title="Novo Cliente" 
-      description="Cadastre uma nova empresa no sistema"
+    <PageContainer
+      title="Onboarding de Cliente"
+      description="Cadastre uma nova empresa com certificado digital A1"
     >
-      <div className="max-w-2xl mx-auto py-10">
-        <Card className="p-8 border-accent/20 bg-card/50 backdrop-blur-md">
-          <div className="flex items-center gap-4 mb-8">
-            <div className="w-12 h-12 rounded-xl bg-accent/20 flex items-center justify-center">
-              <UserPlus className="w-6 h-6 text-accent" />
-            </div>
-            <div>
-              <h2 className="text-xl font-bold">Informações Básicas</h2>
-              <p className="text-sm text-muted-foreground">Preencha os dados da empresa e vincule a um contador.</p>
-            </div>
+      <div className="max-w-2xl mx-auto py-6">
+        <div className="flex items-center gap-3 mb-6">
+          <div className="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center">
+            <Rocket className="w-5 h-5 text-emerald-600" />
           </div>
+          <div>
+            <h2 className="text-lg font-semibold">Novo Cliente</h2>
+            <p className="text-sm text-muted-foreground">
+              Preencha as etapas abaixo para cadastrar e ativar um novo cliente.
+            </p>
+          </div>
+        </div>
 
-          {/* 
-              Usamos o ClientForm existente. 
-              Como ele é um Dialog, ele abrirá imediatamente ao carregar esta página.
-              Ao fechar ou salvar, redirecionamos para /clientes.
-          */}
-          <ClientForm 
-            open={true} 
-            onOpenChange={(open) => {
-              if (!open) router.push("/clientes");
-            }} 
-          />
-          
-          <div className="text-center py-10 opacity-50">
-            <p className="text-sm">Aguardando preenchimento do formulário...</p>
-          </div>
-        </Card>
+        <OnboardingWizard />
       </div>
     </PageContainer>
   );

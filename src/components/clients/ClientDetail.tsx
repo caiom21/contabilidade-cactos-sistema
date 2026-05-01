@@ -7,6 +7,7 @@ import { formatDate, formatCNPJ } from "@/lib/utils/formatters";
 import type { Client, User, Document } from "@prisma/client";
 
 import { AdaptiveText } from "@/components/ui/AdaptiveText";
+import { A1CertificateManager } from "./A1CertificateManager";
 
 type ClientWithRelations = Client & {
   responsibleUser: Pick<User, "id" | "name" | "role">;
@@ -63,6 +64,9 @@ export function ClientDetail({ client }: ClientDetailProps) {
           <p className="text-sm mt-0.5">{client._count.documents}</p>
         </div>
       </div>
+
+      {/* A1 Certificate Management */}
+      <A1CertificateManager clientId={client.id} certificate={client.digitalCertificate} />
 
       {/* Recent documents */}
       <div>

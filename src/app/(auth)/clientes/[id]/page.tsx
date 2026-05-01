@@ -39,6 +39,8 @@ export default async function ClienteDetailPage({
     where: { id },
     include: {
       responsibleUser: { select: { id: true, name: true, role: true } },
+      digitalCertificate: true,
+      configuration: true,
       documents: {
         orderBy: { createdAt: "desc" },
         take: 10,

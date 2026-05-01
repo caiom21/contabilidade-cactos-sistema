@@ -12,7 +12,8 @@ interface LogCertificateEventInput {
     | 'SEFAZ_CAPTURE_STARTED'
     | 'SEFAZ_CAPTURE_COMPLETED'
     | 'CERTIFICATE_DECRYPTED'
-    | 'CERTIFICATE_EXPIRY_ALERT';
+    | 'CERTIFICATE_EXPIRY_ALERT'
+    | 'AUTO_CAPTURE_ACTIVATED';
   performedBy:   string;  // userId or "SYSTEM"
   success:       boolean;
   details?:      unknown;

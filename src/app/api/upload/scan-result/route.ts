@@ -3,6 +3,9 @@ import { prisma } from "@/lib/db";
 import { supabaseAdmin } from "@/lib/supabase";
 import { createAuditLog as logAudit } from "@/lib/db/audit";
 
+// System user UUID for automated audit logs
+const SYSTEM_USER_ID = "00000000-0000-0000-0000-000000000001";
+
 export async function POST(req: Request) {
   try {
     const authHeader = req.headers.get("Authorization");
@@ -37,7 +40,7 @@ export async function POST(req: Request) {
 
       // Note: Supabase's standard JS client 'copy' method signature might vary if it doesn't support cross-bucket directly in SDK.
       // If cross-bucket copy is not supported via 'copy', we download and upload.
-      
+
       if (copyError) {
         // Alternative: Download and Upload if cross-bucket copy fails
         const { data: fileData, error: downloadError } = await supabaseAdmin.storage
@@ -70,8 +73,6 @@ export async function POST(req: Request) {
         },
       });
 
-      const SYSTEM_USER_ID = "00000000-0000-0000-0000-000000000001";
-
       await logAudit({
         userId: SYSTEM_USER_ID,
         action: "SYSTEM_UPDATE",
@@ -83,7 +84,7 @@ export async function POST(req: Request) {
       if (document.mimeType === "text/xml" || document.mimeType === "application/xml" || document.fileName.endsWith(".xml")) {
         try {
           const { xmlParser } = await import("@/lib/services/xml-parser");
-          
+
           // 4. Download file to process
           const { data: xmlData, error: xmlError } = await supabaseAdmin.storage
             .from("documents")
@@ -100,7 +101,7 @@ export async function POST(req: Request) {
               });
 
               if (existingNfe) {
-                 await logAudit({
+                await logAudit({
                   userId: SYSTEM_USER_ID,
                   action: "DUPLICATE_REJECTED",
                   resource: `DOCUMENT:${fileId}`,
@@ -133,7 +134,7 @@ export async function POST(req: Request) {
                 // Update document with v6 fields
                 await prisma.document.update({
                   where: { id: fileId },
-                  data: { 
+                  data: {
                     nfeAccessKey: extracted.accessKey,
                     parseStatus: "ok",
                     extraMetadata: extraMetadata as any
@@ -160,8 +161,8 @@ export async function POST(req: Request) {
                 }
 
                 // Auto-Draft Interestadual (§3.1)
-                const isInterestadual = extraMetadata.uf_emitente !== extraMetadata.uf_destinatario && 
-                                      extraMetadata.cfops_detectados.some((c: string) => /^[12]/.test(c));
+                const isInterestadual = extraMetadata.uf_emitente !== extraMetadata.uf_destinatario &&
+                  extraMetadata.cfops_detectados.some((c: string) => /^[12]/.test(c));
 
                 if (isInterestadual) {
                   const taxRule = await prisma.taxRuleVersion.findFirst({
@@ -198,7 +199,7 @@ export async function POST(req: Request) {
           console.error("XML Automation Error:", autoErr);
           // Don't fail the scan webhook if automation fails
           await logAudit({
-            userId: "SYSTEM_AUTOMATION",
+            userId: SYSTEM_USER_ID,
             action: "ERROR",
             resource: `DOCUMENT:${fileId}`,
             details: { error: autoErr instanceof Error ? autoErr.message : "Unknown error" },
@@ -219,7 +220,7 @@ export async function POST(req: Request) {
       });
 
       await logAudit({
-        userId: "SYSTEM_SCANNER",
+        userId: SYSTEM_USER_ID,
         action: "DELETE",
         resource: `DOCUMENT:${fileId}`,
         details: { status: "infected", reason: details || "Virus detected" },

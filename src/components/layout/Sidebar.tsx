@@ -64,12 +64,6 @@ const navItems = [
     icon: UserCog,
     roles: ["ADMIN"],
   },
-  {
-    label: "Auditoria",
-    href: "/auditoria",
-    icon: ClipboardList,
-    roles: ["ADMIN", "ACCOUNTANT"],
-  },
 ];
 
 export function Sidebar() {

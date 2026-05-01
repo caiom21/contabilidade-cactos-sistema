@@ -8,6 +8,7 @@ import { PageContainer } from "@/components/layout/PageContainer";
 import { DocumentList } from "@/components/documents/DocumentList";
 import { DocumentFilters } from "@/components/documents/DocumentFilters";
 import { UploadModal } from "@/components/documents/UploadModal";
+import { ControlTower } from "@/components/documents/ControlTower";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { useFiltersStore } from "@/store/filters.store";
 import { toast } from "sonner";
@@ -84,7 +85,7 @@ export default function DocumentosPage() {
         </Button>
       }
     >
-      <DocumentFilters />
+      <ControlTower />
 
       {selected.length > 0 && (
         <div className="flex items-center gap-3 px-4 py-2.5 rounded-lg bg-accent/10 border border-accent/20">

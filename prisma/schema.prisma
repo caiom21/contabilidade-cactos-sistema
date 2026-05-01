@@ -32,6 +32,7 @@ model User {
   grantedMembers       PortfolioMember[]           @relation("MemberGrantedBy")
   portfolioMembers     PortfolioMember[]
   createdTaxRules      TaxRuleVersion[]
+  createdTaxRulesV11   TaxRule[]
   grantedPermissions   UserPermission[]            @relation("PermissionGrantedBy")
   permissions          UserPermission[]            @relation("PermissionUser")
 
@@ -77,6 +78,10 @@ model Client {
   responsibleUser      User                        @relation(fields: [responsibleUserId], references: [id])
   digitalCertificate   DigitalCertificate?
   documents            Document[]
+  /// @since v11.0 - Benefícios fiscais vinculados ao cliente
+  taxBenefits          ClientTaxBenefit[]
+  /// @since v11.0 - Configurações de automação e onboarding
+  configuration        ClientConfiguration?
 
   @@map("clients")
 }
@@ -126,6 +131,12 @@ model Document {
   reviewedAt         DateTime?                @map("reviewed_at") @db.Timestamptz(6)
   reviewedByUserId   String?                  @map("reviewed_by_user_id") @db.Uuid
   sourceType         String                   @default("MANUAL_UPLOAD") @map("source_type") @db.VarChar(30)
+  /// @since v11.0 - Armazenamento do XML bruto para reprocessamento
+  rawXml             String?                  @db.Text @map("raw_xml")
+  /// @since v11.0 - CactosTaxEngine — oportunidade de recuperação de crédito
+  recoveryOpportunity Boolean                 @default(false) @map("recovery_opportunity")
+  /// @since v11.0 - Decreto/fundamentação aplicada pelo motor
+  decretoAplicado    String?                  @map("decreto_aplicado") @db.VarChar(100)
   auditJobs          AuditJob[]
   contestationDrafts ContestationDraft[]
   category           DocumentCategory?        @relation(fields: [categoryId], references: [id])
@@ -413,6 +424,119 @@ model CaptureJob {
 
   @@index([status, scheduledAt], map: "idx_capture_jobs_pending")
   @@map("capture_jobs")
+}
+
+// ─── v11.0 — Motor de Cálculo Proprietário ────────────────────────────────────
+
+/// @since v11.0 - Regra tributária por NCM (RICMS-PE).
+/// Alimentada manualmente pelo contador quando há mudanças no RICMS-PE.
+/// Hierarquia de busca (8 → 4 → modal) implementada no TaxRuleRepository.
+model TaxRule {
+  id              String    @id @default(uuid()) @db.Uuid
+  /// NCM completo (8 dígitos) — vazio para regras de prefixo
+  ncm             String    @db.VarChar(8)
+  /// Primeiros 4 dígitos do NCM (gerado automaticamente)
+  ncmPrefix       String    @db.VarChar(4)
+  /// Código CEST, se produto sujeito à ST
+  cest            String?   @db.VarChar(7)
+  /// Descrição do produto/segmento
+  description     String?   @db.Text
+  /// UF da regra (padrão PE)
+  state           String    @default("PE") @db.VarChar(2)
+  /// Alíquotas em basis points (10000 = 100%)
+  /// ex: 2050 = 20,5%
+  aliquotaInterna Int
+  /// Fundo de Combate à Pobreza em bps
+  aliquotaFcp     Int       @default(0) @map("aliquota_fcp")
+  /// MVA Original em bps (ex: 5000 = 50%)
+  mvaOriginal     Int?      @map("mva_original")
+  /// Produto sujeito à Substituição Tributária
+  isSubstTrib     Boolean   @default(false) @map("is_subst_trib")
+  /// Percentual de redução de base em bps
+  reducaoBase     Int       @default(0) @map("reducao_base")
+  /// Tipo de benefício: CESTA_BASICA | PRODEPE | ISENCAO
+  beneficioTipo   String?   @map("beneficio_tipo") @db.VarChar(30)
+  /// Decreto/fundamentação legal
+  decretoNumero   String?   @map("decreto_numero") @db.VarChar(50)
+  decretoUrl      String?   @map("decreto_url") @db.Text
+  /// Vigência — crítica para auditoria retroativa
+  validFrom       DateTime  @map("valid_from") @db.Timestamptz(6)
+  /// null = vigente
+  validUntil      DateTime? @map("valid_until") @db.Timestamptz(6)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  createdByUserId String    @map("created_by_user_id") @db.Uuid
+  createdBy       User      @relation(fields: [createdByUserId], references: [id])
+
+  @@index([ncm, state], map: "idx_taxrule_ncm_state")
+  @@index([ncmPrefix, state], map: "idx_taxrule_prefix_state")
+  @@index([isSubstTrib], map: "idx_taxrule_st")
+  @@map("tax_rules")
+}
+
+/// @since v11.0 - Catálogo de incentivos fiscais disponíveis em PE.
+/// Ex: PRODEPE (crédito presumido), Cesta Básica (redução BC), DIFAL isento.
+model TaxBenefit {
+  id             String           @id @default(uuid()) @db.Uuid
+  /// PRODEPE | CESTA_BASICA | DIFAL_ISENCAO | CREDITO_PRESUMIDO | REDUCAO_ABC
+  tipo           String           @db.VarChar(30)
+  /// Ex: "PRODEPE — Mesorregião Agreste"
+  nome           String           @db.VarChar(100)
+  descricao      String?          @db.Text
+  /// Percentual do benefício em bps
+  /// PRODEPE: crédito presumido (ex: 7500 = 75% do saldo devedor)
+  /// CESTA_BASICA: redução de base (ex: 3333 = 33,33%)
+  percentual     Int
+  decretoNumero  String?          @map("decreto_numero") @db.VarChar(50)
+  validFrom      DateTime         @map("valid_from") @db.Timestamptz(6)
+  validUntil     DateTime?        @map("valid_until") @db.Timestamptz(6)
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  clientBenefits ClientTaxBenefit[]
+
+  @@map("tax_benefits")
+}
+
+/// @since v11.0 - Relação N:N entre cliente e benefícios fiscais vigentes.
+/// Um cliente pode ter múltiplos benefícios simultaneamente.
+model ClientTaxBenefit {
+  id          String     @id @default(uuid()) @db.Uuid
+  clientId    String     @map("client_id") @db.Uuid
+  benefitId   String     @map("benefit_id") @db.Uuid
+  activatedAt DateTime   @default(now()) @map("activated_at") @db.Timestamptz(6)
+  expiresAt   DateTime?  @map("expires_at") @db.Timestamptz(6)
+  /// Observações do contador
+  notes       String?    @db.Text
+  client      Client     @relation(fields: [clientId], references: [id])
+  benefit     TaxBenefit @relation(fields: [benefitId], references: [id])
+
+  @@unique([clientId, benefitId], name: "uq_client_benefit")
+  @@map("client_tax_benefits")
+}
+
+/// @since v11.0 - Configurações de automação por cliente.
+/// auto_capture_sefaz só pode ser true se o A1 for válido.
+model ClientConfiguration {
+  id                    String    @id @default(uuid()) @db.Uuid
+  clientId              String    @unique @map("client_id") @db.Uuid
+  /// Automação SEFAZ
+  autoCaptureSefaz      Boolean   @default(false) @map("auto_capture_sefaz")
+  captureIntervalHours  Int       @default(4) @map("capture_interval_hours")
+  lastCaptureAt         DateTime? @map("last_capture_at") @db.Timestamptz(6)
+  /// Último NSU consultado no SEFAZ
+  nsuLast               String?   @map("nsu_last") @db.VarChar(20)
+  /// Regime tributário: SIMPLES_NACIONAL | NORMAL | MEI
+  regimeTributario      String    @default("NORMAL") @map("regime_tributario") @db.VarChar(20)
+  /// Hipótese Simples Nacional: 1 | 2 | 3
+  hipoteseSimples       Int?      @map("hipotese_simples") @db.SmallInt
+  ufPrincipal           String    @default("PE") @map("uf_principal") @db.VarChar(2)
+  /// Onboarding — step 1=Dados | 2=Certificado | 3=Validação | 4=Carga Histórica | 5=Concluído
+  onboardingStep        Int       @default(1) @map("onboarding_step") @db.SmallInt
+  onboardingCompletedAt DateTime? @map("onboarding_completed_at") @db.Timestamptz(6)
+  createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  client                Client    @relation(fields: [clientId], references: [id])
+
+  @@map("client_configurations")
 }
 
 enum Role {
