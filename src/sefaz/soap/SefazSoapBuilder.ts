@@ -1,6 +1,6 @@
 import { UF_CODIGO } from '../constants/endpoints';
 
-export type TipoConsulta = 'por_nsu' | 'por_chave' | 'por_nsu_ultimo';
+type TipoConsulta = 'por_nsu' | 'por_chave' | 'por_nsu_ultimo';
 
 interface DistDFeParams {
   cnpj:      string;   // CNPJ do destinatário (sem formatação)

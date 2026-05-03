@@ -3,12 +3,12 @@ import { z } from "zod";
 // ============================================================
 // Portfolio Schemas
 // ============================================================
-export const CreatePortfolioSchema = z.object({
+const CreatePortfolioSchema = z.object({
   name: z.string().min(1, "Nome obrigatório").max(100),
   description: z.string().max(500).optional(),
 });
 
-export const UpdatePortfolioSchema = z.object({
+const UpdatePortfolioSchema = z.object({
   name: z.string().min(1).max(100).optional(),
   description: z.string().max(500).optional(),
   isActive: z.boolean().optional(),
@@ -17,19 +17,19 @@ export const UpdatePortfolioSchema = z.object({
 // ============================================================
 // Portfolio Member Schemas
 // ============================================================
-export const AddMemberSchema = z.object({
+const AddMemberSchema = z.object({
   userId: z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, "Selecione um usuário válido"),
   permissionLevel: z.enum(["VIEW", "EDIT", "MANAGE"]).default("VIEW"),
 });
 
-export const UpdateMemberSchema = z.object({
+const UpdateMemberSchema = z.object({
   permissionLevel: z.enum(["VIEW", "EDIT", "MANAGE"]),
 });
 
 // ============================================================
 // Client Assignment Schemas
 // ============================================================
-export const AssignClientsSchema = z.object({
+const AssignClientsSchema = z.object({
   clientIds: z.array(z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i)).min(1, "Selecione ao menos um cliente"),
 });
 
@@ -44,14 +44,14 @@ export const GrantPermissionSchema = z.object({
   expiresAt: z.coerce.date().optional().nullable(),
 });
 
-export const RevokePermissionSchema = z.object({
+const RevokePermissionSchema = z.object({
   permissionId: z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, "ID da permissão inválido"),
 });
 
 // ============================================================
 // Types
 // ============================================================
-export type CreatePortfolioInput = z.infer<typeof CreatePortfolioSchema>;
-export type UpdatePortfolioInput = z.infer<typeof UpdatePortfolioSchema>;
-export type AddMemberInput = z.infer<typeof AddMemberSchema>;
-export type GrantPermissionInput = z.infer<typeof GrantPermissionSchema>;
+type CreatePortfolioInput = z.infer<typeof CreatePortfolioSchema>;
+type UpdatePortfolioInput = z.infer<typeof UpdatePortfolioSchema>;
+type AddMemberInput = z.infer<typeof AddMemberSchema>;
+type GrantPermissionInput = z.infer<typeof GrantPermissionSchema>;

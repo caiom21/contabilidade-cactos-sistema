@@ -11,7 +11,7 @@ export interface ExtractedXMLEntity extends FiscalDocumentData {
   items: FiscalDocumentData["items"];
 }
 
-export class XMLParserService {
+class XMLParserService {
   public parse(xmlContent: string): ExtractedXMLEntity {
     const data = fiscalParser.parse(xmlContent);
     return data as ExtractedXMLEntity;

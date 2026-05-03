@@ -2,9 +2,9 @@
  * Tipos Unificados para o Motor de Parsing v6.0
  */
 
-export type FiscalDocumentType = "NFe" | "NFSe" | "CTe";
+type FiscalDocumentType = "NFe" | "NFSe" | "CTe";
 
-export interface FiscalEntity {
+interface FiscalEntity {
   cnpj: string;
   name: string;
   uf?: string;
@@ -12,7 +12,7 @@ export interface FiscalEntity {
   im?: string; // Inscrição Municipal
 }
 
-export interface FiscalItem {
+interface FiscalItem {
   description: string;
   quantity: number;
   unitPrice: bigint;

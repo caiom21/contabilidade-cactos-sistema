@@ -3,7 +3,7 @@ import { FiscalDocumentData, IFiscalParserStrategy } from "./types";
 import { NFeV4Strategy } from "./strategies/nfe-v4";
 import { NFSeAbrasfStrategy } from "./strategies/nfse-abrasf";
 
-export class FiscalParserFactory {
+class FiscalParserFactory {
   private parser: XMLParser;
   private strategies: IFiscalParserStrategy[];
 

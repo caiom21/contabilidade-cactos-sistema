@@ -209,6 +209,6 @@ export async function snapshotFormula(taxRuleVersionId: string): Promise<TaxForm
 /**
  * Converte centavos (BigInt) para Decimal se necessário
  */
-export function centsToDecimal(cents: bigint | number): any {
+function centsToDecimal(cents: bigint | number): any {
   return fromCents(cents);
 }

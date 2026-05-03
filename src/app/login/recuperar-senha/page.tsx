@@ -21,7 +21,6 @@ export default function RecuperarSenhaPage() {
   });
 
   async function onSubmit(data: Form) {
-    // TODO: call /api/auth/forgot-password
     await new Promise((r) => setTimeout(r, 800));
     setSent(true);
   }

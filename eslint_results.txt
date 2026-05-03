@@ -1,0 +1,654 @@
+
+> contabilidade-cactos-sistema@0.1.0 lint
+> eslint
+
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/coverage/lcov-report/block-navigation.js
+  1:1  warning  Unused eslint-disable directive (no problems were reported)
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/cypress.config.ts
+  6:21  warning  'on' is defined but never used      @typescript-eslint/no-unused-vars
+  6:25  warning  'config' is defined but never used  @typescript-eslint/no-unused-vars
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/jest.setup.ts
+  5:40  error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/prisma/clean-seed.ts
+  2:30  warning  'PortfolioPermissionLevel' is defined but never used  @typescript-eslint/no-unused-vars
+  2:56  warning  'CalculationStatus' is defined but never used         @typescript-eslint/no-unused-vars
+  2:75  warning  'DocumentStatus' is defined but never used            @typescript-eslint/no-unused-vars
+  2:91  warning  'DocumentType' is defined but never used              @typescript-eslint/no-unused-vars
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/prisma/seed.ts
+  82:10  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/scratch/get-mfa.js
+  1:17  error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/scratch/verify-auth.ts
+  11:9  warning  'mfaSecret' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/scripts/etl-migrate-metadata.ts
+  28:54  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  30:25  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  34:31  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/app/(auth)/carteiras/[id]/page.tsx
+   10:3   warning  'Briefcase' is defined but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   @typescript-eslint/no-unused-vars
+  137:60  error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                @typescript-eslint/no-explicit-any
+  138:56  error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                @typescript-eslint/no-explicit-any
+  183:71  error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                @typescript-eslint/no-explicit-any
+  185:65  error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                @typescript-eslint/no-explicit-any
+  209:21  error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                @typescript-eslint/no-explicit-any
+  237:21  error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                @typescript-eslint/no-explicit-any
+  256:21  error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                @typescript-eslint/no-explicit-any
+  275:21  error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                @typescript-eslint/no-explicit-any
+  320:21  error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                @typescript-eslint/no-explicit-any
+  354:37  error    Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/app/(auth)/carteiras/[id]/page.tsx:354:37
+  352 |   useEffect(() => {
+  353 |     if (status === "unauthenticated") router.push("/login");
+> 354 |     if (status === "authenticated") fetchPortfolio();
+      |                                     ^^^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  355 |   }, [status, id]);
+  356 |
+  357 |   if (loading) {  react-hooks/set-state-in-effect
+  355:6   warning  React Hook useEffect has missing dependencies: 'fetchPortfolio' and 'router'. Either include them or remove the dependency array                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        react-hooks/exhaustive-deps
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/app/(auth)/carteiras/page.tsx
+  16:3   warning  'Plus' is defined but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         @typescript-eslint/no-unused-vars
+  20:10  warning  'Badge' is defined but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        @typescript-eslint/no-unused-vars
+  58:14  warning  'error' is defined but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        @typescript-eslint/no-unused-vars
+  83:14  warning  'error' is defined but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        @typescript-eslint/no-unused-vars
+  92:37  error    Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/app/(auth)/carteiras/page.tsx:92:37
+  90 |   useEffect(() => {
+  91 |     if (status === "unauthenticated") router.push("/login");
+> 92 |     if (status === "authenticated") fetchPortfolios();
+     |                                     ^^^^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  93 |   }, [status]);
+  94 |
+  95 |   if (loading) {  react-hooks/set-state-in-effect
+  93:6   warning  React Hook useEffect has a missing dependency: 'router'. Either include it or remove the dependency array                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                react-hooks/exhaustive-deps
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/app/(auth)/clientes/page.tsx
+  12:22  warning  'useLocalState' is defined but never used  @typescript-eslint/no-unused-vars
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/app/(auth)/dashboard/loading.tsx
+  3:10  warning  'FileText' is defined but never used      @typescript-eslint/no-unused-vars
+  3:20  warning  'Users' is defined but never used         @typescript-eslint/no-unused-vars
+  3:27  warning  'Clock' is defined but never used         @typescript-eslint/no-unused-vars
+  3:34  warning  'CheckCircle2' is defined but never used  @typescript-eslint/no-unused-vars
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/app/(auth)/dashboard/page.tsx
+    1:10  warning  'Suspense' is defined but never used           @typescript-eslint/no-unused-vars
+    7:10  warning  'ExpiringDocuments' is defined but never used  @typescript-eslint/no-unused-vars
+    8:10  warning  'DocumentsChart' is defined but never used     @typescript-eslint/no-unused-vars
+    9:10  warning  'Skeleton' is defined but never used           @typescript-eslint/no-unused-vars
+   49:19  error    Unexpected any. Specify a different type       @typescript-eslint/no-explicit-any
+   50:23  error    Unexpected any. Specify a different type       @typescript-eslint/no-explicit-any
+   58:12  warning  'e' is defined but never used                  @typescript-eslint/no-unused-vars
+  191:40  error    Unexpected any. Specify a different type       @typescript-eslint/no-explicit-any
+  239:44  error    Unexpected any. Specify a different type       @typescript-eslint/no-explicit-any
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/app/(auth)/documentos/page.tsx
+   9:10  warning  'DocumentFilters' is defined but never used  @typescript-eslint/no-unused-vars
+  69:65  error    Unexpected any. Specify a different type     @typescript-eslint/no-explicit-any
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/app/(auth)/layout.tsx
+  16:17  warning  'session' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/app/(auth)/perfil/page.tsx
+  140:36  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  149:53  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  150:40  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  154:38  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  160:34  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/app/(auth)/usuarios/page.tsx
+   6:15  warning  'Role' is defined but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    @typescript-eslint/no-unused-vars
+  28:55  warning  'Key' is defined but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     @typescript-eslint/no-unused-vars
+  39:38  error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            @typescript-eslint/no-explicit-any
+  42:52  error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            @typescript-eslint/no-explicit-any
+  50:14  warning  'error' is defined but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   @typescript-eslint/no-unused-vars
+  60:44  error    Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/app/(auth)/usuarios/page.tsx:60:44
+  58 |     if (sessionStatus === "unauthenticated") router.push("/login");
+  59 |     if (session?.user?.role && session.user.role !== "ADMIN") router.push("/dashboard");
+> 60 |     if (sessionStatus === "authenticated") fetchUsers();
+     |                                            ^^^^^^^^^^ Avoid calling setState() directly within an effect
+  61 |   }, [sessionStatus, session]);
+  62 |
+  63 |   async function handleResetMfa(user: any) {  react-hooks/set-state-in-effect
+  61:6   warning  React Hook useEffect has a missing dependency: 'router'. Either include it or remove the dependency array                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           react-hooks/exhaustive-deps
+  63:39  error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            @typescript-eslint/no-explicit-any
+  76:14  warning  'error' is defined but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   @typescript-eslint/no-unused-vars
+  81:43  error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            @typescript-eslint/no-explicit-any
+  97:14  warning  'error' is defined but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   @typescript-eslint/no-unused-vars
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/app/api/audit-logs/route.ts
+  7:58  warning  '_ctx' is defined but never used      @typescript-eslint/no-unused-vars
+  7:64  warning  '_session' is defined but never used  @typescript-eslint/no-unused-vars
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/app/api/audit/batch/review/route.ts
+  9:84  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  9:98  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/app/api/audit/batch/route.ts
+  9:83  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  9:97  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/app/api/audit/documents/route.ts
+  12:56  warning  '_req' is defined but never used          @typescript-eslint/no-unused-vars
+  12:62  error    Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  12:67  warning  '_ctx' is defined but never used          @typescript-eslint/no-unused-vars
+  12:73  error    Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  12:78  warning  '_session' is defined but never used      @typescript-eslint/no-unused-vars
+  12:88  error    Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/app/api/audit/process/route.ts
+   3:10  warning  'prisma' is defined but never used        @typescript-eslint/no-unused-vars
+  28:21  error    Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  39:19  error    Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/app/api/audit/report/route.ts
+  48:19  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/app/api/auditoria/verify-integrity/route.ts
+  34:19  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/app/api/calculations/[id]/export/pdf/route.ts
+  10:70  warning  'session' is defined but never used       @typescript-eslint/no-unused-vars
+  38:32  error    Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  73:28  error    Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/app/api/calculations/route.ts
+  11:64  warning  '_ctx' is defined but never used     @typescript-eslint/no-unused-vars
+  11:70  warning  'session' is defined but never used  @typescript-eslint/no-unused-vars
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/app/api/categories/route.ts
+  18:42  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/app/api/clients/lookup/[cnpj]/route.ts
+   7:58  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  79:23  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/app/api/cron/audit/route.ts
+  43:23  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  61:19  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/app/api/documents/[id]/audit/route.ts
+  15:82  warning  'session' is defined but never used  @typescript-eslint/no-unused-vars
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/app/api/documents/[id]/process/route.ts
+   45:47  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  136:19  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/app/api/documents/[id]/route.ts
+  79:25  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/app/api/documents/[id]/signed-url/route.ts
+  3:10  warning  'supabase' is defined but never used  @typescript-eslint/no-unused-vars
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/app/api/documents/[id]/sync/route.ts
+  57:19  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/app/api/documents/extract/route.ts
+   75:87  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   96:82  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  100:56  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  100:97  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  101:48  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  101:85  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  102:44  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  103:48  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  124:19  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  133:32  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  133:45  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/app/api/documents/route.ts
+    5:10  warning  'UpdateDocumentSchema' is defined but never used  @typescript-eslint/no-unused-vars
+  191:26  error    Unexpected any. Specify a different type          @typescript-eslint/no-explicit-any
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/app/api/permissions/route.ts
+  9:63  warning  '_ctx' is defined but never used     @typescript-eslint/no-unused-vars
+  9:69  warning  'session' is defined but never used  @typescript-eslint/no-unused-vars
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/app/api/ping/route.ts
+  20:17  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/app/api/search/route.ts
+  56:16  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/app/api/sefaz/status/route.ts
+  51:19  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/app/api/sefaz/sync/route.ts
+  49:19  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/app/api/tax-rules/route.ts
+  8:56  warning  'req' is defined but never used      @typescript-eslint/no-unused-vars
+  8:61  warning  '_ctx' is defined but never used     @typescript-eslint/no-unused-vars
+  8:67  warning  'session' is defined but never used  @typescript-eslint/no-unused-vars
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/app/api/upload/scan-result/route.ts
+   37:21  warning  'copyData' is assigned a value but never used  @typescript-eslint/no-unused-vars
+   39:84  error    Unexpected any. Specify a different type       @typescript-eslint/no-explicit-any
+   89:41  warning  'xmlError' is assigned a value but never used  @typescript-eslint/no-unused-vars
+  125:61  error    Unexpected any. Specify a different type       @typescript-eslint/no-explicit-any
+  126:60  error    Unexpected any. Specify a different type       @typescript-eslint/no-explicit-any
+  140:53  error    Unexpected any. Specify a different type       @typescript-eslint/no-explicit-any
+  170:24  error    Unexpected any. Specify a different type       @typescript-eslint/no-explicit-any
+  231:19  error    Unexpected any. Specify a different type       @typescript-eslint/no-explicit-any
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/app/api/users/[id]/route.ts
+   9:62  warning  '_session' is defined but never used      @typescript-eslint/no-unused-vars
+  67:23  error    Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/app/api/users/route.ts
+  12:90  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/app/login/page.tsx
+  20:10  warning  'mfaRequired' is assigned a value but never used  @typescript-eslint/no-unused-vars
+  35:12  error    Unexpected any. Specify a different type          @typescript-eslint/no-explicit-any
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/app/login/recuperar-senha/page.tsx
+  23:27  warning  'data' is defined but never used  @typescript-eslint/no-unused-vars
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/audit-engine/TaxRegistryService.ts
+  36:75  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/audit-engine/orchestrator.ts
+  12:7  warning  'SYSTEM_USER_ID' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/audit-engine/utils.ts
+  2:36  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  4:58  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/audit/BatchAuditService.ts
+  66:9  warning  Expected an assignment or function call and instead saw an expression  @typescript-eslint/no-unused-expressions
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/certificates/certificate-events.ts
+  31:41  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/components/audit/AuditDashboard.tsx
+  261:10  warning  'CompareRow' is defined but never used                                 @typescript-eslint/no-unused-vars
+  383:52  warning  Expected an assignment or function call and instead saw an expression  @typescript-eslint/no-unused-expressions
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/components/auth/MFASetupModal.tsx
+   15:32  warning  'QrCode' is defined but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           @typescript-eslint/no-unused-vars
+   16:8   warning  'Image' is defined but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            @typescript-eslint/no-unused-vars
+   32:7   error    Error: Cannot access variable before it is declared
+
+`startSetup` is accessed before it is declared, which prevents the earlier access from updating when this value changes over time.
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/components/auth/MFASetupModal.tsx:32:7
+  30 |   useEffect(() => {
+  31 |     if (open && step === "loading") {
+> 32 |       startSetup();
+     |       ^^^^^^^^^^ `startSetup` accessed before it is declared
+  33 |     }
+  34 |   }, [open]);
+  35 |
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/components/auth/MFASetupModal.tsx:37:3
+  35 |
+  36 |   // Iniciar setup ao abrir
+> 37 |   const startSetup = async () => {
+     |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+> 38 |     setStep("loading");
+     | ^^^^^^^^^^^^^^^^^^^^^^^
+> 39 |     try {
+     …
+     | ^^^^^^^^^^^^^^^^^^^^^^^
+> 48 |     }
+     | ^^^^^^^^^^^^^^^^^^^^^^^
+> 49 |   };
+     | ^^^^^ `startSetup` is declared here
+  50 |
+  51 |   const handleVerify = async () => {
+  52 |     if (token.length !== 6) return;  react-hooks/immutability
+   34:6   warning  React Hook useEffect has missing dependencies: 'startSetup' and 'step'. Either include them or remove the dependency array                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   react-hooks/exhaustive-deps
+   45:21  error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     @typescript-eslint/no-explicit-any
+   68:21  error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     @typescript-eslint/no-explicit-any
+  110:19  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      @next/next/no-img-element
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/components/calculations/CalculationList.tsx
+  68:22  error    Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  86:14  warning  'error' is defined but never used         @typescript-eslint/no-unused-vars
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/components/calculations/CalculationSheet.tsx
+  63:28  warning  Compilation Skipped: Use of incompatible library
+
+This API returns functions which cannot be memoized without leading to stale UI. To prevent this, by default React Compiler will skip memoizing this component/hook. However, you may see issues if values from this API are passed to other components/hooks that are memoized.
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/components/calculations/CalculationSheet.tsx:63:28
+  61 |   });
+  62 |
+> 63 |   const selectedClientId = watch("clientId");
+     |                            ^^^^^ React Hook Form's `useForm()` API returns a `watch()` function which cannot be memoized safely.
+  64 |
+  65 |   const { data: leadData } = useQuery<{ isLead: boolean }>({
+  66 |     queryKey: ["is-lead", selectedClientId],  react-hooks/incompatible-library
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/components/clients/A1CertificateManager.tsx
+  50:19  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/components/clients/ClientForm.tsx
+  19:73  error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  @typescript-eslint/no-explicit-any
+  45:44  error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  @typescript-eslint/no-explicit-any
+  47:28  error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  @typescript-eslint/no-explicit-any
+  52:21  warning  Compilation Skipped: Use of incompatible library
+
+This API returns functions which cannot be memoized without leading to stale UI. To prevent this, by default React Compiler will skip memoizing this component/hook. However, you may see issues if values from this API are passed to other components/hooks that are memoized.
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/components/clients/ClientForm.tsx:52:21
+  50 |   });
+  51 |
+> 52 |   const cnpjValue = watch("cnpj");
+     |                     ^^^^^ React Hook Form's `useForm()` API returns a `watch()` function which cannot be memoized safely.
+  53 |
+  54 |   const handleLookup = async () => {
+  55 |     if (!cnpjValue || cnpjValue.replace(/\D/g, "").length !== 14) {  react-hooks/incompatible-library
+  77:21  error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  @typescript-eslint/no-explicit-any
+  96:49  error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  @typescript-eslint/no-explicit-any
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/components/clients/ClientList.tsx
+    7:10  warning  'Skeleton' is defined but never used    @typescript-eslint/no-unused-vars
+    8:10  warning  'EmptyState' is defined but never used  @typescript-eslint/no-unused-vars
+   11:10  warning  'Users' is defined but never used       @typescript-eslint/no-unused-vars
+  113:20  warning  'client' is defined but never used      @typescript-eslint/no-unused-vars
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/components/dashboard/ExpiringDocuments.tsx
+  2:10  warning  'formatDate' is defined but never used  @typescript-eslint/no-unused-vars
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/components/documents/AuditPanelModal.tsx
+  1:17  warning  'X' is defined but never used         @typescript-eslint/no-unused-vars
+  1:20  warning  'FileText' is defined but never used  @typescript-eslint/no-unused-vars
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/components/documents/ContestationDraftModal.tsx
+  1:10  warning  'Check' is defined but never used  @typescript-eslint/no-unused-vars
+  1:17  warning  'X' is defined but never used      @typescript-eslint/no-unused-vars
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/components/documents/ControlTower.tsx
+   4:20  warning  'useEffect' is defined but never used     @typescript-eslint/no-unused-vars
+  94:33  error    Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/components/documents/DocumentFilters.tsx
+    4:21  warning  'SlidersHorizontal' is defined but never used  @typescript-eslint/no-unused-vars
+    4:40  warning  'BookOpen' is defined but never used           @typescript-eslint/no-unused-vars
+   12:10  warning  'cn' is defined but never used                 @typescript-eslint/no-unused-vars
+  138:84  error    Unexpected any. Specify a different type       @typescript-eslint/no-explicit-any
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/components/documents/DocumentList.tsx
+    5:33  warning  'FileText' is defined but never used              @typescript-eslint/no-unused-vars
+    5:43  warning  'Archive' is defined but never used               @typescript-eslint/no-unused-vars
+    8:3   warning  'Table' is defined but never used                 @typescript-eslint/no-unused-vars
+    9:3   warning  'TableBody' is defined but never used             @typescript-eslint/no-unused-vars
+   10:3   warning  'TableCell' is defined but never used             @typescript-eslint/no-unused-vars
+   11:3   warning  'TableHead' is defined but never used             @typescript-eslint/no-unused-vars
+   12:3   warning  'TableHeader' is defined but never used           @typescript-eslint/no-unused-vars
+   13:3   warning  'TableRow' is defined but never used              @typescript-eslint/no-unused-vars
+   20:10  warning  'EmptyState' is defined but never used            @typescript-eslint/no-unused-vars
+   21:10  warning  'Skeleton' is defined but never used              @typescript-eslint/no-unused-vars
+   25:39  warning  'DocumentType' is defined but never used          @typescript-eslint/no-unused-vars
+   25:53  warning  'DocumentStatus' is defined but never used        @typescript-eslint/no-unused-vars
+   50:3   warning  'onToggleAll' is defined but never used           @typescript-eslint/no-unused-vars
+   55:48  error    Unexpected any. Specify a different type          @typescript-eslint/no-explicit-any
+   59:9   warning  'allSelected' is assigned a value but never used  @typescript-eslint/no-unused-vars
+  231:22  warning  'doc' is defined but never used                   @typescript-eslint/no-unused-vars
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/components/documents/DocumentViewer.tsx
+   35:19  error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                 @typescript-eslint/no-explicit-any
+  133:15  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/components/documents/InternalAuditPanel.tsx
+  17:46  error    Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  48:14  warning  'err' is defined but never used           @typescript-eslint/no-unused-vars
+  48:19  error    Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/components/documents/UploadModal.tsx
+    8:18  warning  'X' is defined but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  @typescript-eslint/no-unused-vars
+   53:54  error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       @typescript-eslint/no-explicit-any
+   54:10  warning  'isExtracting' is assigned a value but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              @typescript-eslint/no-unused-vars
+   72:28  warning  Compilation Skipped: Use of incompatible library
+
+This API returns functions which cannot be memoized without leading to stale UI. To prevent this, by default React Compiler will skip memoizing this component/hook. However, you may see issues if values from this API are passed to other components/hooks that are memoized.
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/components/documents/UploadModal.tsx:72:28
+  70 |   });
+  71 |
+> 72 |   const selectedClientId = watch("clientId");
+     |                            ^^^^^ React Hook Form's `useForm()` API returns a `watch()` function which cannot be memoized safely.
+  73 |
+  74 |   const { data: existingDocuments, isLoading: isLoadingExisting } = useQuery<{ id: string; fileName: string; versionNumber?: number }[]>({
+  75 |     queryKey: ["documents-for-versioning", selectedClientId],  react-hooks/incompatible-library
+  106:6   warning  React Hook useCallback has a missing dependency: 'handleXmlExtraction'. Either include it or remove the dependency array                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       react-hooks/exhaustive-deps
+  129:19  error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       @typescript-eslint/no-explicit-any
+  205:23  error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       @typescript-eslint/no-explicit-any
+  390:49  error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       @typescript-eslint/no-explicit-any
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/components/layout/SearchModal.tsx
+   12:3   warning  'PlusCircle' is defined but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             @typescript-eslint/no-unused-vars
+   16:3   warning  'ArrowRight' is defined but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             @typescript-eslint/no-unused-vars
+   20:3   warning  'History' is defined but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                @typescript-eslint/no-unused-vars
+   29:28  warning  'history' is assigned a value but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       @typescript-eslint/no-unused-vars
+   44:7   error    Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/components/layout/SearchModal.tsx:44:7
+  42 |     if (searchModalOpen) {
+  43 |       setTimeout(() => inputRef.current?.focus(), 100);
+> 44 |       setSelectedIndex(0);
+     |       ^^^^^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  45 |     }
+  46 |   }, [searchModalOpen]);
+  47 |  react-hooks/set-state-in-effect
+   48:31  error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           @typescript-eslint/no-explicit-any
+   67:16  warning  'error' is defined but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  @typescript-eslint/no-unused-vars
+   74:6   warning  React Hook React.useEffect has missing dependencies: 'setIsSearching' and 'setResults'. Either include them or remove the dependency array                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         react-hooks/exhaustive-deps
+  180:83  error    `"` can be escaped with `&quot;`, `&ldquo;`, `&#34;`, `&rdquo;`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    react/no-unescaped-entities
+  180:91  error    `"` can be escaped with `&quot;`, `&ldquo;`, `&#34;`, `&rdquo;`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    react/no-unescaped-entities
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/components/layout/Sidebar.tsx
+  11:3  warning  'ClipboardList' is defined but never used                                                                           @typescript-eslint/no-unused-vars
+  89:7  warning  The attribute aria-expanded is not supported by the role complementary. This role is implicit on the element aside  jsx-a11y/role-supports-aria-props
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/components/permissions/PermissionMatrix.tsx
+  4:35  warning  'Plus' is defined but never used  @typescript-eslint/no-unused-vars
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/components/portfolios/PortfolioManager.tsx
+   5:43  warning  'Trash2' is defined but never used         @typescript-eslint/no-unused-vars
+  11:10  warning  'Select' is defined but never used         @typescript-eslint/no-unused-vars
+  11:18  warning  'SelectContent' is defined but never used  @typescript-eslint/no-unused-vars
+  11:33  warning  'SelectItem' is defined but never used     @typescript-eslint/no-unused-vars
+  11:45  warning  'SelectTrigger' is defined but never used  @typescript-eslint/no-unused-vars
+  11:60  warning  'SelectValue' is defined but never used    @typescript-eslint/no-unused-vars
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/components/providers/notification-provider.tsx
+  27:19  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/components/shared/EmptyState.tsx
+  12:7  warning  'DEFAULT_ICONS' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/components/ui/AdaptiveText.tsx
+  62:30  error  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/components/ui/AdaptiveText.tsx:62:30
+  60 |
+  61 |   useEffect(() => {
+> 62 |     if (variant === 'end') { setDisplayed(text); return; }
+     |                              ^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  63 |     recalculate();
+  64 |
+  65 |     // Re-calcular ao redimensionar o contêiner  react-hooks/set-state-in-effect
+  73:28  error  Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 @typescript-eslint/no-explicit-any
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/components/ui/button.tsx
+  52:42  error    Unexpected any. Specify a different type       @typescript-eslint/no-explicit-any
+  59:12  warning  '_asChild' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/components/users/UserForm.tsx
+   5:28  warning  'CreateUserInput' is defined but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     @typescript-eslint/no-unused-vars
+   5:63  warning  'UpdateUserInput' is defined but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     @typescript-eslint/no-unused-vars
+  16:10  error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        @typescript-eslint/no-explicit-any
+  30:15  error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        @typescript-eslint/no-explicit-any
+  41:24  warning  Compilation Skipped: Use of incompatible library
+
+This API returns functions which cannot be memoized without leading to stale UI. To prevent this, by default React Compiler will skip memoizing this component/hook. However, you may see issues if values from this API are passed to other components/hooks that are memoized.
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/components/users/UserForm.tsx:41:24
+  39 |   });
+  40 |
+> 41 |   const selectedRole = watch("role");
+     |                        ^^^^^ React Hook Form's `useForm()` API returns a `watch()` function which cannot be memoized safely.
+  42 |
+  43 |   async function onSubmit(data: any) {
+  44 |     setLoading(true);  react-hooks/incompatible-library
+  43:33  error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        @typescript-eslint/no-explicit-any
+  62:21  error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        @typescript-eslint/no-explicit-any
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/hooks/useDocumentSearch.ts
+  1:29  warning  'useEffect' is defined but never used  @typescript-eslint/no-unused-vars
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/lib/calculations/sync.ts
+    5:10  warning  'toCents' is defined but never used       @typescript-eslint/no-unused-vars
+    5:19  warning  'fromCents' is defined but never used     @typescript-eslint/no-unused-vars
+   80:34  error    Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   96:60  error    Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  111:40  error    Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/lib/calculations/tax-engine.ts
+  212:57  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/lib/db/audit.ts
+   3:15  warning  'Prisma' is defined but never used        @typescript-eslint/no-unused-vars
+  19:32  error    Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  19:38  error    Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  26:19  error    Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/lib/db/verify-integrity.ts
+   7:32  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   7:38  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  14:19  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/lib/documents/nfe-parser.ts
+  61:24  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/lib/parser/factory.ts
+  39:21  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/lib/parser/strategies/nfe-v4.ts
+  12:25  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  59:31  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/lib/parser/strategies/nfse-abrasf.ts
+  12:25  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/lib/parser/types.ts
+  48:12  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  55:38  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  56:18  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/lib/rbac/portfolio.ts
+  75:31  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/lib/supabase.ts
+  19:13  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/lib/utils/money.ts
+   2:15  warning  'Role' is defined but never used          @typescript-eslint/no-unused-vars
+   2:21  warning  'User' is defined but never used          @typescript-eslint/no-unused-vars
+   4:48  error    Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  17:12  error    Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  17:39  error    Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  26:52  error    Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  35:57  error    Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  62:41  error    Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  62:60  error    Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  65:41  error    Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  65:60  error    Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  69:40  error    Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  69:48  error    Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  70:28  error    Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/store/search.store.ts
+   6:12  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  11:25  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/systax/build-payload.ts
+  11:11  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  12:14  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/systax/query-logger.ts
+  10:34  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  19:34  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  21:44  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/systax/systax-integration.service.ts
+  91:21  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/src/tax-engine/pernambuco-tax-engine.ts
+   79:9   error    'baseCalculo' is never reassigned. Use 'const' instead  prefer-const
+  210:11  warning  'BPS2' is assigned a value but never used               @typescript-eslint/no-unused-vars
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/tests/test-tax-engine.ts
+   6:18  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  31:18  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/tests/unit/audit-compare.test.ts
+   4:25  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  15:25  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  27:25  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  39:25  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/tests/unit/audit-utils.test.ts
+  17:38  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/tests/unit/pdf-export.test.ts
+  17:24  error    Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  17:34  error    Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  40:18  warning  'res' is assigned a value but never used  @typescript-eslint/no-unused-vars
+  54:21  error    Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  54:99  error    Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/caio-miranda/.gemini/antigravity/scratch/contabilidade-cactos-sistema/tests/unit/tax-engine.test.ts
+   5:20  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  19:20  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  37:20  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+✖ 298 problems (170 errors, 128 warnings)
+  1 error and 1 warning potentially fixable with the `--fix` option.
+

@@ -135,7 +135,7 @@ export function Sidebar() {
                         "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 interactive group",
                         "focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none",
                         isActive
-                          ? "bg-primary/10 text-primary border border-primary/20 shadow-[inset_0_0_15px_rgba(0,255,65,0.05)]"
+                          ? "bg-primary/10 text-primary border border-primary/20 shadow-[inset_0_0_15px_rgba(var(--primary-rgb),0.05)]"
                           : "text-muted-foreground hover:text-foreground hover:bg-neutral-500/5"
                       )}
                       title={sidebarCollapsed ? item.label : undefined}

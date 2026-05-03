@@ -36,7 +36,7 @@ export async function GET(req: NextRequest) {
       where: { clientId },
     });
 
-    if (!cert || cert.validUntil < new Date()) {
+    if (!cert || cert.expiryDate < new Date()) {
       return NextResponse.json({
         status: "error",
         message: "Certificado A1 Expirado ou Inválido",
@@ -46,7 +46,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({
       status: "connected",
       message: "Operante e Conectado",
-      validUntil: cert.validUntil,
+      validUntil: cert.expiryDate,
     });
   } catch (error: any) {
     console.error("[SefazStatusError]", error);

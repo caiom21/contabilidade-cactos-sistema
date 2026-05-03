@@ -1,7 +1,6 @@
-import { db }                 from '@/lib/db';
+import { prisma as db }  from '@/lib/db';
 import { SefazCaptureService } from '../SefazCaptureService';
-// Assuming logAudit exists or mock it
-import { logAudit }            from '@/lib/audit'; // May need to verify if this import exists, but it was in the plan.
+import { createAuditLog }      from '@/lib/db/audit'; 
 
 const service = new SefazCaptureService();
 
@@ -38,11 +37,10 @@ export async function runSefazCaptureJob(): Promise<void> {
       // A simple fallback if logAudit doesn't match the exact signature
       // Or we just call it and assume it matches the project's standard
       try {
-        await logAudit({
+        await createAuditLog({
           action: 'SYSTEM_UPDATE',
           resource: 'SEFAZ_CAPTURE',
           userId: '00000000-0000-0000-0000-000000000000',
-          hash: 'auto-capture-' + Date.now(),
           details: { event: 'SEFAZ_CAPTURE_JOB_COMPLETED', ...result } as unknown as Record<string, unknown>,
         });
       } catch (e) {
@@ -52,11 +50,10 @@ export async function runSefazCaptureJob(): Promise<void> {
     } catch (err) {
       console.error(`[SefazCaptureJob] Erro no cliente "${client.nomeRazaoSocial}":`, err);
       try {
-        await logAudit({
+        await createAuditLog({
           action: 'SYSTEM_ERROR',
           resource: 'SEFAZ_CAPTURE',
           userId: '00000000-0000-0000-0000-000000000000',
-          hash: 'auto-capture-error-' + Date.now(),
           details: {
             event: 'SEFAZ_CAPTURE_JOB_FAILED',
             error: (err as Error).message,

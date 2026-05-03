@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { DocumentType, DocumentStatus } from "@prisma/client";
 
-export const DocumentSchema = z.object({
+const DocumentSchema = z.object({
   clientId: z.string().uuid("Selecione um cliente válido"),
   /// @deprecated Use categoryId instead
   documentType: z.nativeEnum(DocumentType, { message: "Tipo de documento inválido" }).optional(),
@@ -28,5 +28,5 @@ export const UpdateDocumentSchema = z.object({
   extraMetadata: z.record(z.string(), z.unknown()).optional(),
 });
 
-export type DocumentInput = z.infer<typeof DocumentSchema>;
-export type UpdateDocumentInput = z.infer<typeof UpdateDocumentSchema>;
+type DocumentInput = z.infer<typeof DocumentSchema>;
+type UpdateDocumentInput = z.infer<typeof UpdateDocumentSchema>;

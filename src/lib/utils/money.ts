@@ -6,7 +6,6 @@ type DecimalValue = string | number | bigint | any;
 /**
  * Configuração global para precisão financeira
  */
-// @ts-expect-error: Decimal static properties shadowing issue
 Decimal.set({ precision: 20, rounding: 4 });
 
 /**
@@ -32,7 +31,7 @@ export function fromCents(cents: bigint | number): any {
  * Converte centavos para um número (float). 
  * Use apenas para exibição ou compatibilidade externa onde Decimal não é suportado.
  */
-export function centsToDecimal(cents: bigint | number): any {
+function centsToDecimal(cents: bigint | number): any {
   return fromCents(cents);
 }
 

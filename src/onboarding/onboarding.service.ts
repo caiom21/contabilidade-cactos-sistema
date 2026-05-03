@@ -31,7 +31,7 @@ export const Step1Schema = z.object({
   ufPrincipal:      z.string().length(2).default('PE'),
 });
 
-export const Step2Schema = z.object({
+const Step2Schema = z.object({
   clientId: z.string().uuid(),
   password: z.string().min(1, 'Senha do certificado é obrigatória'),
 });
@@ -40,17 +40,17 @@ export const ActivateSchema = z.object({
   clientId: z.string().uuid(),
 });
 
-export type Step1Input = z.infer<typeof Step1Schema>;
-export type Step2Input = z.infer<typeof Step2Schema>;
+type Step1Input = z.infer<typeof Step1Schema>;
+type Step2Input = z.infer<typeof Step2Schema>;
 
 // ─── Result interfaces ────────────────────────────────────────────────────────
 
-export interface Step1Result {
+interface Step1Result {
   clientId:       string;
   onboardingStep: number;
 }
 
-export interface Step2Result {
+interface Step2Result {
   certificateId:   string;
   onboardingStep:  number;
   expiryDate:      Date;
@@ -59,7 +59,7 @@ export interface Step2Result {
   warnings:        string[];
 }
 
-export interface ActivateResult {
+interface ActivateResult {
   captureJobId:   string;
   onboardingStep: number;
   completedAt:    Date;

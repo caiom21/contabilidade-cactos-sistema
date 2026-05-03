@@ -8,7 +8,7 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground shadow-[0_0_15px_rgba(0,255,65,0.15)] hover:shadow-[0_0_25px_rgba(0,255,65,0.3)] hover:bg-accent-dim hover:animate-glow interactive active-state",
+        default: "bg-primary text-primary-foreground shadow-[0_0_15px_rgba(var(--primary-rgb),0.15)] hover:shadow-[0_0_25px_rgba(var(--primary-rgb),0.3)] hover:bg-accent-dim hover:animate-glow interactive active-state",
         outline:
           "border border-input bg-transparent hover:bg-surface-hover hover:text-accent-foreground interactive active-state",
         secondary:
@@ -17,7 +17,7 @@ const buttonVariants = cva(
         destructive:
           "bg-destructive text-destructive-foreground hover:bg-destructive/90 interactive active-state",
         link: "text-primary underline-offset-4 hover:underline",
-        neon: "bg-accent text-[#1A1A1A] hover:bg-accent-dim shadow-[0_0_20px_rgba(0,255,65,0.3)] hover:shadow-[0_0_35px_rgba(0,255,65,0.5)] animate-glow interactive active-state font-bold",
+        neon: "bg-accent text-primary-foreground hover:bg-accent-dim shadow-[0_0_20px_rgba(var(--primary-rgb),0.3)] hover:shadow-[0_0_35px_rgba(var(--primary-rgb),0.5)] animate-glow interactive active-state font-bold",
       },
       size: {
         default:

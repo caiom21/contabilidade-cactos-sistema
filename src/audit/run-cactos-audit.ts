@@ -23,7 +23,7 @@ const ENGINE_VERSION = '11.0.0';
 
 // ─── Result Interface ─────────────────────────────────────────────────────────
 
-export interface CactosAuditResult {
+interface CactosAuditResult {
   documentId:         string;
   auditStatus:        'conform' | 'divergent';
   icmsXml:            bigint;
@@ -56,6 +56,11 @@ export async function runCactosAudit(
     select: {
       extraMetadata: true,
       clientId:      true,
+      totalValue:    true,
+      vIpi:          true,
+      vIcms:         true,
+      bcIcms:        true,
+      vIcmsSt:       true,
     },
   });
 
@@ -67,7 +72,7 @@ export async function runCactosAudit(
   }
 
   const meta        = (document.extraMetadata as Record<string, unknown>) ?? {};
-  const engineInput = await buildEngineInput(meta, documentId, clientId);
+  const engineInput = await buildEngineInput(meta, documentId, clientId, document);
 
   // 2. Run proprietary engine — no external HTTP
   const output = await CactosTaxEngine.calculate(engineInput);
@@ -97,7 +102,7 @@ export async function runCactosAudit(
     await generateContestationDraft(
       {
         documentId,
-        status:              auditStatus,
+        status:              auditStatus as any,
         icmsXml:             output.icmsXml,
         icmsCalculado:       output.icmsCalculado,
         divergenciaCentavos: output.divergencia,

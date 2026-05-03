@@ -20,7 +20,7 @@ export function A1CertificateManager({ clientId, certificate }: A1CertificateMan
   const [isLoading, setIsLoading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const isExpired = certificate && new Date(certificate.validUntil) < new Date();
+  const isExpired = certificate && new Date(certificate.expiryDate) < new Date();
 
   const handleUpload = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -78,12 +78,12 @@ export function A1CertificateManager({ clientId, certificate }: A1CertificateMan
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <p className="text-xs text-muted-foreground uppercase">Emitido para</p>
-                <p className="text-sm font-medium mt-0.5">{certificate.subjectName || "Não identificado"}</p>
+                <p className="text-sm font-medium mt-0.5">Certificado A1 Registrado</p>
               </div>
               <div>
                 <p className="text-xs text-muted-foreground uppercase">Vencimento</p>
                 <p className={`text-sm font-medium mt-0.5 ${isExpired ? "text-destructive" : ""}`}>
-                  {formatDate(certificate.validUntil)}
+                  {formatDate(certificate.expiryDate)}
                 </p>
               </div>
             </div>

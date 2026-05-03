@@ -76,7 +76,7 @@ export class PernambucoTaxEngine {
     benefits: string[],
     warnings: string[],
   ): Promise<TaxEngineOutput> {
-    let baseCalculo = input.valorMercadoria;
+    const baseCalculo = input.valorMercadoria;
 
     // Cesta Básica — reduce base by reducaoBase bps
     let novaBaseCalculo = baseCalculo;

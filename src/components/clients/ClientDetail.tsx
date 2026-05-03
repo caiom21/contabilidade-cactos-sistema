@@ -12,6 +12,7 @@ import { A1CertificateManager } from "./A1CertificateManager";
 type ClientWithRelations = Client & {
   responsibleUser: Pick<User, "id" | "name" | "role">;
   documents: Pick<Document, "id" | "fileName" | "documentType" | "status" | "dueDate" | "createdAt">[];
+  digitalCertificate?: any;
   _count: { documents: number };
 };
 

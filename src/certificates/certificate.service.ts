@@ -83,7 +83,7 @@ export function decryptToString(encoded: string): string {
 
 // ── Validação do Certificado ───────────────────────────────────────
 
-export interface CertificateInfo {
+interface CertificateInfo {
   cn:            string;   // Common Name — ex: "EMPRESA LTDA:12345678000195"
   cnpj:          string;   // CNPJ extraído do CN (ICP-Brasil)
   expiryDate:    Date;

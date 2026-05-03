@@ -2,7 +2,7 @@
  * Parser for plain text/OCR extractions of NFSe notes.
  * Extracts key fields for ingestion and auditing.
  */
-export interface ExtractedNFSeTextData {
+interface ExtractedNFSeTextData {
   accessKey: string;
   docNumber: string;
   dhEmi: string;

@@ -1,4 +1,4 @@
-export const SEFAZ_ENDPOINTS = {
+const SEFAZ_ENDPOINTS = {
   PE: {
     producao:    'https://nfe.sefaz.pe.gov.br/nfe-service/services/NFeDistribuicaoDFe',
     homologacao: 'https://hom.nfe.sefaz.pe.gov.br/nfe-service/services/NFeDistribuicaoDFe',
@@ -14,13 +14,13 @@ export const SEFAZ_ENDPOINTS = {
 } as const;
 
 // UFs que dependem do SVRS nacional como autorizadora principal
-export const SVRS_UFS = new Set([
+const SVRS_UFS = new Set([
   'AC','AL','AM','AP','CE','DF','ES','GO','MA','MS',
   'MT','PA','PB','PI','RJ','RN','RO','RR','RS','SC','SE','TO',
 ]);
 
 // UFs vinculadas à SVC-RS como contingência (Ato COTEPE 39/2012)
-export const SVC_RS_UFS = new Set([
+const SVC_RS_UFS = new Set([
   'AM','BA','CE','ES','GO','MA','MS','MT','PA','PE','PI','PR','RN',
 ]);
 

@@ -2,16 +2,14 @@ import https        from 'node:https';
 import zlib         from 'node:zlib';
 import { promisify } from 'node:util';
 import { XMLParser } from 'fast-xml-parser';
-import { db }        from '@/lib/db';
+import { prisma as db }  from '@/lib/db';
 import { decryptPayload, decryptToString, inspectCertificate } from '@/certificates/certificate.service';
 import { SefazSoapBuilder }    from './soap/SefazSoapBuilder';
 import { resolveEndpoint, SOAP_ACTION } from './constants/endpoints';
-// Assume those two might exist or will be mocked/stubbed if they do not yet exist.
 import { parseNFeXML }         from '@/xml-parser/parseNFeXML';
 import { runCactosAudit }      from '@/audit/run-cactos-audit';
 import { NsuTrackerService }   from './NsuTrackerService';
 import { logCertificateEvent } from '@/certificates/certificate-events';
-import { withRetry }           from '@/lib/retry';
 
 const gunzip = promisify(zlib.gunzip);
 
@@ -95,8 +93,16 @@ export class SefazCaptureService {
     // ── 3. Carregar dados do cliente ──────────────────────────────
     const client = await db.client.findUniqueOrThrow({
       where:  { id: clientId },
-      select: { cnpj: true, uf: true, nomeRazaoSocial: true },
+      select: { 
+        cnpj: true, 
+        nomeRazaoSocial: true,
+        configuration: {
+          select: { ufPrincipal: true }
+        }
+      },
     });
+
+    const uf = client.configuration?.ufPrincipal || 'PE';
 
     // ── 4. Descriptografar em memória ─────────────────────────────
     let pfxBuffer:   Buffer | null = null;
@@ -137,7 +143,7 @@ export class SefazCaptureService {
       // ── 6. Buscar NSU atual ────────────────────────────────────
       const nsuTracker  = new NsuTrackerService();
       const ultimoNsu   = await nsuTracker.getLastNsu(clientId);
-      const endpoint    = resolveEndpoint(client.uf, this.ambiente === 1 ? 'producao' : 'homologacao');
+      const endpoint    = resolveEndpoint(uf, this.ambiente === 1 ? 'producao' : 'homologacao');
 
       // ── 7. Loop de coleta (processa páginas até esgotar) ───────
       let nsuAtual = ultimoNsu;
@@ -146,19 +152,12 @@ export class SefazCaptureService {
       while (continuar) {
         const soapBody = SefazSoapBuilder.buildDistDFe({
           cnpj:      client.cnpj,
-          uf:        client.uf,
+          uf:        uf,
           nsuUltimo: nsuAtual,
           ambiente:  this.ambiente,
         });
 
-        const retorno = await withRetry(
-          () => this.callSefazWebService(endpoint, soapBody, httpsAgent),
-          {
-            maxAttempts: 3,
-            baseDelayMs: 2000,
-            shouldRetry: (err) => err instanceof SefazHttpError && err.statusCode >= 500,
-          }
-        );
+        const retorno = await this.callSefazWebService(endpoint, soapBody, httpsAgent);
 
         if (retorno.cStat === SEFAZ_STATUS.SEM_DOCUMENTOS) {
           continuar = false;
@@ -365,8 +364,15 @@ export class SefazCaptureService {
       where: { clientId },
     });
     const client = await db.client.findUniqueOrThrow({
-      where: { id: clientId }, select: { cnpj: true, uf: true },
+      where: { id: clientId }, 
+      select: { 
+        cnpj: true,
+        configuration: {
+          select: { ufPrincipal: true }
+        }
+      },
     });
+    const uf = client.configuration?.ufPrincipal || 'PE';
 
     let pfxBuffer: Buffer | null = null;
     let pfxPassword = '';
@@ -380,10 +386,10 @@ export class SefazCaptureService {
       });
 
       const endpoint = resolveEndpoint(
-        client.uf, this.ambiente === 1 ? 'producao' : 'homologacao'
+        uf, this.ambiente === 1 ? 'producao' : 'homologacao'
       );
       const soapBody = SefazSoapBuilder.buildConsChNFe({
-        cnpj: client.cnpj, uf: client.uf,
+        cnpj: client.cnpj, uf: uf,
         chave, ambiente: this.ambiente,
       });
 

@@ -29,7 +29,7 @@ export interface CertificateValidationResult {
   warnings:        string[];
 }
 
-export interface CertificateValidationError {
+interface CertificateValidationError {
   valid:   false;
   reason:  'WRONG_PASSWORD' | 'INVALID_FORMAT' | 'EXPIRED' | 'EXPIRING_SOON';
   message: string;

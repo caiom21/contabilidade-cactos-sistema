@@ -1,4 +1,4 @@
-export class ScraperCircuitBreaker {
+class ScraperCircuitBreaker {
   private failures    = 0;
   private lastFailure = 0;
   private state: 'CLOSED' | 'OPEN' | 'HALF_OPEN' = 'CLOSED';

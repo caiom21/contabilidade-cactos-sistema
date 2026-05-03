@@ -137,6 +137,14 @@ model Document {
   recoveryOpportunity Boolean                 @default(false) @map("recovery_opportunity")
   /// @since v11.0 - Decreto/fundamentação aplicada pelo motor
   decretoAplicado    String?                  @map("decreto_aplicado") @db.VarChar(100)
+  
+  /// @since v11.0 - Colunas de precisão monetária (BigInt centavos) extraídas de extraMetadata
+  totalValue         BigInt?                  @map("total_value_centavos")
+  bcIcms             BigInt?                  @map("bc_icms_centavos")
+  vIcms              BigInt?                  @map("v_icms_centavos")
+  vIcmsSt            BigInt?                  @map("v_icms_st_centavos")
+  vIpi               BigInt?                  @map("v_ipi_centavos")
+
   auditJobs          AuditJob[]
   contestationDrafts ContestationDraft[]
   category           DocumentCategory?        @relation(fields: [categoryId], references: [id])
@@ -152,6 +160,7 @@ model Document {
   @@index([versionOf])
   @@index([categoryId])
   @@index([archived])
+  @@index([totalValue])
   @@map("documents")
 }
 

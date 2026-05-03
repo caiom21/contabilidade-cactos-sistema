@@ -1,3 +1,4 @@
+import { expect, it, test, describe, beforeAll, beforeEach, afterAll, afterEach } from '@jest/globals';
 import { calcDivergencia } from "@/audit-engine/compare";
 
 describe("Audit Engine Compare — calcDivergencia", () => {

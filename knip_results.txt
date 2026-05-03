@@ -1,0 +1,146 @@
+Unused files (29)
+prisma/check-user.ts                          
+prisma/clean-seed.ts                          
+prisma/reset-admin.ts                         
+prisma/seed_v11.ts                            
+scripts/etl-migrate-metadata.ts               
+src/audit-engine/TaxRegistryService.ts        
+src/components/documents/AuditPanelModal.tsx  
+src/components/documents/DocumentPreview.tsx  
+src/components/portfolios/PortfolioManager.tsx
+src/components/shared/LoadingSpinner.tsx      
+src/components/ui/tabs.tsx                    
+src/config/systax.config.ts                   
+src/hooks/useDocumentSearch.ts                
+src/lib/auth/tokens.ts                        
+src/lib/documents/nfe-parser.ts               
+src/lib/documents/xml-validator.ts            
+src/lib/retry.ts                              
+src/sefaz/jobs/sefaz-capture.job.ts           
+src/sefaz/SefazCaptureService.ts              
+src/store/useAuthStore.ts                     
+src/systax/build-payload.ts                   
+src/systax/cache.service.ts                   
+src/systax/constants/regime-ids.ts            
+src/systax/parse-response.ts                  
+src/systax/query-logger.ts                    
+src/systax/systax-integration.service.ts      
+src/systax/types/payload.ts                   
+src/systax/types/response.ts                  
+tests/test-tax-engine.ts                      
+Unused dependencies (5)
+@tanstack/react-virtual  package.json:30:6
+jose                     package.json:38:6
+node-gzip                package.json:46:6
+tus-js-client            package.json:59:6
+xmlbuilder2              package.json:61:6
+Unused devDependencies (5)
+@commitlint/cli         package.json:66:6
+@testing-library/react  package.json:70:6
+@types/bcryptjs         package.json:71:6
+@types/decimal.js       package.json:72:6
+@types/node-gzip        package.json:76:6
+Unlisted dependencies (1)
+postcss  postcss.config.mjs
+Unlisted binaries (1)
+prettier  package.json
+Unused exports (66)
+ScraperCircuitBreaker     class     src/audit-engine/circuit-breaker.ts:1:14                
+inspectCertificate        function  src/certificates/certificate.service.ts:101:17          
+useNotifications                    src/components/providers/notification-provider.tsx:63:14
+badgeVariants                       src/components/ui/badge.tsx:43:17                       
+CalendarDayButton                   src/components/ui/calendar.tsx:221:20                   
+CardHeader                          src/components/ui/card.tsx:97:3                         
+CardFooter                          src/components/ui/card.tsx:98:3                         
+CardTitle                           src/components/ui/card.tsx:99:3                         
+CardAction                          src/components/ui/card.tsx:100:3                        
+CardDescription                     src/components/ui/card.tsx:101:3                        
+CardContent                         src/components/ui/card.tsx:102:3                        
+DialogClose                         src/components/ui/dialog.tsx:152:3                      
+DialogOverlay                       src/components/ui/dialog.tsx:157:3                      
+DialogPortal                        src/components/ui/dialog.tsx:158:3                      
+DialogTrigger                       src/components/ui/dialog.tsx:160:3                      
+DropdownMenuPortal                  src/components/ui/dropdown-menu.tsx:259:3               
+DropdownMenuCheckboxItem            src/components/ui/dropdown-menu.tsx:265:3               
+DropdownMenuRadioGroup              src/components/ui/dropdown-menu.tsx:266:3               
+DropdownMenuRadioItem               src/components/ui/dropdown-menu.tsx:267:3               
+DropdownMenuShortcut                src/components/ui/dropdown-menu.tsx:269:3               
+DropdownMenuSub                     src/components/ui/dropdown-menu.tsx:270:3               
+DropdownMenuSubTrigger              src/components/ui/dropdown-menu.tsx:271:3               
+DropdownMenuSubContent              src/components/ui/dropdown-menu.tsx:272:3               
+PopoverDescription                  src/components/ui/popover.tsx:86:3                      
+PopoverHeader                       src/components/ui/popover.tsx:87:3                      
+PopoverTitle                        src/components/ui/popover.tsx:88:3                      
+SelectGroup                         src/components/ui/select.tsx:193:3                      
+SelectLabel                         src/components/ui/select.tsx:195:3                      
+SelectScrollDownButton              src/components/ui/select.tsx:196:3                      
+SelectScrollUpButton                src/components/ui/select.tsx:197:3                      
+SelectSeparator                     src/components/ui/select.tsx:198:3                      
+TableFooter                         src/components/ui/table.tsx:111:3                       
+TableCaption                        src/components/ui/table.tsx:115:3                       
+signIn                              src/lib/auth/index.ts:4:32                              
+signOut                             src/lib/auth/index.ts:4:40                              
+validatePasswordStrength  function  src/lib/auth/password.ts:45:17                          
+centsToDecimal            function  src/lib/calculations/tax-engine.ts:212:17               
+FiscalParserFactory       class     src/lib/parser/factory.ts:6:14                          
+XMLParserService          class     src/lib/services/xml-parser.ts:14:14                    
+getPresignedUrl           function  src/lib/storage.ts:11:23                                
+uploadDocument            function  src/lib/storage.ts:27:23                                
+deleteDocument            function  src/lib/storage.ts:58:23                                
+validateCNPJ              function  src/lib/utils/cnpj.ts:4:17                              
+stripCNPJ                 function  src/lib/utils/cnpj.ts:50:17                             
+stripCNPJ                           src/lib/utils/formatters.ts:3:22                        
+formatCompetencia         function  src/lib/utils/formatters.ts:15:17                       
+formatRelative            function  src/lib/utils/formatters.ts:27:17                       
+isExpired                 function  src/lib/utils/formatters.ts:39:17                       
+formatCurrency            function  src/lib/utils/formatters.ts:58:17                       
+centsToDecimal            function  src/lib/utils/money.ts:35:17                            
+registerSchema                      src/lib/validators/auth.ts:10:14                        
+ApproveCalculationSchema            src/lib/validators/calculation.schema.ts:29:14          
+DocumentSchema                      src/lib/validators/document.schema.ts:4:14              
+CreatePortfolioSchema               src/lib/validators/portfolio.schema.ts:6:14             
+UpdatePortfolioSchema               src/lib/validators/portfolio.schema.ts:11:14            
+AddMemberSchema                     src/lib/validators/portfolio.schema.ts:20:14            
+UpdateMemberSchema                  src/lib/validators/portfolio.schema.ts:25:14            
+AssignClientsSchema                 src/lib/validators/portfolio.schema.ts:32:14            
+RevokePermissionSchema              src/lib/validators/portfolio.schema.ts:47:14            
+Step2Schema                         src/onboarding/onboarding.service.ts:34:14              
+SEFAZ_ENDPOINTS                     src/sefaz/constants/endpoints.ts:1:14                   
+SVRS_UFS                            src/sefaz/constants/endpoints.ts:17:14                  
+SVC_RS_UFS                          src/sefaz/constants/endpoints.ts:23:14                  
+SOAP_ACTION                         src/sefaz/constants/endpoints.ts:34:14                  
+resolveEndpoint           function  src/sefaz/constants/endpoints.ts:37:17                  
+ROLE_PERMISSIONS                    src/types/rbac.ts:26:14                                 
+Unused exported types (31)
+AuditStatus                 type       src/audit-engine/types.ts:15:13                      
+BatchAuditInput             interface  src/audit/BatchAuditService.ts:12:18                 
+BatchAuditResult            interface  src/audit/BatchAuditService.ts:17:18                 
+MarkReviewedInput           interface  src/audit/BatchAuditService.ts:24:18                 
+CactosAuditResult           interface  src/audit/run-cactos-audit.ts:26:18                  
+CertificateInfo             interface  src/certificates/certificate.service.ts:86:18        
+TextVariant                 type       src/components/ui/AdaptiveText.tsx:10:13             
+BadgeProps                  interface  src/components/ui/badge.tsx:33:18                    
+ButtonProps                 interface  src/components/ui/button.tsx:45:18                   
+CheckboxProps               interface  src/components/ui/checkbox.tsx:7:18                  
+ExtractedNFSeTextData       interface  src/lib/parser/nfse-text-parser.ts:5:18              
+FiscalDocumentType          type       src/lib/parser/types.ts:5:13                         
+FiscalEntity                interface  src/lib/parser/types.ts:7:18                         
+FiscalItem                  interface  src/lib/parser/types.ts:15:18                        
+CreateTaxRuleInput          type       src/lib/validators/calculation.schema.ts:36:13       
+CreateCalculationInput      type       src/lib/validators/calculation.schema.ts:37:13       
+DocumentInput               type       src/lib/validators/document.schema.ts:31:13          
+UpdateDocumentInput         type       src/lib/validators/document.schema.ts:32:13          
+CreatePortfolioInput        type       src/lib/validators/portfolio.schema.ts:54:13         
+UpdatePortfolioInput        type       src/lib/validators/portfolio.schema.ts:55:13         
+AddMemberInput              type       src/lib/validators/portfolio.schema.ts:56:13         
+GrantPermissionInput        type       src/lib/validators/portfolio.schema.ts:57:13         
+CertificateValidationError  interface  src/onboarding/certificate-validator.service.ts:32:18
+Step1Input                  type       src/onboarding/onboarding.service.ts:43:13           
+Step2Input                  type       src/onboarding/onboarding.service.ts:44:13           
+Step1Result                 interface  src/onboarding/onboarding.service.ts:48:18           
+Step2Result                 interface  src/onboarding/onboarding.service.ts:53:18           
+ActivateResult              interface  src/onboarding/onboarding.service.ts:62:18           
+TipoConsulta                type       src/sefaz/soap/SefazSoapBuilder.ts:3:13              
+DocumentFilters             interface  src/store/filters.store.ts:4:18                      
+Permissions                 type       src/types/rbac.ts:20:13                              
+Configuration hints (1)

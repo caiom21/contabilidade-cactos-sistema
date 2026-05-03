@@ -1,3 +1,4 @@
+import { expect, it, test, describe, beforeAll, beforeEach, afterAll, afterEach } from '@jest/globals';
 /**
  * @since v11.0 — Unit Tests: PernambucoTaxEngine + TaxRuleRepository
  *
@@ -35,6 +36,8 @@ function makeTaxRule(overrides: Partial<{
   aliquotaInterna: number; aliquotaFcp: number; mvaOriginal: number | null;
   isSubstTrib: boolean; reducaoBase: number; beneficioTipo: string | null;
   decretoNumero: string | null;
+  ufOrigem?: string;
+  ufDestino?: string;
 }> = {}) {
   return {
     id:              'uuid-test',
@@ -96,7 +99,7 @@ describe('roundBpsToHalfUp', () => {
 // ─── TaxRuleRepository Hierarchy ─────────────────────────────────────────────
 
 describe('resolveTaxRule — NCM hierarchy', () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => { jest.clearAllMocks(); });
 
   it('returns NCM_EXACT when exact match exists', async () => {
     (mockDb.taxRule.findFirst as jest.Mock).mockResolvedValueOnce(makeTaxRule({ ncm: '22021000' }));
@@ -182,7 +185,7 @@ describe('PernambucoTaxEngine.calculate — ICMS Normal', () => {
 // ─── PernambucoTaxEngine — PRODEPE ───────────────────────────────────────────
 
 describe('PernambucoTaxEngine.calculate — PRODEPE', () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => { jest.clearAllMocks(); });
 
   it('applies PRODEPE 75% credit against ICMS', async () => {
     (mockDb.taxRule.findFirst as jest.Mock).mockResolvedValue(makeTaxRule());

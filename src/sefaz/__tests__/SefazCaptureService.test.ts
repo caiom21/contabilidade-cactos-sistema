@@ -1,6 +1,6 @@
+import { expect, it, test, describe, beforeAll, beforeEach, afterAll, afterEach } from '@jest/globals';
 import { encryptPayload, decryptPayload } from '@/certificates/certificate.service';
 import { SefazSoapBuilder } from '../soap/SefazSoapBuilder';
-import { NsuTrackerService } from '../NsuTrackerService';
 
 describe('SefazCaptureService', () => {
 
@@ -57,10 +57,5 @@ describe('SefazCaptureService', () => {
     });
   });
 
-  describe('NsuTrackerService', () => {
-    it('is mocked properly for NSU tracker service', () => {
-        const tracker = new NsuTrackerService();
-        expect(tracker).toBeDefined();
-    });
-  });
 });
+

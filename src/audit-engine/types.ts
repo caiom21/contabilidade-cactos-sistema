@@ -12,7 +12,7 @@ export interface EconetResult {
   scraper_version:   string;    // "8.0.0"
 }
 
-export type AuditStatus =
+type AuditStatus =
   | 'pending'
   | 'running'
   | 'ok'

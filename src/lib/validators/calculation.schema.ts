@@ -26,12 +26,12 @@ export const CreateCalculationSchema = z.object({
   notes: z.string().max(1000).optional(),
 });
 
-export const ApproveCalculationSchema = z.object({
+const ApproveCalculationSchema = z.object({
   notes: z.string().max(1000).optional(),
 });
 
 // ============================================================
 // Types
 // ============================================================
-export type CreateTaxRuleInput = z.infer<typeof CreateTaxRuleSchema>;
-export type CreateCalculationInput = z.infer<typeof CreateCalculationSchema>;
+type CreateTaxRuleInput = z.infer<typeof CreateTaxRuleSchema>;
+type CreateCalculationInput = z.infer<typeof CreateCalculationSchema>;

@@ -17,13 +17,13 @@ export type Resource =
   | "ALL";
 
 // Permissions structured by role
-export type Permissions = {
+type Permissions = {
   [K in Role]: {
     [R in Resource]?: Action[];
   };
 };
 
-export const ROLE_PERMISSIONS: Permissions = {
+const ROLE_PERMISSIONS: Permissions = {
   ADMIN: {
     ALL: ["ALL"],
   },

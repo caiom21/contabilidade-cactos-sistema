@@ -1,3 +1,4 @@
+import { expect, it, test, describe, beforeAll, beforeEach, afterAll, afterEach } from '@jest/globals';
 import { calculateTax } from "@/lib/calculations/tax-engine";
 
 describe("Tax Engine - ICMS Fronteiras", () => {

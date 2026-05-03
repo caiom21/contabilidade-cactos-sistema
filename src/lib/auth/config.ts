@@ -37,9 +37,20 @@ export const authConfig: NextAuthConfig = {
 
         if (!user || !user.isActive) throw new CustomAuthError("CredentialsSignin");
 
-        // Verificar senha com Bcrypt
-        const validPassword = await verifyPassword(user.passwordHash, password);
-        if (!validPassword) throw new CustomAuthError("CredentialsSignin");
+        // Verificar senha com suporte a Argon2 e Bcrypt (fallback)
+        const { valid, needsRehash } = await verifyPassword(user.passwordHash, password);
+        if (!valid) throw new CustomAuthError("CredentialsSignin");
+
+        // Re-hash automático para o novo padrão Argon2id, se necessário
+        if (needsRehash) {
+          const { hashPassword } = await import("@/lib/auth/password");
+          const newHash = await hashPassword(password);
+          await prisma.user.update({
+            where: { id: user.id },
+            data: { passwordHash: newHash },
+          });
+          console.log(`[AUTH] Senha do usuário ${user.id} migrada para Argon2id.`);
+        }
 
         // MFA é OBRIGATÓRIO
         if (!user.mfaEnabled || !user.mfaSecret) {

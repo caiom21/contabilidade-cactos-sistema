@@ -1,3 +1,4 @@
+import { expect, it, test, describe, beforeAll, beforeEach, afterAll, afterEach } from '@jest/globals';
 import { encryptPayload, decryptPayload, decryptToString } from "@/certificates/certificate.service";
 
 describe("CertificateService — AES-256-GCM", () => {
@@ -46,7 +47,7 @@ describe("CertificateService — AES-256-GCM", () => {
     process.env.CERTIFICATE_MASTER_KEY = "curta"; // < 32 chars
     
     expect(() => encryptPayload("test")).toThrow(
-      "[CertificateService] CERTIFICATE_MASTER_KEY not set or too short (min 32 chars)."
+      "[CertificateService] CERTIFICATE_MASTER_KEY não definida ou muito curta"
     );
     
     // Restore key

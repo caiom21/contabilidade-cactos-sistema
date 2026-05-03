@@ -9,6 +9,8 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-sans);
   --font-mono: var(--font-mono);
+  --font-display: var(--font-display);
+  --font-heading: var(--font-display); /* alias — maps font-heading utility to display font */
   
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
@@ -52,13 +54,13 @@
   --animate-pulse-subtle: pulse-subtle 3s ease-in-out infinite;
 
   @keyframes glow {
-    0%, 100% { box-shadow: 0 0 15px rgba(0, 255, 65, 0.2); }
-    50% { box-shadow: 0 0 25px rgba(0, 255, 65, 0.4); }
+    0%, 100% { box-shadow: 0 0 15px rgba(var(--primary-rgb), 0.2); }
+    50% { box-shadow: 0 0 25px rgba(var(--primary-rgb), 0.4); }
   }
 
   @keyframes glow-strong {
-    0%, 100% { box-shadow: 0 0 20px rgba(0, 255, 65, 0.3), 0 0 40px rgba(0, 255, 65, 0.1); }
-    50% { box-shadow: 0 0 35px rgba(0, 255, 65, 0.6), 0 0 60px rgba(0, 255, 65, 0.2); }
+    0%, 100% { box-shadow: 0 0 20px rgba(var(--primary-rgb), 0.3), 0 0 40px rgba(var(--primary-rgb), 0.1); }
+    50% { box-shadow: 0 0 35px rgba(var(--primary-rgb), 0.6), 0 0 60px rgba(var(--primary-rgb), 0.2); }
   }
 
   @keyframes float {
@@ -82,8 +84,10 @@
   --popover: #FFFFFF;
   --popover-foreground: #1A1A1A;
   
-  --primary: #00FF41;
+  /* Light mode: dark professional green — WCAG AAA contrast on white */
+  --primary: #15803d;
   --primary-foreground: #FFFFFF;
+  --primary-rgb: 21, 128, 61;
   
   --secondary: #F1F3F5;
   --secondary-foreground: #1A1A1A;
@@ -91,18 +95,18 @@
   --muted: #F8F9FA;
   --muted-foreground: #6C757D;
   
-  --accent: #00FF41;
-  --accent-foreground: #1A1A1A;
+  --accent: #15803d;
+  --accent-foreground: #FFFFFF;
   
   --destructive: #DC3545;
   --destructive-foreground: #FFFFFF;
   
   --border: #E9ECEF;
   --input: #E9ECEF;
-  --ring: #00FF41;
+  --ring: #15803d;
 
-  --accent-dim: #00CC34;
-  --accent-surface: #E6FFF0;
+  --accent-dim: #166534;      /* green-800 for hover states */
+  --accent-surface: #f0fdf4;  /* green-50 for subtle backgrounds */
   --surface-hover: #F1F3F5;
   
   --radius: 0.625rem; /* 10px — SDD v5 update */
@@ -118,8 +122,10 @@
   --popover: #1A1D23;
   --popover-foreground: #F8F9FA;
   
+  /* Dark mode: neon green — brand signature */
   --primary: #00FF41;
   --primary-foreground: #000000;
+  --primary-rgb: 0, 255, 65;
   
   --secondary: #2D3139;
   --secondary-foreground: #F8F9FA;
@@ -150,6 +156,17 @@
     @apply bg-background text-foreground transition-colors duration-200 antialiased;
     font-feature-settings: "ss01", "ss02", "cv01", "cv02";
   }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-display, var(--font-sans));
+  }
+  .font-display {
+    font-family: var(--font-display, var(--font-sans));
+  }
+  /* font-heading is already used in CardTitle and DialogTitle — maps to display font */
+  .font-heading {
+    font-family: var(--font-display, var(--font-sans));
+  }
   
   /* SDD Premium Utilities */
   .interactive {
@@ -165,16 +182,23 @@
     @apply bg-black/40 border-white/5;
   }
   .neon-border {
-    @apply border-accent/20 shadow-[0_0_15px_rgba(0,255,65,0.1)] hover:border-accent/50 hover:shadow-[0_0_25px_rgba(0,255,65,0.2)];
+    @apply border-accent/20 hover:border-accent/50;
+    box-shadow: 0 0 15px rgba(var(--primary-rgb), 0.1);
+  }
+  .neon-border:hover {
+    box-shadow: 0 0 25px rgba(var(--primary-rgb), 0.2);
   }
   .neon-glow {
-    @apply shadow-[0_0_20px_rgba(0,255,65,0.2)] hover:shadow-[0_0_35px_rgba(0,255,65,0.4)];
+    box-shadow: 0 0 20px rgba(var(--primary-rgb), 0.2);
+  }
+  .neon-glow:hover {
+    box-shadow: 0 0 35px rgba(var(--primary-rgb), 0.4);
   }
   .glow-sm {
-    @apply drop-shadow-[0_0_5px_rgba(0,255,65,0.25)];
+    filter: drop-shadow(0 0 5px rgba(var(--primary-rgb), 0.25));
   }
   .glow-md {
-    @apply drop-shadow-[0_0_10px_rgba(0,255,65,0.4)];
+    filter: drop-shadow(0 0 10px rgba(var(--primary-rgb), 0.4));
   }
   
   .custom-scrollbar {

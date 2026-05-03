@@ -9,19 +9,19 @@ const CONTESTATION_THRESHOLD = BigInt(
   process.env.CONTESTATION_THRESHOLD_CENTAVOS ?? '10000'  // R$ 100,00
 );
 
-export interface BatchAuditInput {
+interface BatchAuditInput {
   documentIds: string[];
   userId:      string;
 }
 
-export interface BatchAuditResult {
+interface BatchAuditResult {
   processed: number;
   conform:   number;
   divergent: number;
   errors:    string[];
 }
 
-export interface MarkReviewedInput {
+interface MarkReviewedInput {
   documentIds: string[];
   userId:      string;
 }

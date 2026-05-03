@@ -72,17 +72,24 @@ export async function buildEngineInput(
   meta:       Record<string, unknown>,
   documentId: string,
   clientId:   string,
+  documentData?: {
+    totalValue?: bigint | null;
+    vIpi?: bigint | null;
+    vIcms?: bigint | null;
+    bcIcms?: bigint | null;
+    vIcmsSt?: bigint | null;
+  },
   overrides?: Partial<Pick<TaxEngineInput, 'regimeTributario' | 'hipoteseSimples' | 'ufDestino'>>,
 ): Promise<TaxEngineInput> {
   const ncm     = toStr(meta.ncm, '00000000');
   const uf_dest = toStr(meta.uf_destinatario, 'PE');
 
   return {
-    // Monetary values
-    valorMercadoria: toCentavos(meta.valor_mercadoria_centavos),
-    valorIpi:        toCentavos(meta.valor_ipi_centavos),
-    icmsXml:         toCentavos(meta.icms_origem_centavos),
-    freteValor:      toCentavos(meta.frete_centavos),
+    // Monetary values (Prioritize dedicated BigInt columns, fallback to JSON parsing)
+    valorMercadoria: documentData?.totalValue ?? toCentavos(meta.valor_mercadoria_centavos ?? meta.valorTotal),
+    valorIpi:        documentData?.vIpi ?? toCentavos(meta.valor_ipi_centavos ?? meta.valorIpi),
+    icmsXml:         documentData?.vIcms ?? toCentavos(meta.icms_origem_centavos ?? meta.valorIcms),
+    freteValor:      toCentavos(meta.frete_centavos), // Currently not migrated to dedicated column
 
     // Product
     ncm:       ncm,

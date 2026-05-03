@@ -27,7 +27,7 @@ export function calcDivergencia(
     divergenciaCentavos: divergencia,
     needsContestation,
     econetData,
-    warnings:   [], // TODO: if engine exposes warnings, add them here
+    warnings:   (engineOutput as any).warnings || [],
     auditedAt:  new Date(),
   };
 }
