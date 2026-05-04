@@ -131,14 +131,14 @@ export function CalculationList({ clientId }: CalculationListProps) {
               <StatusIcon className="w-5 h-5" aria-hidden="true" />
             </div>
 
-            <div className="flex-1 min-w-0">
+            <div className="flex-1 min-w-0 flex flex-col gap-0.5">
               <p className="text-sm font-medium truncate">{calc.client.nomeRazaoSocial}</p>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-xs text-muted-foreground truncate">
                 {calc.taxRuleVersion.name} · {date.toLocaleDateString("pt-BR", { month: "long", year: "numeric" })}
               </p>
             </div>
 
-            <div className="text-right shrink-0">
+            <div className="text-right shrink-0 flex flex-col gap-0.5">
               <p className="text-sm font-bold font-mono">
                 {formatMoney(BigInt(calc.calculatedTax))}
               </p>

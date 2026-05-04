@@ -37,17 +37,12 @@ export class BatchAuditService {
 
     const documents = await prisma.document.findMany({
       where:  { id: { in: input.documentIds } },
-      select: { id: true, extraMetadata: true, calculatedIcms: true },
+      select: { id: true, extraMetadata: true, calculatedIcms: true, vIcms: true },
     });
 
     for (const doc of documents) {
       try {
-        const meta     = (doc.extraMetadata as Record<string, unknown>) ?? {};
-        const icmsXml  = BigInt(
-          typeof meta.icms_origem_centavos === 'number'
-            ? meta.icms_origem_centavos
-            : 0
-        );
+        const icmsXml  = doc.vIcms ?? 0n;
         const icmsCalc = doc.calculatedIcms ?? 0n;
 
         const delta       = icmsCalc > icmsXml ? icmsCalc - icmsXml : icmsXml - icmsCalc;

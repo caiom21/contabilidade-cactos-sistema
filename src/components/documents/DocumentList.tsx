@@ -76,13 +76,14 @@ export function DocumentList({
       header: "Documento",
       accessorKey: "fileName",
       cell: (doc: DocumentWithRelations) => (
-        <div className="flex items-center gap-2 max-w-[200px]">
+        <div className="flex items-center gap-2 min-w-0 max-w-[200px]">
           <AdaptiveText
             text={doc.fileName}
             variant="middle"
             tailChars={16}
+            bare
             metadata={formatFileSize(doc.fileSize)}
-            className="bg-transparent border-none p-0 gap-2 text-sm font-semibold hover:text-primary transition-colors cursor-pointer"
+            className="text-sm font-semibold hover:text-primary transition-colors cursor-pointer"
           />
           {doc.archived && (
             <Badge variant="outline" className="text-[10px] py-0 h-4 bg-muted/50 border-border/10">
@@ -96,7 +97,7 @@ export function DocumentList({
       header: "Cliente",
       accessorKey: "client.nomeRazaoSocial",
       cell: (doc: DocumentWithRelations) => (
-        <div className="max-w-[150px]">
+        <div className="max-w-[150px] min-w-0">
           <p className="text-sm font-medium truncate">{doc.client.nomeRazaoSocial}</p>
           <p className="text-[10px] text-muted-foreground font-mono">{doc.client.cnpj}</p>
         </div>
@@ -107,7 +108,7 @@ export function DocumentList({
       accessorKey: "category.name",
       cell: (doc: DocumentWithRelations) => (
         doc.category ? (
-          <div>
+          <div className="flex flex-col gap-0.5">
             <p className="text-sm font-medium">{doc.category.name}</p>
             <p className="text-[10px] text-muted-foreground font-mono">{doc.category.code}</p>
           </div>

@@ -19,6 +19,8 @@ interface AdaptiveTextProps {
   className?:   string;
   removeLabel?: string;
   as?:          'div' | 'span' | 'li';
+  /** When true, removes decorative background/border/padding — use inside table cells or list items */
+  bare?:        boolean;
 }
 
 export function AdaptiveText({
@@ -31,6 +33,7 @@ export function AdaptiveText({
   className,
   removeLabel  = 'Remover',
   as: Tag      = 'div',
+  bare         = false,
 }: AdaptiveTextProps) {
 
   const containerRef = useRef<HTMLDivElement>(null);
@@ -73,8 +76,8 @@ export function AdaptiveText({
       ref={containerRef as any}
       className={cn(
         'flex items-center gap-2 min-w-0 w-full',
-        'rounded-md px-3 py-2',
-        'bg-[#1e1e2e]/50 border border-[#313244]',
+        !bare && 'rounded-md px-3 py-2',
+        !bare && 'bg-[#1e1e2e]/50 border border-[#313244]',
         className,
       )}
     >

@@ -85,7 +85,7 @@ export function Header() {
         </button>
       </div>
 
-      <div className="ml-auto flex items-center gap-2">
+      <div className="ml-auto flex items-center gap-1.5 pr-1">
         {/* Alerts */}
         <Button
           variant="ghost"
@@ -127,8 +127,8 @@ export function Header() {
                 <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-primary/20 text-primary text-xs font-bold border border-primary/20">
                   {getInitials(session?.user?.name ?? "U")}
                 </div>
-                <div className="hidden sm:flex flex-col items-start leading-tight">
-                  <span className="text-xs font-semibold text-foreground truncate max-w-[80px]">
+                <div className="hidden sm:flex flex-col items-start leading-tight min-w-0 max-w-[100px]">
+                  <span className="text-xs font-semibold text-foreground truncate w-full block">
                     {session?.user?.name?.split(' ')[0]}
                   </span>
                 </div>

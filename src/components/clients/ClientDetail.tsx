@@ -45,24 +45,24 @@ export function ClientDetail({ client }: ClientDetailProps) {
       {/* Info grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-5 rounded-xl border border-border bg-card">
         {client.email && (
-          <div>
+          <div className="flex flex-col gap-0.5">
             <p className="text-xs text-muted-foreground uppercase tracking-wide">E-mail</p>
-            <p className="text-sm mt-0.5">{client.email}</p>
+            <p className="text-sm font-medium break-all">{client.email}</p>
           </div>
         )}
         {client.telefone && (
-          <div>
+          <div className="flex flex-col gap-0.5">
             <p className="text-xs text-muted-foreground uppercase tracking-wide">Telefone</p>
-            <p className="text-sm mt-0.5">{client.telefone}</p>
+            <p className="text-sm font-medium">{client.telefone}</p>
           </div>
         )}
-        <div>
+        <div className="flex flex-col gap-0.5">
           <p className="text-xs text-muted-foreground uppercase tracking-wide">Contador responsável</p>
-          <p className="text-sm mt-0.5">{client.responsibleUser.name}</p>
+          <p className="text-sm font-medium">{client.responsibleUser.name}</p>
         </div>
-        <div>
+        <div className="flex flex-col gap-0.5">
           <p className="text-xs text-muted-foreground uppercase tracking-wide">Documentos</p>
-          <p className="text-sm mt-0.5">{client._count.documents}</p>
+          <p className="text-sm font-medium">{client._count.documents}</p>
         </div>
       </div>
 
@@ -84,14 +84,15 @@ export function ClientDetail({ client }: ClientDetailProps) {
                 href={`/documentos/${doc.id}`}
                 className="flex items-center justify-between gap-4 p-3 rounded-lg border border-border hover:bg-muted transition-colors"
               >
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1">
                   <AdaptiveText
                     text={doc.fileName}
                     variant="middle"
                     tailChars={16}
-                    className="bg-transparent border-none p-0 text-sm font-medium"
+                    bare
+                    className="text-sm font-medium"
                   />
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-xs text-muted-foreground mt-0.5">
                     {doc.documentType} · {formatDate(doc.dueDate)}
                   </p>
                 </div>

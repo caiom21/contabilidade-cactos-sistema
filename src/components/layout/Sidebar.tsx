@@ -35,6 +35,12 @@ const navItems = [
     roles: ["ADMIN", "ACCOUNTANT", "AUXILIARY"],
   },
   {
+    label: "Contestações",
+    href: "/contestacoes",
+    icon: ClipboardList,
+    roles: ["ADMIN", "ACCOUNTANT", "AUXILIARY"],
+  },
+  {
     label: "Clientes",
     href: "/clientes",
     icon: Users,
@@ -121,7 +127,10 @@ export function Sidebar() {
           </div>
 
           {/* Nav items */}
-          <div className="flex-1 overflow-y-auto py-6 px-3 custom-scrollbar">
+          <div className={cn(
+            "flex-1 overflow-y-auto py-6 custom-scrollbar",
+            sidebarCollapsed ? "px-2" : "px-3"
+          )}>
             <ul className="space-y-2" role="list">
               {allowedNav.map((item) => {
                 const isActive = pathname.startsWith(item.href);
@@ -134,6 +143,7 @@ export function Sidebar() {
                       className={cn(
                         "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 interactive group",
                         "focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none",
+                        sidebarCollapsed && "lg:justify-center lg:px-0",
                         isActive
                           ? "bg-primary/10 text-primary border border-primary/20 shadow-[inset_0_0_15px_rgba(var(--primary-rgb),0.05)]"
                           : "text-muted-foreground hover:text-foreground hover:bg-neutral-500/5"

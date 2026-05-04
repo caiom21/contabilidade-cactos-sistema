@@ -58,9 +58,9 @@ export function ExpiringDocuments({ documents }: ExpiringDocumentsProps) {
               href={`/documentos/${doc.id}`}
               className="flex items-center justify-between gap-4 p-3 rounded-lg hover:bg-muted transition-colors group"
             >
-              <div className="flex items-center gap-3 min-w-0">
+              <div className="flex items-center gap-3 min-w-0 flex-1">
                 <StatusIndicator daysLeft={daysLeft} />
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1">
                   <p className="text-sm font-medium truncate group-hover:text-accent transition-colors">
                     {doc.documentType} · {doc.client.nomeRazaoSocial}
                   </p>
@@ -68,7 +68,8 @@ export function ExpiringDocuments({ documents }: ExpiringDocumentsProps) {
                     text={doc.fileName}
                     variant="middle"
                     tailChars={16}
-                    className="bg-transparent border-none p-0 text-xs text-muted-foreground"
+                    bare
+                    className="text-xs text-muted-foreground"
                   />
                 </div>
               </div>

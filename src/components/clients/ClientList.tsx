@@ -46,8 +46,8 @@ export function ClientList({ clients, isLoading }: ClientListProps) {
       header: "Responsável",
       accessorKey: "responsibleUser.name",
       cell: (client: ClientWithUser) => (
-        <div className="flex flex-col">
-          <span className="text-sm font-medium">{client.responsibleUser.name}</span>
+        <div className="flex flex-col gap-0.5">
+          <span className="text-sm font-medium truncate">{client.responsibleUser.name}</span>
           <span className="text-[10px] text-muted-foreground uppercase tracking-tight">Atribuído</span>
         </div>
       ),

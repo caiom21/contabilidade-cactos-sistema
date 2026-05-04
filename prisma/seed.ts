@@ -1,7 +1,14 @@
 import { PrismaClient, Role, PortfolioPermissionLevel } from "@prisma/client";
-import { hash } from "bcryptjs";
+import * as argon2 from "argon2";
 
 const prisma = new PrismaClient();
+
+const ARGON_OPTIONS = {
+  type: argon2.argon2id,
+  memoryCost: 65536, // 64 MB
+  timeCost: 3,
+  parallelism: 4,
+};
 
 async function main() {
   console.log("🧹 LIMPEZA TOTAL — Resetando banco para padrões oficiais SDD v1...");
@@ -35,10 +42,10 @@ async function main() {
   };
 
   const passwordHashes = {
-    admin: await hash("CactosAdmin@2025!", 12),
-    lead: await hash("CactosLead@2025!", 12),
-    cont: await hash("CactosCont@2025!", 12),
-    aux: await hash("CactosAux@2025!", 12),
+    admin: await argon2.hash("CactosAdmin@2025!", ARGON_OPTIONS),
+    lead: await argon2.hash("CactosLead@2025!", ARGON_OPTIONS),
+    cont: await argon2.hash("CactosCont@2025!", ARGON_OPTIONS),
+    aux: await argon2.hash("CactosAux@2025!", ARGON_OPTIONS),
   };
 
 
