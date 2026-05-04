@@ -1,58 +1,56 @@
-# Contabilidade Cactos v5.0 — SDD Implementation
+# Contabilidade Cactos v11.1 — Fiscal Automation & Technical Contestation
 
-Sistema de gestão contábil inteligente com arquitetura multitenant, taxonomia hierárquica e motor de cálculo tributário imutável.
+Sistema de gestão contábil inteligente com motor de cálculo tributário proprietário (**CactosTaxEngine**), onboarding automatizado com Certificado A1 e módulo de contestação técnica em lote.
 
-## 🚀 Guia de Migração (v4 -> v5)
+## 🚀 Versão Atual: v11.1 (Staging)
 
-Este repositório foi atualizado para a arquitetura **SDD v5.0**. Siga os passos abaixo para migrar sua base de dados existente no Supabase:
+Esta versão consolida a autonomia tributária do sistema, eliminando dependências externas (Systax/Econet) e introduzindo a composição de documentos em memória.
 
-### 1. Preparação e Padronização
-O sistema agora utiliza o padrão **UUID Nativo** do PostgreSQL para todos os identificadores. 
-- Certifique-se de que a extensão `pg_cron` está habilitada no seu projeto Supabase (Database -> Extensions).
-- Verifique se a variável `DATABASE_URL` no seu `.env` está apontando para o banco remoto.
+### Destaques da v11.1:
+- **CactosTaxEngine**: Motor local especializado em RICMS-PE (BigInt/Centavos).
+- **Contestação em Lote**: Geração de PDFs agregados em memória RAM (Zero-Disk Policy).
+- **Onboarding A1**: Fluxo guiado para captura automática de XMLs via mTLS SEFAZ.
+- **Next.js 15 Ready**: Infraestrutura compatível com Turbopack e Route Handlers assíncronos.
 
-### 2. Sincronização Automática
-Em vez de executar múltiplos scripts manuais, utilize o fluxo consolidado:
+## 🛠 Guia de Instalação e Build
 
-```bash
-# Sincroniza o esquema (Tabelas e Índices)
-npx prisma db push --accept-data-loss
+### 1. Requisitos de Ambiente
+Certifique-se de configurar as seguintes variáveis no seu `.env`:
+- `DATABASE_URL`: PostgreSQL (Supabase).
+- `AUTH_SECRET`: Chave para NextAuth.js v5.
+- `RECEITAWS_TOKEN`: API para consulta de CNPJ.
+- `SUPABASE_SERVICE_ROLE_KEY`: Acesso ao Storage e mTLS.
 
-# Aplica Lógica SQL Avançada (Triggers, Functions, Views)
-npx prisma db execute --file prisma/migrations/v5_logic_only.sql
-
-# Popula o banco com dados de teste v5.0
-npx prisma db execute --file prisma/seed_v5.sql
-```
-
-> [!IMPORTANT]
-> O script `v5_logic_only.sql` contém o motor de permissões (RBAC) e triggers de auditoria vitais para o funcionamento do sistema. Não pule esta etapa.
-
-### 3. Variáveis de Ambiente
-Atualize seu `.env` com as novas chaves necessárias:
-```env
-NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=...
-# Fallback para cron (opcional se pg_cron estiver ativo)
-CRON_SECRET=...
-```
-
----
-
-## Principais Funcionalidades v5.0
-
-- **Carteiras de Clientes (Multitenancy)**: Isolamento total entre contadores.
-- **Taxonomia Hieárquica**: Categorização de documentos em até 3 níveis.
-- **Cálculos Tributários Imutáveis**: Histórico fiel de fórmulas e status de aprovação.
-- **Dashboard em Tempo Real**: Métricas de compliance baseadas em Materialized Views.
-- **Segurança Avançada**: RBAC dinâmico e Auditoria com hashing encadeado.
-
-## Desenvolvimento Local
-
+### 2. Sincronização e Dependências
 ```bash
 npm install
 npx prisma generate
-npm run dev
+npx prisma db push
 ```
 
-Open [http://localhost:3000](http://localhost:3000)
+### 3. Build de Produção
+```bash
+# Executa validação de tipos e compilação otimizada
+npm run build
+```
+
+## 📂 Documentação Técnica (Obsidian)
+
+A documentação detalhada da arquitetura e fluxos de negócio reside no diretório `Obsidian Vault/`. Principais referências:
+- [[SDD_Contabilidade_Cactos_v11]]: Visão geral da autonomia tributária.
+- [[v11_1_Contestacao_Lote_PDF]]: Detalhamento do módulo de composição em lote.
+- [[ContestationPdfComposer]]: Especificação técnica da geração de PDF.
+
+---
+
+## 🔐 Segurança e Compliance
+
+- **Zero-Disk Policy**: Dados sensíveis e PFX de certificados nunca tocam o disco; processamento em memória com limpeza imediata (`buffer.fill(0)`).
+- **Multitenancy Estrito**: Isolamento por `portfolio_id` em todas as queries de negócio.
+- **Auditoria**: Log completo de ações administrativas e fiscais na tabela `audit_logs`.
+
+## 🧪 Qualidade
+
+- **Testes Unitários**: `npm run test` (Jest).
+- **Testes E2E**: `npx cypress open` (Cypress).
+- **Type Check**: `npx tsc --noEmit` (O diretório `src/` deve permanecer 100% livre de erros).
