@@ -105,9 +105,10 @@ export const POST = withAuth(
 
     // ── Auto-run audit in background ─────────────────────────────────────────
     // Fire-and-forget: we don't await so the response is instant
-    runCactosAudit(document.id).catch(err =>
+    runCactosAudit(document.id, data.clientId).catch(err =>
       console.error('[manual/route] runCactosAudit failed:', err),
     );
+
 
     return NextResponse.json({ documentId: document.id }, { status: 201 });
   },

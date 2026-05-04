@@ -214,11 +214,12 @@ function signPdf(pdfBytes: Buffer, pfxBuffer: Buffer, pfxPassword: string): Buff
     certificate: cert,
     digestAlgorithm: forge.pki.oids.sha256,
     authenticatedAttributes: [
-      { type: forge.pki.oids.contentType,   value: forge.pki.oids.data },
-      { type: forge.pki.oids.messageDigest },
-      { type: forge.pki.oids.signingTime,   value: new Date() },
+      { type: forge.pki.oids.contentType,   value: forge.pki.oids.data } as any,
+      { type: forge.pki.oids.messageDigest } as any,
+      { type: forge.pki.oids.signingTime,   value: [new Date().toISOString()] } as any,
     ],
   });
+
 
   p7.sign({ detached: false });
 

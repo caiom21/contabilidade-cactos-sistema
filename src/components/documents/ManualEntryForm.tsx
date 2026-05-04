@@ -235,7 +235,8 @@ export function ManualEntryForm({ clientId, onSuccess }: ManualEntryFormProps) {
         </div>
         <div className="space-y-2">
           <Label htmlFor="manual-uf">UF Origem</Label>
-          <Select value={ufOrigem} onValueChange={setUfOrigem}>
+          <Select value={ufOrigem} onValueChange={(v: any) => setUfOrigem(v as string)}>
+
             <SelectTrigger id="manual-uf"><SelectValue /></SelectTrigger>
             <SelectContent>
               {['AC','AL','AM','AP','BA','CE','DF','ES','GO','MA','MG','MS','MT','PA','PB','PE','PI','PR','RJ','RN','RO','RR','RS','SC','SE','SP','TO'].map(uf => (
@@ -246,7 +247,7 @@ export function ManualEntryForm({ clientId, onSuccess }: ManualEntryFormProps) {
         </div>
         <div className="space-y-2">
           <Label htmlFor="manual-regime">Regime Tributário</Label>
-          <Select value={regime} onValueChange={v => setRegime(v as typeof regime)}>
+          <Select value={regime} onValueChange={(v: any) => setRegime(v as any)}>
             <SelectTrigger id="manual-regime"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="NORMAL">Normal</SelectItem>
