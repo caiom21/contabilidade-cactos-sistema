@@ -18,12 +18,13 @@ import { withAuth } from '@/lib/auth/withAuth';
 import { prisma }   from '@/lib/db';
 import { parseDanfePdf } from '@/lib/parser/gemini-danfe-parser';
 
-type RouteContext = { params: Promise<{ id: string }> };
+type RouteParams = { id: string };
 
-export const POST = withAuth(
+export const POST = withAuth<RouteParams>(
   'UPDATE',
   'DOCUMENT',
-  async (req: NextRequest, ctx: RouteContext, session: any) => {
+  async (req: NextRequest, ctx: { params: Promise<RouteParams> }, session: any) => {
+
     const { id: documentId } = await ctx.params;
 
     // ── 1. Fetch document ────────────────────────────────────────────────────

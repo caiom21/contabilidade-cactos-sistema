@@ -4,16 +4,16 @@ import { Action, Resource, hasPermission } from "@/types/rbac";
 import { auth } from "./index";
 import { Session } from "next-auth";
 
-type RouteHandler = (
+type RouteHandler<T = Record<string, string | string[]>> = (
   req: NextRequest,
-  ctx: { params: Promise<Record<string, string | string[]>> },
+  ctx: { params: Promise<T> },
   session: Session
 ) => Promise<NextResponse>;
 
-export function withAuth(
+export function withAuth<T = Record<string, string | string[]>>(
   action: Action,
   resource: Resource,
-  handler: RouteHandler
+  handler: RouteHandler<T>
 ) {
   return auth(async (req, ctx) => {
     const session = req.auth;
@@ -31,8 +31,9 @@ export function withAuth(
     // Call actual handler and inject session
     return handler(
       req as NextRequest,
-      ctx as { params: Promise<Record<string, string | string[]>> },
+      ctx as unknown as { params: Promise<T> },
       session
     );
   });
 }
+
