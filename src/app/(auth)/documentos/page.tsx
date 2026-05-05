@@ -1,24 +1,27 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, Download } from "lucide-react";
+import { Plus, Download, Calculator } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { DocumentList } from "@/components/documents/DocumentList";
-import { DocumentFilters } from "@/components/documents/DocumentFilters";
+import { DocumentsHeader } from "@/components/documents/DocumentsHeader";
 import { UploadModal } from "@/components/documents/UploadModal";
-import { ControlTower } from "@/components/documents/ControlTower";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { useFiltersStore } from "@/store/filters.store";
 import { toast } from "sonner";
 import { useSession } from "next-auth/react";
+import { useUIStore } from "@/store/ui.store";
+import { cn } from "@/lib/utils";
+import Link from "next/link";
 
 export default function DocumentosPage() {
   const [uploadOpen, setUploadOpen] = useState(false);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
   const { filters, setPage } = useFiltersStore();
+  const { setSelectionModeActive } = useUIStore();
   const queryClient = useQueryClient();
   const { data: session } = useSession();
 
@@ -35,6 +38,8 @@ export default function DocumentosPage() {
       if (filters.clientId) params.set("clientId", filters.clientId);
       if (filters.documentType) params.set("documentType", filters.documentType);
       if (filters.status) params.set("status", filters.status);
+      if (filters.categoryId) params.set("categoryId", filters.categoryId);
+      if (filters.portfolioId) params.set("portfolioId", filters.portfolioId);
       params.set("page", String(filters.page));
       params.set("limit", String(filters.limit));
       const res = await fetch(`/api/documents?${params}`);
@@ -58,6 +63,10 @@ export default function DocumentosPage() {
   const documents = data?.data ?? [];
   const pagination = data?.pagination;
 
+  useEffect(() => {
+    setSelectionModeActive(selected.length > 0);
+  }, [selected.length, setSelectionModeActive]);
+
   function toggleSelect(id: string) {
     setSelected((prev) =>
       prev.includes(id) ? prev.filter((s) => s !== id) : [...prev, id]
@@ -70,6 +79,36 @@ export default function DocumentosPage() {
     );
   }
 
+  async function handleBatchDownload() {
+    if (selected.length === 0) return;
+
+    const promise = async () => {
+      const res = await fetch("/api/documents/batch-download", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids: selected }),
+      });
+
+      if (!res.ok) throw new Error("Erro ao baixar arquivos");
+
+      const blob = await res.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `cactos_lote_${new Date().getTime()}.zip`;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+    };
+
+    toast.promise(promise(), {
+      loading: "Gerando arquivo ZIP...",
+      success: "Download iniciado!",
+      error: "Falha ao gerar ZIP.",
+    });
+  }
+
   return (
     <PageContainer
       title="Documentos"
@@ -77,7 +116,7 @@ export default function DocumentosPage() {
       actions={
         <Button
           onClick={() => setUploadOpen(true)}
-          className="bg-accent text-[#1A1A1A] hover:bg-accent-dim glow-sm"
+          className="bg-primary text-primary-foreground hover:bg-primary/90 glow-sm"
           id="new-upload-btn"
         >
           <Plus className="w-4 h-4 mr-2" aria-hidden="true" />
@@ -85,19 +124,54 @@ export default function DocumentosPage() {
         </Button>
       }
     >
-      <ControlTower />
+      <DocumentsHeader />
 
-      {selected.length > 0 && (
-        <div className="flex items-center gap-3 px-4 py-2.5 rounded-lg bg-accent/10 border border-accent/20">
-          <span className="text-sm font-medium">
-            {selected.length} selecionado{selected.length > 1 ? "s" : ""}
-          </span>
-          <Button variant="outline" size="sm" id="download-selected-btn">
-            <Download className="w-4 h-4 mr-1.5" aria-hidden="true" />
-            Baixar ZIP
-          </Button>
+      {/* Floating Selection Toolbar (Variant A) */}
+      <div className={cn(
+        "fixed bottom-8 left-1/2 -translate-x-1/2 z-50 transition-all duration-500 ease-out",
+        selected.length > 0 ? "translate-y-0 opacity-100" : "translate-y-20 opacity-0 pointer-events-none"
+      )}>
+        <div className="glass rounded-2xl py-3 px-6 flex items-center gap-6 shadow-2xl border-primary/20 bg-background/80">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-primary-foreground font-black text-xs glow-sm">
+              {selected.length}
+            </div>
+            <span className="text-sm font-bold tracking-tight">
+              Item{selected.length > 1 ? "s" : ""} selecionado{selected.length > 1 ? "s" : ""}
+            </span>
+          </div>
+          
+          <div className="h-8 w-px bg-border" />
+          
+          <div className="flex items-center gap-2">
+            <Button asChild className="bg-primary text-primary-foreground h-9 px-4 rounded-xl font-bold text-xs glow-sm hover:brightness-110 transition-all">
+              <Link href={`/documentos/calculos?ids=${selected.join(",")}`} className="flex items-center gap-2">
+                <Calculator className="w-4 h-4" />
+                <span>Configurar Cálculo</span>
+              </Link>
+            </Button>
+            
+            <Button 
+              variant="outline" 
+              size="sm" 
+              className="h-9 rounded-xl border-border/50 bg-background/50 hover:bg-accent/10 hover:text-accent font-bold text-xs transition-all"
+              onClick={handleBatchDownload}
+            >
+              <Download className="w-4 h-4 mr-1.5" />
+              ZIP
+            </Button>
+
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              className="text-muted-foreground hover:text-destructive font-bold text-xs"
+              onClick={() => setSelected([])}
+            >
+              Cancelar
+            </Button>
+          </div>
         </div>
-      )}
+      </div>
 
       <DocumentList
         documents={documents}

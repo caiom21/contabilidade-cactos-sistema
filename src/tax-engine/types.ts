@@ -63,6 +63,8 @@ export interface TaxEngineInput {
   hipoteseSimples?: 1 | 2 | 3;
   clientId:    string; // to query ClientTaxBenefit
   documentId:  string;
+  /** Optimization: pre-fetched benefits (e.g. ['PRODEPE']) to avoid N+1 queries in batch */
+  benefits?:   string[];
 }
 
 // ─── Rule Resolution ─────────────────────────────────────────────────────────
@@ -102,9 +104,10 @@ export interface TaxEngineOutput {
 
   // Audit fields
   icmsXml:              bigint;  // Declared value in NF (for comparison)
-  divergencia:          bigint;  // |icmsCalculado - icmsXml|
+  divergencia:          bigint;  // icmsCalculado - icmsXml (Positive = Underpaid | Negative = Overpaid)
+  divergenciaAbsoluta:  bigint;  // |icmsCalculado - icmsXml|
   divergenciaFavoravel: boolean; // true if ICMS_XML > ICMS_Engine (recovery opportunity)
-  recoveryOpportunity:  boolean; // divergenciaFavoravel && divergencia > RECOVERY_THRESHOLD
+  recoveryOpportunity:  boolean; // divergenciaFavoravel && divergenciaAbsoluta > RECOVERY_THRESHOLD
 
   // Metadata
   warnings:    string[];

@@ -16,17 +16,21 @@ const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
     }
 
     return (
-      <div className="relative inline-flex">
+      <label 
+        className="relative inline-flex cursor-pointer" 
+        onClick={(e) => e.stopPropagation()}
+      >
         <input
           type="checkbox"
           ref={ref}
           className="sr-only peer"
+          checked={props.checked}
           onChange={handleChange}
           {...props}
         />
         <div
           className={cn(
-            "w-4 h-4 rounded border border-border bg-background peer-checked:bg-accent peer-checked:border-accent transition-colors",
+            "w-4 h-4 rounded border border-border bg-background peer-checked:bg-accent peer-checked:border-accent transition-colors flex items-center justify-center",
             "peer-focus-visible:ring-2 peer-focus-visible:ring-accent/50 peer-focus-visible:ring-offset-1",
             className
           )}
@@ -34,7 +38,7 @@ const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
         >
           <Check className="w-3 h-3 text-[#1A1A1A] opacity-0 peer-checked:opacity-100 transition-opacity" />
         </div>
-      </div>
+      </label>
     );
   }
 );

@@ -93,13 +93,13 @@ export function Header() {
           aria-label="Alertas e Notificações"
           id="alerts-btn"
           className="hover:bg-neutral-500/5 relative group"
-          asChild
-        >
-          <Link href="/dashboard">
-            <Bell className="w-5 h-5 text-muted-foreground transition-colors group-hover:text-foreground" aria-hidden="true" />
-            <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-primary neon-glow ring-2 ring-background ring-offset-0" />
-          </Link>
-        </Button>
+          render={
+            <Link href="/dashboard">
+              <Bell className="w-5 h-5 text-muted-foreground transition-colors group-hover:text-foreground" aria-hidden="true" />
+              <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-primary neon-glow ring-2 ring-background ring-offset-0" />
+            </Link>
+          }
+        />
 
         {/* Theme toggle */}
         <Button

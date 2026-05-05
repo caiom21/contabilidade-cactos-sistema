@@ -35,22 +35,10 @@ const navItems = [
     roles: ["ADMIN", "ACCOUNTANT", "AUXILIARY"],
   },
   {
-    label: "Contestações",
-    href: "/contestacoes",
-    icon: ClipboardList,
-    roles: ["ADMIN", "ACCOUNTANT", "AUXILIARY"],
-  },
-  {
     label: "Clientes",
     href: "/clientes",
     icon: Users,
     roles: ["ADMIN", "ACCOUNTANT", "AUXILIARY"],
-  },
-  {
-    label: "Cálculos",
-    href: "/calculos",
-    icon: Calculator,
-    roles: ["ADMIN", "ACCOUNTANT"],
   },
   {
     label: "Carteiras",
@@ -112,7 +100,7 @@ export function Sidebar() {
             sidebarCollapsed && "lg:justify-center lg:px-0"
           )}>
             <div className="flex items-center justify-center w-9 h-9 rounded-xl bg-primary neon-glow shrink-0 transition-transform hover:rotate-6">
-              <CactusIcon className="w-5 h-5 text-black" aria-hidden="true" />
+              <CactusIcon className="w-5 h-5 text-primary-foreground" aria-hidden="true" />
             </div>
             {!sidebarCollapsed && (
               <div className="flex flex-col">

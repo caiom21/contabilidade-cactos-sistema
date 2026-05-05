@@ -20,6 +20,7 @@ export function DocumentViewer({ documentId, fileName, mimeType }: DocumentViewe
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [numPages, setNumPages] = useState<number | null>(null);
+  const [xmlContent, setXmlContent] = useState<string | null>(null);
 
   const fetchSignedUrl = useCallback(async () => {
     setLoading(true);
@@ -135,6 +136,8 @@ export function DocumentViewer({ documentId, fileName, mimeType }: DocumentViewe
                 alt={fileName} 
                 className="max-w-full max-h-full object-contain shadow-lg" 
               />
+            ) : (mimeType.includes("xml") || fileName.endsWith(".xml")) ? (
+              <XMLPreview url={signedUrl} />
             ) : (
               <div className="text-slate-400 text-sm">
                 Visualização não disponível para este formato ({mimeType})
@@ -143,6 +146,31 @@ export function DocumentViewer({ documentId, fileName, mimeType }: DocumentViewe
           </>
         )}
       </div>
+    </div>
+  );
+}
+
+function XMLPreview({ url }: { url: string }) {
+  const [content, setContent] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetch(url)
+      .then(res => res.text())
+      .then(text => {
+        setContent(text);
+        setLoading(false);
+      })
+      .catch(() => setLoading(false));
+  }, [url]);
+
+  if (loading) return <Loader2 className="w-6 h-6 animate-spin text-blue-500" />;
+
+  return (
+    <div className="w-full h-full bg-[#1e1e1e] p-4 rounded-lg overflow-auto border border-white/5">
+      <pre className="text-xs font-mono text-green-400/90 whitespace-pre-wrap break-all leading-relaxed">
+        {content || "Falha ao carregar conteúdo do XML."}
+      </pre>
     </div>
   );
 }

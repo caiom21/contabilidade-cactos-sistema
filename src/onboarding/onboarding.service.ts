@@ -107,7 +107,26 @@ export class OnboardingService {
     };
   }
 
+  /**
+   * Extracts metadata from an A1 certificate without storing it.
+   * Used for "One-Click Onboarding" to pre-fill the registration form.
+   */
+  async extractCertificateData(
+    pfxBuffer: Buffer,
+    password:  string,
+  ): Promise<CertificateValidationResult> {
+    try {
+      return this.certValidator.validate(pfxBuffer, password);
+    } finally {
+      // pfxBuffer.fill(0); // DON'T zero here if we need it for the next step?
+      // Actually, for extraction, we can zero it because the frontend will send it again for step 2
+      // OR we can keep it in session/temp storage, but Zero-Disk policy says RAM only.
+      pfxBuffer.fill(0);
+    }
+  }
+
   // ── Step 2+3: Certificate upload & validation ─────────────────────────────
+
 
   /**
    * Validates and encrypts the A1 certificate.
@@ -184,7 +203,101 @@ export class OnboardingService {
     }
   }
 
+  /**
+   * Completes the onboarding in one shot:
+   * 1. Creates the Client
+   * 2. Creates the ClientConfiguration
+   * 3. Validates, Encrypts and Stores the DigitalCertificate
+   *
+   * This is used by the "One-Click Onboarding" flow.
+   */
+  async completeOnboarding(
+    pfxBuffer: Buffer,
+    input: {
+      password:         string;
+      cnpj:             string;
+      nomeRazaoSocial:  string;
+      nomeFantasia?:    string;
+      email?:           string;
+      telefone?:        string;
+      regimeTributario: 'SIMPLES_NACIONAL' | 'NORMAL' | 'MEI';
+      ufPrincipal:      string;
+    },
+    userId: string
+  ): Promise<{ clientId: string; certificateId: string }> {
+    try {
+      // 1. Validate (and re-extract) to ensure everything is correct before persisting
+      const validation = this.certValidator.validate(pfxBuffer, input.password);
+
+      // Verify that the provided CNPJ matches the certificate (security check)
+      if (validation.cnpj && validation.cnpj !== input.cnpj.replace(/\D/g, '')) {
+        throw new Error('SECURITY: O CNPJ informado não coincide com o CNPJ do certificado.');
+      }
+
+      // 2. Encrypt
+      const encryptedFile     = encryptPayload(pfxBuffer);
+      const encryptedPassword = encryptPayload(input.password);
+
+      // 3. Persist everything in a transaction
+      const result = await prisma.$transaction(async (tx) => {
+        // Create Client
+        const client = await tx.client.create({
+          data: {
+            cnpj:             input.cnpj.replace(/\D/g, ''),
+            nomeRazaoSocial:  input.nomeRazaoSocial,
+            nomeFantasia:     input.nomeFantasia,
+            email:            input.email,
+            telefone:         input.telefone,
+            responsibleUserId: userId,
+          }
+        });
+
+        // Create Configuration (Step 4 = ready for activation)
+        await tx.clientConfiguration.create({
+          data: {
+            clientId:         client.id,
+            regimeTributario: input.regimeTributario,
+            ufPrincipal:      input.ufPrincipal,
+            onboardingStep:   4,
+          }
+        });
+
+        // Create Digital Certificate
+        const cert = await tx.digitalCertificate.create({
+          data: {
+            clientId:          client.id,
+            encryptedFile,
+            encryptedPassword,
+            expiryDate:        validation.expiryDate,
+          }
+        });
+
+        return { clientId: client.id, certificateId: cert.id };
+      });
+
+      // 4. Log event
+      await logCertificateEvent({
+        certificateId: result.certificateId,
+        clientId:      result.clientId,
+        action:        'CERTIFICATE_UPLOADED',
+        performedBy:   userId,
+        success:       true,
+        details: {
+          flow:             'ONE_CLICK_ONBOARDING',
+          common_name:      validation.commonName,
+          engine_version:   '11.0.0',
+        },
+      });
+
+      return result;
+
+    } finally {
+      pfxBuffer.fill(0);
+    }
+  }
+
   // ── Step 4: Activate SEFAZ capture ───────────────────────────────────────
+
 
   /**
    * Activates automatic SEFAZ capture and creates an initial CaptureJob

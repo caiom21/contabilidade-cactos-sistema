@@ -53,11 +53,12 @@ export class PernambucoTaxEngine {
     const rule = await resolveTaxRule(input.ncm, input.ufDestino, input.dataEmissao);
 
     if (rule.source === 'MODAL_DEFAULT') {
-      warnings.push(`NCM ${input.ncm} não possui regra específica — aplicada alíquota modal 20,5%.`);
+      const modalPercent = Number(rule.aliquotaInterna) / 100;
+      warnings.push(`NCM ${input.ncm} não possui regra específica — aplicada alíquota modal ${modalPercent.toFixed(1).replace('.', ',')}%.`);
     }
 
-    // Load active client benefits
-    const benefits = await PernambucoTaxEngine.loadClientBenefits(input.clientId);
+    // Load active client benefits (use pre-fetched if available)
+    const benefits = input.benefits ?? await PernambucoTaxEngine.loadClientBenefits(input.clientId);
 
     // Route: Substituição Tributária vs Normal
     if (rule.isSubstTrib && input.ufOrigem !== 'PE') {
@@ -103,9 +104,10 @@ export class PernambucoTaxEngine {
       warnings.push(`PRODEPE aplicado: crédito presumido de ${creditoPresumido} centavos (${prodepePercentual}bps).`);
     }
 
-    const divergencia         = PernambucoTaxEngine.absDiff(icmsCalculado, input.icmsXml);
+    const divergencia         = icmsCalculado - input.icmsXml;
+    const divergenciaAbsoluta = PernambucoTaxEngine.absDiff(icmsCalculado, input.icmsXml);
     const divergenciaFavoravel = input.icmsXml > icmsCalculado;
-    const recoveryOpportunity  = divergenciaFavoravel && divergencia > RECOVERY_THRESHOLD;
+    const recoveryOpportunity  = divergenciaFavoravel && divergenciaAbsoluta > RECOVERY_THRESHOLD;
 
     return {
       ruleResolved:      rule,
@@ -116,6 +118,7 @@ export class PernambucoTaxEngine {
       creditoPresumido,
       icmsXml:           input.icmsXml,
       divergencia,
+      divergenciaAbsoluta,
       divergenciaFavoravel,
       recoveryOpportunity,
       warnings,
@@ -172,9 +175,10 @@ export class PernambucoTaxEngine {
 
     // 7. Total ICMS payable by substituted = icmsSt
     const icmsCalculado       = icmsSt;
-    const divergencia         = PernambucoTaxEngine.absDiff(icmsCalculado, input.icmsXml);
+    const divergencia         = icmsCalculado - input.icmsXml;
+    const divergenciaAbsoluta = PernambucoTaxEngine.absDiff(icmsCalculado, input.icmsXml);
     const divergenciaFavoravel = input.icmsXml > icmsCalculado;
-    const recoveryOpportunity  = divergenciaFavoravel && divergencia > RECOVERY_THRESHOLD;
+    const recoveryOpportunity  = divergenciaFavoravel && divergenciaAbsoluta > RECOVERY_THRESHOLD;
 
     return {
       ruleResolved:       rule,
@@ -186,6 +190,7 @@ export class PernambucoTaxEngine {
       mvaAplicada:        mvaAjustada,
       icmsXml:            input.icmsXml,
       divergencia,
+      divergenciaAbsoluta,
       divergenciaFavoravel,
       recoveryOpportunity,
       warnings,

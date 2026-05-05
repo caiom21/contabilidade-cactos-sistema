@@ -45,9 +45,11 @@ A documentação detalhada da arquitetura e fluxos de negócio reside no diretó
 
 ## 🔐 Segurança e Compliance
 
-- **Zero-Disk Policy**: Dados sensíveis e PFX de certificados nunca tocam o disco; processamento em memória com limpeza imediata (`buffer.fill(0)`).
-- **Multitenancy Estrito**: Isolamento por `portfolio_id` em todas as queries de negócio.
-- **Auditoria**: Log completo de ações administrativas e fiscais na tabela `audit_logs`.
+- **One-Click Onboarding (v11.1)**: Extração automática de metadados (CNPJ, Razão Social) diretamente de certificados A1 (X.509/ICP-Brasil) em memória, eliminando preenchimento manual redundante.
+- **Zero-Disk Policy**: Processamento de certificados digitais exclusivamente em RAM com limpeza imediata de buffers (`Buffer.fill(0)`) após uso.
+- **Fiscal Automation v11.0**: Arquitetura baseada em BigInt e Basis Points para precisão centesimal absoluta em cálculos tributários.
+- **Multitenant Portfolio**: Gestão granular de clientes com isolamento de dados via RLS e validação de permissões por `portfolio_id`.
+- **Type Check**: `npx tsc --noEmit` (O diretório `src/` deve permanecer 100% livre de erros).
 
 ## 🧪 Qualidade
 

@@ -1,0 +1,38 @@
+.next/types/validator.ts(53,39): error TS2307: Cannot find module '../../src/app/(auth)/calculos/page.js' or its corresponding type declarations.
+src/app/(auth)/documentos/calculos/page.tsx(149,79): error TS2345: Argument of type '(prev: { regime: string; destino: string; tipo: string; }) => { regime: string | null; destino: string; tipo: string; }' is not assignable to parameter of type 'SetStateAction<{ regime: string; destino: string; tipo: string; }>'.
+  Type '(prev: { regime: string; destino: string; tipo: string; }) => { regime: string | null; destino: string; tipo: string; }' is not assignable to type '(prevState: { regime: string; destino: string; tipo: string; }) => { regime: string; destino: string; tipo: string; }'.
+    Call signature return types '{ regime: string | null; destino: string; tipo: string; }' and '{ regime: string; destino: string; tipo: string; }' are incompatible.
+      The types of 'regime' are incompatible between these types.
+        Type 'string | null' is not assignable to type 'string'.
+          Type 'null' is not assignable to type 'string'.
+src/app/(auth)/documentos/calculos/page.tsx(159,80): error TS2345: Argument of type '(prev: { regime: string; destino: string; tipo: string; }) => { destino: string | null; regime: string; tipo: string; }' is not assignable to parameter of type 'SetStateAction<{ regime: string; destino: string; tipo: string; }>'.
+  Type '(prev: { regime: string; destino: string; tipo: string; }) => { destino: string | null; regime: string; tipo: string; }' is not assignable to type '(prevState: { regime: string; destino: string; tipo: string; }) => { regime: string; destino: string; tipo: string; }'.
+    Call signature return types '{ destino: string | null; regime: string; tipo: string; }' and '{ regime: string; destino: string; tipo: string; }' are incompatible.
+      The types of 'destino' are incompatible between these types.
+        Type 'string | null' is not assignable to type 'string'.
+          Type 'null' is not assignable to type 'string'.
+src/app/(auth)/documentos/calculos/page.tsx(169,77): error TS2345: Argument of type '(prev: { regime: string; destino: string; tipo: string; }) => { tipo: string | null; regime: string; destino: string; }' is not assignable to parameter of type 'SetStateAction<{ regime: string; destino: string; tipo: string; }>'.
+  Type '(prev: { regime: string; destino: string; tipo: string; }) => { tipo: string | null; regime: string; destino: string; }' is not assignable to type '(prevState: { regime: string; destino: string; tipo: string; }) => { regime: string; destino: string; tipo: string; }'.
+    Call signature return types '{ tipo: string | null; regime: string; destino: string; }' and '{ regime: string; destino: string; tipo: string; }' are incompatible.
+      The types of 'tipo' are incompatible between these types.
+        Type 'string | null' is not assignable to type 'string'.
+          Type 'null' is not assignable to type 'string'.
+src/app/(auth)/documentos/page.tsx(129,23): error TS2304: Cannot find name 'cn'.
+src/app/api/documents/batch-download/route.ts(11,30): error TS2345: Argument of type '"VIEW"' is not assignable to parameter of type 'Action'.
+src/app/api/documents/batch-download/route.ts(47,29): error TS2345: Argument of type 'Buffer<ArrayBufferLike>' is not assignable to parameter of type 'BodyInit | null | undefined'.
+  Type 'Buffer<ArrayBufferLike>' is missing the following properties from type 'URLSearchParams': size, append, delete, get, and 2 more.
+src/xml-parser/parseNFeXML.ts(34,28): error TS2339: Property 'emissaoAt' does not exist on type 'FiscalDocumentData'.
+tests/unit/api-contestation-batch.test.ts(15,14): error TS18046: 'handler' is of type 'unknown'.
+tests/unit/api-contestation-batch.test.ts(21,17): error TS2339: Property 'status' does not exist on type '{}'.
+tests/unit/api-contestation-batch.test.ts(24,34): error TS2339: Property 'headers' does not exist on type '{}'.
+tests/unit/api-contestation-batch.test.ts(31,21): error TS2339: Property 'status' does not exist on type '{}'.
+tests/unit/api-contestation-batch.test.ts(34,38): error TS2339: Property 'headers' does not exist on type '{}'.
+tests/unit/api-contestation-batch.test.ts(44,47): error TS2345: Argument of type '{}' is not assignable to parameter of type 'never'.
+tests/unit/api-contestation-batch.test.ts(49,42): error TS2345: Argument of type 'Uint8Array<ArrayBuffer>' is not assignable to parameter of type 'never'.
+tests/unit/api-contestation-batch.test.ts(74,62): error TS2345: Argument of type 'null' is not assignable to parameter of type 'never'.
+tests/unit/api-contestation-batch.test.ts(83,62): error TS2345: Argument of type '{ id: string; nomeRazaoSocial: string; }' is not assignable to parameter of type 'never'.
+tests/unit/api-contestation-batch.test.ts(84,72): error TS2345: Argument of type 'never[]' is not assignable to parameter of type 'never'.
+tests/unit/api-contestation-batch.test.ts(93,62): error TS2345: Argument of type '{ id: string; nomeRazaoSocial: string; }' is not assignable to parameter of type 'never'.
+tests/unit/api-contestation-batch.test.ts(94,72): error TS2345: Argument of type '{ id: string; clientId: string; icmsDestacado: bigint; icmsCorreto: bigint; divergencia: bigint; createdAt: Date; }[]' is not assignable to parameter of type 'never'.
+tests/unit/contestation-pdf-composer.test.ts(4,46): error TS2345: Argument of type 'Uint8Array<ArrayBuffer>' is not assignable to parameter of type 'never'.
+tests/unit/contestation-pdf-composer.test.ts(16,51): error TS2345: Argument of type '{ widthOfTextAtSize: Mock<UnknownFunction>; }' is not assignable to parameter of type 'never'.

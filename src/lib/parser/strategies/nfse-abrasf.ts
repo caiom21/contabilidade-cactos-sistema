@@ -41,8 +41,10 @@ export class NFSeAbrasfStrategy implements IFiscalParserStrategy {
         totalValue: toCents(valores?.ValorServicos || "0"),
         vProd: toCents(valores?.ValorServicos || "0"),
         vIcms: 0n,
+        vIcmsSt: 0n,
         vIss: toCents(valores?.ValorIss || "0"),
         vIpi: 0n,
+        vOutro: 0n,
         bcIcms: 0n,
         aliqIcmsRef: 0
       },

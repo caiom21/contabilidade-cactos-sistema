@@ -1,7 +1,7 @@
 # Stack
 
 ## Core Technologies
-- **Framework**: Next.js 15+ (App Router)
+- **Framework**: Next.js 16+ (App Router)
 - **Language**: TypeScript
 - **Database**: PostgreSQL (via Supabase)
 - **ORM**: Prisma
@@ -18,7 +18,6 @@
 - **Date Handling**: date-fns.
 - **Cryptography**: node:crypto, node-forge (AES-256-GCM for certificates).
 - **XML Parsing**: fast-xml-parser.
-
 ## Infrastructure
 - **Hosting**: Netlify (indicated by `netlify.toml`).
 - **Storage**: Supabase Storage (Presigned URLs with 15min TTL).

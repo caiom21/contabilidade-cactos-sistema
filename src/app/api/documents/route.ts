@@ -10,6 +10,8 @@ import { syncDocumentCalculation } from "@/lib/calculations/sync";
 import { xmlParser } from "@/lib/services/xml-parser";
 import { downloadDocument } from "@/lib/storage";
 import { parseNFSeText } from "@/lib/parser/nfse-text-parser";
+import { parseNFeXML } from "@/xml-parser/parseNFeXML";
+import { runCactosAudit } from "@/audit/run-cactos-audit";
 
 // GET /api/documents
 export const GET = withAuth("READ", "DOCUMENT", async (req, _ctx, session) => {
@@ -23,6 +25,7 @@ export const GET = withAuth("READ", "DOCUMENT", async (req, _ctx, session) => {
     const status = url.searchParams.get("status") as
       | "PENDENTE" | "PROCESSANDO" | "CONCLUIDO" | "VENCIDO" | null;
     const archived = url.searchParams.get("archived") === "true";
+    const portfolioId = url.searchParams.get("portfolioId");
     const page = Math.max(1, parseInt(url.searchParams.get("page") ?? "1", 10));
     const limit = Math.min(
       100,
@@ -51,6 +54,13 @@ export const GET = withAuth("READ", "DOCUMENT", async (req, _ctx, session) => {
       ...(categoryId && { categoryId }),
       ...(documentType && { documentType }),
       ...(status && { status }),
+      ...(portfolioId && {
+        client: {
+          portfolioAssignments: {
+            some: { portfolioId }
+          }
+        }
+      }),
     };
 
     const { prisma } = await import("@/lib/db");
@@ -135,27 +145,33 @@ export const POST = withAuth(
           if (parsedData) {
             accessKey = parsedData.accessKey;
 
-            // Preparar metadados para persistência
-            body.extraMetadata = {
-              ...body.extraMetadata,
-              type: parsedData.type,
-              nNF: parsedData.docNumber || "",
-              ncm: "00000000", // Fallback para NFSe
-              totalBaseCalculoIcms: (Number(parsedData.financials.bcIcms) / 100).toFixed(2),
-              totalIcms: (Number(parsedData.financials.vIss) / 100).toFixed(2), // Usando ISS como imposto
-              emitente: parsedData.emitente,
-              destinatario: parsedData.destinatario,
-              financeiro: {
-                valorTotal: parsedData.financials.totalValue.toString(),
-                valorIcms: (parsedData.type === "NFSe" ? parsedData.financials.vIss : parsedData.financials.vIcms).toString(),
-                vBc: parsedData.financials.bcIcms.toString(),
-              },
-              itens: parsedData.items.map(item => ({
-                ...item,
-                vProd: item.vProd.toString(),
-                vBc: item.vProd.toString()
-              }))
-            };
+            // v11.0 — Using specialized parseNFeXML for better metadata mapping
+            if (isXml) {
+              // We'll call the persistent version later after doc creation
+              // But we can still pre-validate here if needed
+            } else {
+              // Legacy/NFSe mapping (Keep for now or consolidate later)
+              body.extraMetadata = {
+                ...body.extraMetadata,
+                type: parsedData.type,
+                nNF: parsedData.docNumber || "",
+                ncm: "00000000",
+                totalBaseCalculoIcms: (Number(parsedData.financials.bcIcms) / 100).toFixed(2),
+                totalIcms: (Number(parsedData.financials.vIss) / 100).toFixed(2),
+                emitente: parsedData.emitente,
+                destinatario: parsedData.destinatario,
+                financeiro: {
+                  valorTotal: parsedData.financials.totalValue.toString(),
+                  valorIcms: (parsedData.type === "NFSe" ? parsedData.financials.vIss : parsedData.financials.vIcms).toString(),
+                  vBc: parsedData.financials.bcIcms.toString(),
+                },
+                itens: parsedData.items.map(item => ({
+                  ...item,
+                  vProd: item.vProd.toString(),
+                  vBc: item.vProd.toString()
+                }))
+              };
+            }
 
             // 2. Fiscal Lock: Validar CNPJ (Multitenancy Check)
             const targetClient = await prisma.client.findUnique({
@@ -250,11 +266,20 @@ export const POST = withAuth(
         userAgent: req.headers.get("user-agent"),
       });
 
-      // v5.0 — Sincronização automática para XML (Inteligência Contábil)
+      // v11.0 — Automated Fiscal Audit & Metadata Parsing for XML
       if (body.mimeType === "text/xml" || body.mimeType === "application/xml" || doc.fileName.toLowerCase().endsWith(".xml")) {
         try {
-          await syncDocumentCalculation(doc.id, session.user.id);
-          // Refetch para incluir calculationId e novos metadados na resposta
+          // 1. Download file content
+          const fileBuffer = await downloadDocument(doc.storagePath);
+          const xmlContent = fileBuffer.toString("utf-8");
+
+          // 2. Parse and update metadata (Correct Schema)
+          await parseNFeXML(xmlContent, doc.id, body.clientId);
+
+          // 3. Run proprietary Audit Engine
+          await runCactosAudit(doc.id, body.clientId);
+
+          // Refetch to return the fully updated document
           const updatedDoc = await prisma.document.findUnique({
             where: { id: doc.id },
             include: {
@@ -263,9 +288,9 @@ export const POST = withAuth(
             },
           });
           return NextResponse.json(updatedDoc || doc, { status: 201 });
-        } catch (syncError) {
-          console.error("Auto-sync error:", syncError);
-          // Não falhamos o upload se o sync falhar, mas o doc original é retornado
+        } catch (auditError) {
+          console.error("Auto-audit error:", auditError);
+          // Return the created document even if audit fails (can be audited manually later)
         }
       }
       

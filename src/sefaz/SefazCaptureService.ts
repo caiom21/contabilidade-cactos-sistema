@@ -96,6 +96,7 @@ export class SefazCaptureService {
       select: { 
         cnpj: true, 
         nomeRazaoSocial: true,
+        responsibleUserId: true,
         configuration: {
           select: { ufPrincipal: true }
         }
@@ -103,6 +104,7 @@ export class SefazCaptureService {
     });
 
     const uf = client.configuration?.ufPrincipal || 'PE';
+    const uploadedById = client.responsibleUserId;
 
     // ── 4. Descriptografar em memória ─────────────────────────────
     let pfxBuffer:   Buffer | null = null;
@@ -173,7 +175,7 @@ export class SefazCaptureService {
         // ── 8. Processar cada documento retornado ─────────────
         for (const doc of retorno.docs) {
           try {
-            await this.processDocument(doc, clientId, result);
+            await this.processDocument(doc, clientId, result, uploadedById);
           } catch (docErr) {
             console.error('[SefazCapture] Erro ao processar documento:', docErr);
             result.errors++;
@@ -219,9 +221,10 @@ export class SefazCaptureService {
    * Detecta tipo (procNFe, resNFe, etc.) e age adequadamente.
    */
   private async processDocument(
-    doc:      SefazRetDoc,
-    clientId: string,
-    result:   CaptureResult,
+    doc:          SefazRetDoc,
+    clientId:     string,
+    result:       CaptureResult,
+    uploadedById: string,
   ): Promise<void> {
 
     // Descomprimir o XML (base64 → gzip → XML string)
@@ -276,13 +279,12 @@ export class SefazCaptureService {
         isReviewed:    false,
         sourceType:    'SEFAZ_CAPTURE',
         rawXml:        xmlFinal, // armazenar XML bruto para reprocessamento
-        // Adicionando os campos obrigatorios do model Document:
         fileName:      `${chave}-procNFe.xml`,
         fileSize,
         mimeType:      'application/xml',
         storagePath:   `sefaz/capture/${clientId}/${chave}-procNFe.xml`,
         documentType:  'NF', // legacy mas obrigatorio
-        uploadedById:  '00000000-0000-0000-0000-000000000000', // Assumindo id de sistema, vai precisar ajustar se houver restrição
+        uploadedById,
       },
     });
 

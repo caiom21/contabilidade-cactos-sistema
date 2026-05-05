@@ -1,3 +1,5 @@
+
+
 'use client';
 
 import { useState, useRef } from 'react';
@@ -18,63 +20,7 @@ import {
     FileWarning,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-
-// ============================================================================
-// Types
-// ============================================================================
-
-type OnboardingStep = 1 | 2 | 3 | 4;
-
-interface CompanyData {
-    cnpj: string;
-    razaoSocial: string;
-    nomeFantasia?: string;
-    regimeTributario: 'SIMPLES_NACIONAL' | 'NORMAL';
-}
-
-interface CertificateData {
-    file: File | null;
-    password: string;
-}
-
-interface ValidationResult {
-    isValid: boolean;
-    cnpjMatch: boolean;
-    certificateValid: boolean;
-    expiryDate?: string;
-    sefazStatus?: 'connected' | 'warning' | 'error';
-    message?: string;
-}
-
-interface StepOneProps {
-    data: CompanyData;
-    onChange: (data: Partial<CompanyData>) => void;
-    onNext: () => void;
-    isLoading: boolean;
-}
-
-interface StepTwoProps {
-    data: CertificateData;
-    onChange: (data: Partial<CertificateData>) => void;
-    onNext: () => void;
-    onBack: () => void;
-    isLoading: boolean;
-}
-
-interface StepThreeProps {
-    result: ValidationResult | null;
-    isValidating: boolean;
-    onBack: () => void;
-    onNext: () => void;
-}
-
-interface StepFourProps {
-    companyData: CompanyData;
-    validationResult: ValidationResult | null;
-    onBack: () => void;
-    onConfirm: () => void;
-    isActivating: boolean;
-}
+import { toast } from 'sonner';
 
 // ============================================================================
 // Utility Functions
@@ -92,568 +38,217 @@ function formatCNPJ(value: string): string {
 }
 
 // ============================================================================
-// Step Components
+// Step Components (A1-First Flow)
 // ============================================================================
 
-function StepOne({ data, onChange, onNext, isLoading }: StepOneProps) {
-    const handleSubmit = (e: React.FormEvent) => {
+function StepA1Upload({ onExtracted, isLoading }: { onExtracted: (data: any, file: File, pass: string) => void, isLoading: boolean }) {
+    const [file, setFile] = useState<File | null>(null);
+    const [password, setPassword] = useState('');
+    const [showPassword, setShowPassword] = useState(false);
+    const fileInputRef = useRef<HTMLInputElement>(null);
+
+    const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const selected = e.target.files?.[0];
+        if (selected && selected.name.endsWith('.pfx')) setFile(selected);
+    };
+
+    const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (data.cnpj.replace(/\D/g, '').length === 14 && data.razaoSocial.trim()) {
-            onNext();
+        if (!file || !password) return;
+
+        const formData = new FormData();
+        formData.append('certificate', file);
+        formData.append('password', password);
+
+        try {
+            const res = await fetch('/api/onboarding/extract', { method: 'POST', body: formData });
+            if (!res.ok) throw new Error((await res.json()).error);
+            const result = await res.json();
+            onExtracted(result, file, password);
+            toast.success('Metadados extraídos com sucesso!');
+        } catch (err: any) {
+            toast.error(err.message);
         }
     };
 
     return (
         <form onSubmit={handleSubmit} className="space-y-6">
-            <div className="space-y-2">
-                <label
-                    htmlFor="cnpj"
-                    className="text-sm font-medium text-gray-700 dark:text-gray-300"
-                >
-                    CNPJ da Empresa
-                </label>
-                <input
-                    id="cnpj"
-                    type="text"
-                    value={formatCNPJ(data.cnpj)}
-                    onChange={(e) => onChange({ cnpj: e.target.value })}
-                    placeholder="00.000.000/0000-00"
-                    className="w-full px-4 py-3 rounded-lg border border-gray-300 dark:border-gray-600 
-                     bg-white dark:bg-gray-800 text-gray-900 dark:text-white
-                     focus:ring-2 focus:ring-emerald-500 focus:border-transparent
-                     transition-all duration-200"
-                    maxLength={18}
-                    required
-                />
-                <p className="text-xs text-gray-500 dark:text-gray-400">
-                    Digite o CNPJ completo da empresa que está sendo onboardada.
-                </p>
+            <div className="text-center space-y-2 mb-8">
+                <div className="w-16 h-16 bg-emerald-100 dark:bg-emerald-900/30 rounded-full flex items-center justify-center mx-auto">
+                    <FileKey className="w-8 h-8 text-emerald-600" />
+                </div>
+                <h2 className="text-xl font-bold text-gray-900 dark:text-white">One-Click Onboarding</h2>
+                <p className="text-gray-600 dark:text-gray-400">Suba o certificado A1 para preencher os dados automaticamente.</p>
             </div>
 
             <div className="space-y-2">
-                <label
-                    htmlFor="razaoSocial"
-                    className="text-sm font-medium text-gray-700 dark:text-gray-300"
+                <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Certificado A1 (.pfx)</label>
+                <div
+                    onClick={() => fileInputRef.current?.click()}
+                    className={`border-2 border-dashed rounded-xl p-10 text-center cursor-pointer transition-all ${file ? 'border-emerald-500 bg-emerald-50/50' : 'border-gray-300 hover:border-emerald-400'}`}
                 >
-                    Razão Social
-                </label>
-                <input
-                    id="razaoSocial"
-                    type="text"
-                    value={data.razaoSocial}
-                    onChange={(e) => onChange({ razaoSocial: e.target.value })}
-                    placeholder="Ex: Empresa Exemplo Ltda"
-                    className="w-full px-4 py-3 rounded-lg border border-gray-300 dark:border-gray-600 
-                     bg-white dark:bg-gray-800 text-gray-900 dark:text-white
-                     focus:ring-2 focus:ring-emerald-500 focus:border-transparent
-                     transition-all duration-200"
-                    required
-                />
+                    <input ref={fileInputRef} type="file" accept=".pfx" onChange={handleFileSelect} className="hidden" />
+                    {file ? (
+                        <div className="flex items-center justify-center gap-3">
+                            <CheckCircle className="w-8 h-8 text-emerald-600" />
+                            <span className="font-medium">{file.name}</span>
+                        </div>
+                    ) : (
+                        <div className="space-y-2">
+                            <Upload className="w-10 h-10 text-gray-400 mx-auto" />
+                            <p className="text-sm font-medium">Clique ou arraste o arquivo .pfx</p>
+                        </div>
+                    )}
+                </div>
             </div>
 
             <div className="space-y-2">
-                <label
-                    htmlFor="nomeFantasia"
-                    className="text-sm font-medium text-gray-700 dark:text-gray-300"
-                >
-                    Nome Fantasia (opcional)
-                </label>
-                <input
-                    id="nomeFantasia"
-                    type="text"
-                    value={data.nomeFantasia || ''}
-                    onChange={(e) => onChange({ nomeFantasia: e.target.value })}
-                    placeholder="Ex: Empresa Exemplo"
-                    className="w-full px-4 py-3 rounded-lg border border-gray-300 dark:border-gray-600 
-                     bg-white dark:bg-gray-800 text-gray-900 dark:text-white
-                     focus:ring-2 focus:ring-emerald-500 focus:border-transparent
-                     transition-all duration-200"
-                />
-            </div>
-
-            <div className="space-y-2">
-                <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                    Regime Tributário
-                </label>
-                <div className="grid grid-cols-2 gap-4">
-                    <button
-                        type="button"
-                        onClick={() => onChange({ regimeTributario: 'SIMPLES_NACIONAL' })}
-                        className={`p-4 rounded-lg border-2 transition-all duration-200 text-left ${data.regimeTributario === 'SIMPLES_NACIONAL'
-                            ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-900/20'
-                            : 'border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600'
-                            }`}
-                    >
-                        <div className="font-medium text-gray-900 dark:text-white">
-                            Simples Nacional
-                        </div>
-                        <div className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                            MEI, ME ou EPP
-                        </div>
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => onChange({ regimeTributario: 'NORMAL' })}
-                        className={`p-4 rounded-lg border-2 transition-all duration-200 text-left ${data.regimeTributario === 'NORMAL'
-                            ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-900/20'
-                            : 'border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600'
-                            }`}
-                    >
-                        <div className="font-medium text-gray-900 dark:text-white">
-                            Regime Normal
-                        </div>
-                        <div className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                            Lucro Presumido/Real
-                        </div>
+                <label className="text-sm font-medium">Senha do Certificado</label>
+                <div className="relative">
+                    <input
+                        type={showPassword ? 'text' : 'password'}
+                        value={password}
+                        onChange={e => setPassword(e.target.value)}
+                        className="w-full px-4 py-3 rounded-lg border focus:ring-2 focus:ring-emerald-500 outline-none"
+                        placeholder="Digite a senha"
+                        required
+                    />
+                    <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400">
+                        {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
                     </button>
                 </div>
             </div>
 
-            <Button
-                type="submit"
-                disabled={
-                    isLoading ||
-                    data.cnpj.replace(/\D/g, '').length !== 14 ||
-                    !data.razaoSocial.trim()
-                }
-                className="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-6 text-lg font-semibold"
-            >
-                {isLoading ? (
-                    <>
-                        <Loader2 className="w-5 h-5 animate-spin mr-2" />
-                        Processando...
-                    </>
-                ) : (
-                    <>
-                        Próximo
-                        <ChevronRight className="w-5 h-5 ml-2" />
-                    </>
-                )}
+            <Button type="submit" disabled={isLoading || !file || !password} className="w-full bg-emerald-600 py-6 text-lg font-bold">
+                {isLoading ? <Loader2 className="animate-spin" /> : "Iniciar Extração"}
             </Button>
         </form>
     );
 }
 
-function StepTwo({ data, onChange, onNext, onBack, isLoading }: StepTwoProps) {
-    const [showPassword, setShowPassword] = useState(false);
-    const fileInputRef = useRef<HTMLInputElement>(null);
+function StepConfirmData({ extracted, file, password, onComplete, onBack }: { extracted: any, file: File, password: string, onComplete: (data: any) => void, onBack: () => void }) {
+    const [data, setData] = useState({
+        cnpj: extracted.cnpj,
+        razaoSocial: extracted.razaoSocial,
+        nomeFantasia: '',
+        regimeTributario: 'NORMAL',
+        ufPrincipal: 'PE',
+        email: '',
+        telefone: ''
+    });
+    const [isLookupLoading, setIsLookupLoading] = useState(true);
+    const [isSaving, setIsSaving] = useState(false);
 
-    const handleDrop = (e: React.DragEvent) => {
-        e.preventDefault();
-        const file = e.dataTransfer.files[0];
-        if (file && file.name.endsWith('.pfx')) {
-            onChange({ file });
-        }
+    useState(() => {
+        const lookup = async () => {
+            try {
+                const res = await fetch(`/api/clients/lookup/${extracted.cnpj}`);
+                if (res.ok) {
+                    const enriched = await res.json();
+                    setData(prev => ({
+                        ...prev,
+                        nomeFantasia: enriched.fantasia || prev.nomeFantasia,
+                        razaoSocial: enriched.nome || prev.razaoSocial,
+                        email: enriched.email || prev.email,
+                        telefone: enriched.telefone || prev.telefone
+                    }));
+                }
+            } finally { setIsLookupLoading(false); }
+        };
+        if (extracted.cnpj) lookup();
+        else setIsLookupLoading(false);
+    });
+
+    const handleSave = async () => {
+        setIsSaving(true);
+        const formData = new FormData();
+        formData.append('certificate', file);
+        formData.append('password', password);
+        formData.append('data', JSON.stringify(data));
+
+        try {
+            const res = await fetch('/api/onboarding/complete', { method: 'POST', body: formData });
+            if (!res.ok) throw new Error((await res.json()).error);
+            const result = await res.json();
+            onComplete(result);
+            toast.success('Cliente cadastrado com sucesso!');
+        } catch (err: any) {
+            toast.error(err.message);
+        } finally { setIsSaving(false); }
     };
-
-    const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const file = e.target.files?.[0];
-        if (file) {
-            onChange({ file });
-        }
-    };
-
-    const handleSubmit = (e: React.FormEvent) => {
-        e.preventDefault();
-        if (data.file && data.password) {
-            onNext();
-        }
-    };
-
-    return (
-        <form onSubmit={handleSubmit} className="space-y-6">
-            <div className="space-y-2">
-                <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                    Upload do Certificado A1 (.pfx)
-                </label>
-                <div
-                    onDrop={handleDrop}
-                    onDragOver={(e) => e.preventDefault()}
-                    onClick={() => fileInputRef.current?.click()}
-                    className={`border-2 border-dashed rounded-lg p-8 text-center cursor-pointer transition-all duration-200 ${data.file
-                        ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-900/20'
-                        : 'border-gray-300 dark:border-gray-600 hover:border-emerald-400 hover:bg-gray-50 dark:hover:bg-gray-800'
-                        }`}
-                >
-                    <input
-                        ref={fileInputRef}
-                        type="file"
-                        accept=".pfx"
-                        onChange={handleFileSelect}
-                        className="hidden"
-                    />
-                    {data.file ? (
-                        <div className="flex items-center justify-center gap-3">
-                            <FileKey className="w-8 h-8 text-emerald-600" />
-                            <div>
-                                <p className="font-medium text-gray-900 dark:text-white">
-                                    {data.file.name}
-                                </p>
-                                <p className="text-sm text-gray-500 dark:text-gray-400">
-                                    {(data.file.size / 1024).toFixed(1)} KB
-                                </p>
-                            </div>
-                        </div>
-                    ) : (
-                        <>
-                            <Upload className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-                            <p className="text-gray-700 dark:text-gray-300 font-medium">
-                                Arraste e solte o arquivo .pfx aqui
-                            </p>
-                            <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                                ou clique para selecionar
-                            </p>
-                        </>
-                    )}
-                </div>
-            </div>
-
-            <div className="space-y-2">
-                <label
-                    htmlFor="password"
-                    className="text-sm font-medium text-gray-700 dark:text-gray-300"
-                >
-                    Senha do Certificado
-                </label>
-                <div className="relative">
-                    <input
-                        id="password"
-                        type={showPassword ? 'text' : 'password'}
-                        value={data.password}
-                        onChange={(e) => onChange({ password: e.target.value })}
-                        placeholder="Digite a senha do certificado"
-                        className="w-full px-4 py-3 pr-12 rounded-lg border border-gray-300 dark:border-gray-600 
-                       bg-white dark:bg-gray-800 text-gray-900 dark:text-white
-                       focus:ring-2 focus:ring-emerald-500 focus:border-transparent
-                       transition-all duration-200"
-                        required
-                    />
-                    <button
-                        type="button"
-                        onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700 dark:hover:text-gray-300"
-                    >
-                        {showPassword ? (
-                            <EyeOff className="w-5 h-5" />
-                        ) : (
-                            <Eye className="w-5 h-5" />
-                        )}
-                    </button>
-                </div>
-                <p className="text-xs text-gray-500 dark:text-gray-400">
-                    A senha será usada apenas para validação e não será armazenada.
-                </p>
-            </div>
-
-            <div className="flex gap-4">
-                <Button
-                    type="button"
-                    variant="outline"
-                    onClick={onBack}
-                    className="flex-1 border-gray-300 dark:border-gray-600"
-                >
-                    <ChevronLeft className="w-5 h-5 mr-2" />
-                    Voltar
-                </Button>
-                <Button
-                    type="submit"
-                    disabled={isLoading || !data.file || !data.password}
-                    className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-6 text-lg font-semibold"
-                >
-                    {isLoading ? (
-                        <>
-                            <Loader2 className="w-5 h-5 animate-spin mr-2" />
-                            Validando...
-                        </>
-                    ) : (
-                        <>
-                            Validar Certificado
-                            <ChevronRight className="w-5 h-5 ml-2" />
-                        </>
-                    )}
-                </Button>
-            </div>
-        </form>
-    );
-}
-
-function StepThree({ result, isValidating, onBack, onNext }: StepThreeProps) {
-    if (isValidating || !result) {
-        return (
-            <div className="flex flex-col items-center justify-center py-16 space-y-6">
-                <Loader2 className="w-16 h-16 text-emerald-600 animate-spin" />
-                <div className="text-center space-y-2">
-                    <p className="text-lg font-medium text-gray-900 dark:text-white">
-                        Validando Certificado...
-                    </p>
-                    <p className="text-sm text-gray-500 dark:text-gray-400">
-                        Verificando autenticidade e conexão com SEFAZ
-                    </p>
-                </div>
-            </div>
-        );
-    }
 
     return (
         <div className="space-y-6">
-            <div
-                className={`rounded-lg p-6 ${result.isValid
-                    ? 'bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800'
-                    : 'bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800'
-                    }`}
-            >
-                <div className="flex items-start gap-4">
-                    {result.isValid ? (
-                        <CheckCircle className="w-8 h-8 text-emerald-600 flex-shrink-0" />
-                    ) : (
-                        <AlertCircle className="w-8 h-8 text-red-600 flex-shrink-0" />
-                    )}
-                    <div className="space-y-2">
-                        <p
-                            className={`font-medium ${result.isValid
-                                ? 'text-emerald-900 dark:text-emerald-100'
-                                : 'text-red-900 dark:text-red-100'
-                                }`}
-                        >
-                            {result.isValid
-                                ? 'Certificado Validado com Sucesso!'
-                                : 'Erro na Validação'}
-                        </p>
-                        {result.message && (
-                            <p
-                                className={`text-sm ${result.isValid
-                                    ? 'text-emerald-700 dark:text-emerald-300'
-                                    : 'text-red-700 dark:text-red-300'
-                                    }`}
+            <div className="flex justify-between items-center border-b pb-4">
+                <h3 className="text-lg font-bold">Confirmar Dados da Empresa</h3>
+                {isLookupLoading && <Loader2 className="animate-spin text-emerald-600" size={20} />}
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                    <label className="text-xs font-bold uppercase text-gray-500">CNPJ (Extraído)</label>
+                    <div className="px-4 py-3 bg-gray-50 rounded-lg font-mono text-emerald-700">{formatCNPJ(data.cnpj)}</div>
+                </div>
+                <div className="space-y-2">
+                    <label className="text-xs font-bold uppercase text-gray-500">Razão Social</label>
+                    <input value={data.razaoSocial} onChange={e => setData({ ...data, razaoSocial: e.target.value })} className="w-full px-4 py-3 border rounded-lg" />
+                </div>
+                <div className="space-y-2 col-span-2">
+                    <label className="text-xs font-bold uppercase text-gray-500">Regime Tributário</label>
+                    <div className="flex gap-4">
+                        {['SIMPLES_NACIONAL', 'NORMAL', 'MEI'].map(r => (
+                            <button
+                                key={r}
+                                onClick={() => setData({ ...data, regimeTributario: r as any })}
+                                className={`flex-1 py-3 border-2 rounded-lg font-medium transition-all ${data.regimeTributario === r ? 'border-emerald-600 bg-emerald-50 text-emerald-700' : 'border-gray-200'}`}
                             >
-                                {result.message}
-                            </p>
-                        )}
+                                {r.replace('_', ' ')}
+                            </button>
+                        ))}
                     </div>
                 </div>
             </div>
 
-            <div className="space-y-4">
-                <h3 className="font-medium text-gray-900 dark:text-white">
-                    Detalhes da Validação
-                </h3>
-
-                <div className="space-y-3">
-                    <div className="flex items-center justify-between py-3 px-4 rounded-lg bg-gray-50 dark:bg-gray-800">
-                        <span className="text-sm text-gray-600 dark:text-gray-400">
-                            Validade do Certificado
-                        </span>
-                        <span
-                            className={`font-medium ${result.expiryDate
-                                ? 'text-gray-900 dark:text-white'
-                                : 'text-gray-500'
-                                }`}
-                        >
-                            {result.expiryDate || 'N/A'}
-                        </span>
-                    </div>
-
-                    <div className="flex items-center justify-between py-3 px-4 rounded-lg bg-gray-50 dark:bg-gray-800">
-                        <span className="text-sm text-gray-600 dark:text-gray-400">
-                            CNPJ do Certificado
-                        </span>
-                        <div className="flex items-center gap-2">
-                            <span
-                                className={`font-medium ${result.cnpjMatch
-                                    ? 'text-emerald-600'
-                                    : 'text-red-600'
-                                    }`}
-                            >
-                                {result.cnpjMatch ? 'Compatível' : 'Incompatível'}
-                            </span>
-                            {result.cnpjMatch ? (
-                                <Check className="w-4 h-4 text-emerald-600" />
-                            ) : (
-                                <FileWarning className="w-4 h-4 text-red-600" />
-                            )}
-                        </div>
-                    </div>
-
-                    <div className="flex items-center justify-between py-3 px-4 rounded-lg bg-gray-50 dark:bg-gray-800">
-                        <span className="text-sm text-gray-600 dark:text-gray-400">
-                            Status SEFAZ
-                        </span>
-                        <div className="flex items-center gap-2">
-                            <span
-                                className={`font-medium ${result.sefazStatus === 'connected'
-                                    ? 'text-emerald-600'
-                                    : result.sefazStatus === 'warning'
-                                        ? 'text-yellow-600'
-                                        : 'text-red-600'
-                                    }`}
-                            >
-                                {result.sefazStatus === 'connected'
-                                    ? 'Conectado'
-                                    : result.sefazStatus === 'warning'
-                                        ? 'Atenção'
-                                        : 'Erro'}
-                            </span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div className="flex gap-4">
-                <Button
-                    type="button"
-                    variant="outline"
-                    onClick={onBack}
-                    className="flex-1 border-gray-300 dark:border-gray-600"
-                >
-                    <ChevronLeft className="w-5 h-5 mr-2" />
-                    Voltar
-                </Button>
-                <Button
-                    type="button"
-                    onClick={onNext}
-                    disabled={!result.isValid}
-                    className="flex-1 bg-emerald-600 hover:bg-emerald-700 disabled:bg-gray-400 disabled:cursor-not-allowed text-white py-6 text-lg font-semibold"
-                >
-                    Próximo
-                    <ChevronRight className="w-5 h-5 ml-2" />
+            <div className="flex gap-4 pt-6">
+                <Button variant="outline" onClick={onBack} className="flex-1">Voltar</Button>
+                <Button onClick={handleSave} disabled={isSaving} className="flex-1 bg-emerald-600">
+                    {isSaving ? <Loader2 className="animate-spin" /> : "Salvar e Continuar"}
                 </Button>
             </div>
         </div>
     );
 }
 
-function StepFour({
-    companyData,
-    validationResult,
-    onBack,
-    onConfirm,
-    isActivating,
-}: StepFourProps) {
+function StepActivation({ clientId, onDone }: { clientId: string, onDone: () => void }) {
+    const [isActivating, setIsActivating] = useState(false);
+
+    const handleActivate = async () => {
+        setIsActivating(true);
+        try {
+            const res = await fetch('/api/onboarding/activate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ clientId })
+            });
+            if (!res.ok) throw new Error((await res.json()).error);
+            onDone();
+            toast.success('Captura SEFAZ ativada com sucesso!');
+        } catch (err: any) { toast.error(err.message); }
+        finally { setIsActivating(false); }
+    };
+
     return (
-        <div className="space-y-6">
-            <div className="text-center space-y-2">
-                <div className="w-16 h-16 bg-emerald-100 dark:bg-emerald-900/30 rounded-full flex items-center justify-center mx-auto">
-                    <Rocket className="w-8 h-8 text-emerald-600" />
-                </div>
-                <h2 className="text-xl font-bold text-gray-900 dark:text-white">
-                    Quase lá!
-                </h2>
-                <p className="text-gray-600 dark:text-gray-400">
-                    Revise os dados e confirme para iniciar a sincronização.
-                </p>
+        <div className="text-center space-y-6 py-8">
+            <div className="w-20 h-20 bg-emerald-100 rounded-full flex items-center justify-center mx-auto text-emerald-600">
+                <Rocket size={40} />
             </div>
-
-            <div className="space-y-4">
-                <div className="rounded-lg border border-gray-200 dark:border-gray-700 overflow-hidden">
-                    <div className="bg-gray-50 dark:bg-gray-800 px-4 py-3">
-                        <h3 className="font-medium text-gray-900 dark:text-white">
-                            Dados da Empresa
-                        </h3>
-                    </div>
-                    <div className="p-4 space-y-3">
-                        <div className="flex justify-between">
-                            <span className="text-sm text-gray-500 dark:text-gray-400">
-                                CNPJ
-                            </span>
-                            <span className="font-medium text-gray-900 dark:text-white">
-                                {formatCNPJ(companyData.cnpj)}
-                            </span>
-                        </div>
-                        <div className="flex justify-between">
-                            <span className="text-sm text-gray-500 dark:text-gray-400">
-                                Razão Social
-                            </span>
-                            <span className="font-medium text-gray-900 dark:text-white text-right ml-4">
-                                {companyData.razaoSocial}
-                            </span>
-                        </div>
-                        {companyData.nomeFantasia && (
-                            <div className="flex justify-between">
-                                <span className="text-sm text-gray-500 dark:text-gray-400">
-                                    Nome Fantasia
-                                </span>
-                                <span className="font-medium text-gray-900 dark:text-white text-right ml-4">
-                                    {companyData.nomeFantasia}
-                                </span>
-                            </div>
-                        )}
-                        <div className="flex justify-between">
-                            <span className="text-sm text-gray-500 dark:text-gray-400">
-                                Regime
-                            </span>
-                            <span className="font-medium text-gray-900 dark:text-white">
-                                {companyData.regimeTributario === 'SIMPLES_NACIONAL'
-                                    ? 'Simples Nacional'
-                                    : 'Regime Normal'}
-                            </span>
-                        </div>
-                    </div>
-                </div>
-
-                <div className="rounded-lg border border-gray-200 dark:border-gray-700 overflow-hidden">
-                    <div className="bg-gray-50 dark:bg-gray-800 px-4 py-3">
-                        <h3 className="font-medium text-gray-900 dark:text-white">
-                            Certificado Digital
-                        </h3>
-                    </div>
-                    <div className="p-4 space-y-3">
-                        <div className="flex justify-between">
-                            <span className="text-sm text-gray-500 dark:text-gray-400">
-                                Status
-                            </span>
-                            <span className="font-medium text-emerald-600 flex items-center gap-1">
-                                <Check className="w-4 h-4" />
-                                Validado
-                            </span>
-                        </div>
-                        <div className="flex justify-between">
-                            <span className="text-sm text-gray-500 dark:text-gray-400">
-                                Validade
-                            </span>
-                            <span className="font-medium text-gray-900 dark:text-white">
-                                {validationResult?.expiryDate || 'N/A'}
-                            </span>
-                        </div>
-                    </div>
-                </div>
-
-                <div className="rounded-lg bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 p-4">
-                    <p className="text-sm text-blue-800 dark:text-blue-200">
-                        <strong>Atenção:</strong> Ao confirmar, iniciaremos a captura
-                        automática de documentos fiscais dos últimos 90 dias na SEFAZ.
-                    </p>
-                </div>
+            <div className="space-y-2">
+                <h2 className="text-2xl font-bold">Tudo Pronto!</h2>
+                <p className="text-gray-600">Agora só falta ativar a captura automática de documentos do SEFAZ.</p>
             </div>
-
-            <div className="flex gap-4">
-                <Button
-                    type="button"
-                    variant="outline"
-                    onClick={onBack}
-                    className="flex-1 border-gray-300 dark:border-gray-600"
-                >
-                    <ChevronLeft className="w-5 h-5 mr-2" />
-                    Voltar
-                </Button>
-                <Button
-                    type="button"
-                    onClick={onConfirm}
-                    disabled={isActivating}
-                    className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-6 text-lg font-semibold"
-                >
-                    {isActivating ? (
-                        <>
-                            <Loader2 className="w-5 h-5 animate-spin mr-2" />
-                            Ativando...
-                        </>
-                    ) : (
-                        <>
-                            Confirmar e Iniciar
-                            <Rocket className="w-5 h-5 ml-2" />
-                        </>
-                    )}
-                </Button>
-            </div>
+            <Button onClick={handleActivate} disabled={isActivating} className="w-full bg-emerald-600 py-8 text-xl font-bold shadow-lg shadow-emerald-200">
+                {isActivating ? <Loader2 className="animate-spin" /> : "Ativar Captura Automática"}
+            </Button>
         </div>
     );
 }
@@ -663,220 +258,86 @@ function StepFour({
 // ============================================================================
 
 const steps = [
-    { id: 1, title: 'Dados da Empresa', icon: Building2 },
-    { id: 2, title: 'Certificado', icon: FileKey },
-    { id: 3, title: 'Validação', icon: CheckCircle },
-    { id: 4, title: 'Ativação', icon: Rocket },
+    { id: 1, title: 'Upload A1', icon: FileKey },
+    { id: 2, title: 'Confirmação', icon: Building2 },
+    { id: 3, title: 'Ativação', icon: Rocket },
 ] as const;
 
-export function OnboardingWizard() {
+export function OnboardingWizard({ onSuccess }: { onSuccess?: () => void }) {
     const router = useRouter();
-    const [currentStep, setCurrentStep] = useState<OnboardingStep>(1);
+    const [currentStep, setCurrentStep] = useState<number>(1);
     const [isLoading, setIsLoading] = useState(false);
-    const [isActivating, setIsActivating] = useState(false);
     const [clientId, setClientId] = useState<string | null>(null);
 
-    const [companyData, setCompanyData] = useState<CompanyData>({
-        cnpj: '',
-        razaoSocial: '',
-        nomeFantasia: '',
-        regimeTributario: 'NORMAL',
-    });
+    // Temp storage for A1 until completion
+    const [extracted, setExtracted] = useState<any>(null);
+    const [pfxFile, setPfxFile] = useState<File | null>(null);
+    const [pfxPass, setPfxPass] = useState('');
 
-    const [certificateData, setCertificateData] = useState<CertificateData>({
-        file: null,
-        password: '',
-    });
-
-    const [validationResult, setValidationResult] = useState<ValidationResult | null>(null);
-
-    const handleStep1Submit = async () => {
-        setIsLoading(true);
-        try {
-            const response = await fetch('/api/onboarding/step1', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    cnpj: companyData.cnpj.replace(/\D/g, ''),
-                    razaoSocial: companyData.razaoSocial,
-                    nomeFantasia: companyData.nomeFantasia || null,
-                    regimeTributario: companyData.regimeTributario,
-                }),
-            });
-
-            if (!response.ok) {
-                const error = await response.json();
-                throw new Error(error.error || 'Falha ao criar cliente');
-            }
-
-            const result = await response.json();
-            setClientId(result.client.id);
-            setCurrentStep(2);
-        } catch (error) {
-            alert(error instanceof Error ? error.message : 'Erro desconhecido');
-        } finally {
-            setIsLoading(false);
-        }
+    const handleExtracted = (data: any, file: File, pass: string) => {
+        setExtracted(data);
+        setPfxFile(file);
+        setPfxPass(pass);
+        setCurrentStep(2);
     };
 
-    const handleStep2Submit = async () => {
-        if (!certificateData.file || !clientId) return;
-
-        setIsLoading(true);
-        try {
-            const formData = new FormData();
-            formData.append('certificate', certificateData.file);
-            formData.append('clientId', clientId);
-            formData.append('password', certificateData.password);
-
-            const response = await fetch('/api/onboarding/step2', {
-                method: 'POST',
-                body: formData,
-            });
-
-            if (!response.ok) {
-                const error = await response.json();
-                throw new Error(error.error || 'Falha na validação do certificado');
-            }
-
-            const result = await response.json();
-
-            setValidationResult({
-                isValid: result.valid,
-                cnpjMatch: result.cnpjMatch,
-                certificateValid: result.certificateValid,
-                expiryDate: result.expiryDate,
-                sefazStatus: result.sefazStatus,
-                message: result.message,
-            });
-
-            setCurrentStep(3);
-        } catch (error) {
-            alert(error instanceof Error ? error.message : 'Erro desconhecido');
-        } finally {
-            setIsLoading(false);
-        }
+    const handleComplete = (result: any) => {
+        setClientId(result.clientId);
+        setCurrentStep(3);
     };
 
-    const handleActivate = async () => {
-        if (!clientId) return;
-
-        setIsActivating(true);
-        try {
-            const response = await fetch('/api/onboarding/activate', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ clientId }),
-            });
-
-            if (!response.ok) {
-                const error = await response.json();
-                throw new Error(error.error || 'Falha na ativação');
-            }
-
-            // Success - redirect to client detail page
+    const handleDone = () => {
+        if (onSuccess) {
+            onSuccess();
+        } else {
             router.push(`/clientes/${clientId}`);
-        } catch (error) {
-            alert(error instanceof Error ? error.message : 'Erro desconhecido');
-            setIsActivating(false);
-        }
-    };
-
-    const goToPreviousStep = () => {
-        if (currentStep > 1) {
-            setCurrentStep((currentStep - 1) as OnboardingStep);
         }
     };
 
     return (
         <div className="max-w-2xl mx-auto">
             {/* Stepper Bar */}
-            <div className="mb-8">
-                <div className="flex items-center justify-between">
-                    {steps.map((step, index) => {
+            <div className="mb-12">
+                <div className="flex items-center justify-between relative">
+                    <div className="absolute top-1/2 left-0 w-full h-0.5 bg-gray-100 dark:bg-gray-800 -translate-y-1/2 -z-10" />
+                    {steps.map((step) => {
                         const Icon = step.icon;
-                        const isCompleted = currentStep > step.id;
-                        const isCurrent = currentStep === step.id;
-
+                        const isActive = currentStep === step.id;
+                        const isDone = currentStep > step.id;
                         return (
-                            <div key={step.id} className="flex items-center">
-                                <div
-                                    className={`flex items-center justify-center w-10 h-10 rounded-full border-2 transition-all duration-200 ${isCompleted
-                                        ? 'bg-emerald-600 border-emerald-600 text-white'
-                                        : isCurrent
-                                            ? 'border-emerald-600 text-emerald-600 bg-white dark:bg-gray-800'
-                                            : 'border-gray-300 dark:border-gray-600 text-gray-400'
-                                        }`}
-                                >
-                                    {isCompleted ? (
-                                        <Check className="w-5 h-5" />
-                                    ) : (
-                                        <Icon className="w-5 h-5" />
-                                    )}
+                            <div key={step.id} className="flex flex-col items-center gap-2 bg-white dark:bg-gray-900 px-4">
+                                <div className={`w-12 h-12 rounded-full flex items-center justify-center transition-all ${isDone ? 'bg-emerald-600 text-white' : isActive ? 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 ring-4 ring-emerald-50 dark:ring-emerald-900/20' : 'bg-gray-50 dark:bg-gray-800 text-gray-400'}`}>
+                                    {isDone ? <Check size={24} /> : <Icon size={24} />}
                                 </div>
-                                {index < steps.length - 1 && (
-                                    <div
-                                        className={`w-12 sm:w-24 h-1 mx-2 transition-all duration-200 ${currentStep > step.id
-                                            ? 'bg-emerald-600'
-                                            : 'bg-gray-300 dark:bg-gray-600'
-                                            }`}
-                                    />
-                                )}
+                                <span className={`text-xs font-bold uppercase tracking-wider ${isActive ? 'text-emerald-700 dark:text-emerald-400' : 'text-gray-400'}`}>{step.title}</span>
                             </div>
                         );
                     })}
                 </div>
-                <div className="flex justify-between mt-2">
-                    {steps.map((step) => (
-                        <span
-                            key={step.id}
-                            className={`text-xs font-medium ${currentStep === step.id
-                                ? 'text-emerald-600 dark:text-emerald-400'
-                                : 'text-gray-500 dark:text-gray-400'
-                                }`}
-                        >
-                            {step.title}
-                        </span>
-                    ))}
-                </div>
             </div>
 
             {/* Step Content */}
-            <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 sm:p-8">
+            <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-xl shadow-gray-200/50 dark:shadow-none border border-gray-100 dark:border-gray-800 p-8">
                 {currentStep === 1 && (
-                    <StepOne
-                        data={companyData}
-                        onChange={(data) => setCompanyData(prev => ({ ...prev, ...data }))}
-                        onNext={handleStep1Submit}
-                        isLoading={isLoading}
-                    />
+                    <StepA1Upload onExtracted={handleExtracted} isLoading={isLoading} />
                 )}
-                {currentStep === 2 && (
-                    <StepTwo
-                        data={certificateData}
-                        onChange={(data) => setCertificateData(prev => ({ ...prev, ...data }))}
-                        onNext={handleStep2Submit}
-                        onBack={goToPreviousStep}
-                        isLoading={isLoading}
+                {currentStep === 2 && (extracted && pfxFile) && (
+                    <StepConfirmData
+                        extracted={extracted}
+                        file={pfxFile}
+                        password={pfxPass}
+                        onComplete={handleComplete}
+                        onBack={() => setCurrentStep(1)}
                     />
                 )}
                 {currentStep === 3 && (
-                    <StepThree
-                        result={validationResult}
-                        isValidating={isLoading}
-                        onBack={goToPreviousStep}
-                        onNext={() => setCurrentStep(4)}
-                    />
+                    <StepActivation clientId={clientId!} onDone={handleDone} />
                 )}
-                {currentStep === 4 && (
-                    <StepFour
-                        companyData={companyData}
-                        validationResult={validationResult}
-                        onBack={goToPreviousStep}
-                        onConfirm={handleActivate}
-                        isActivating={isActivating}
-                    />
-                )}
+            </div>
+
+            {/* Help text */}
+            <div className="mt-8 text-center">
+                <p className="text-sm text-gray-500">Precisa de ajuda? <a href="#" className="text-emerald-600 font-medium underline">Consulte nossa central</a></p>
             </div>
         </div>
     );

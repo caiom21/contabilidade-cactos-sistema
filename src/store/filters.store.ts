@@ -6,6 +6,8 @@ export interface DocumentFilters {
   clientId: string | null;
   documentType: DocumentType | null;
   status: DocumentStatus | null;
+  categoryId: string | null;
+  portfolioId: string | null;
   dueDateFrom: Date | null;
   dueDateTo: Date | null;
   page: number;
@@ -18,6 +20,8 @@ interface FiltersState {
   setClientId: (clientId: string | null) => void;
   setDocumentType: (type: DocumentType | null) => void;
   setStatus: (status: DocumentStatus | null) => void;
+  setCategoryId: (id: string | null) => void;
+  setPortfolioId: (id: string | null) => void;
   setDateRange: (from: Date | null, to: Date | null) => void;
   setPage: (page: number) => void;
   resetFilters: () => void;
@@ -28,6 +32,8 @@ const defaultFilters: DocumentFilters = {
   clientId: null,
   documentType: null,
   status: null,
+  categoryId: null,
+  portfolioId: null,
   dueDateFrom: null,
   dueDateTo: null,
   page: 1,
@@ -48,6 +54,12 @@ export const useFiltersStore = create<FiltersState>((set) => ({
 
   setStatus: (status) =>
     set((s) => ({ filters: { ...s.filters, status, page: 1 } })),
+
+  setCategoryId: (categoryId) =>
+    set((s) => ({ filters: { ...s.filters, categoryId, page: 1 } })),
+
+  setPortfolioId: (portfolioId) =>
+    set((s) => ({ filters: { ...s.filters, portfolioId, page: 1 } })),
 
   setDateRange: (dueDateFrom, dueDateTo) =>
     set((s) => ({ filters: { ...s.filters, dueDateFrom, dueDateTo, page: 1 } })),

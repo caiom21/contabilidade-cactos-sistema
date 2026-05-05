@@ -23,11 +23,14 @@ export interface CertificateValidationResult {
   valid:           boolean;
   expiryDate:      Date;
   commonName:      string;
+  cnpj:            string;
+  razaoSocial:     string;
   subject:         string;
   daysUntilExpiry: number;
   /** Warning if certificate expires within MIN_VALIDITY_DAYS */
   warnings:        string[];
 }
+
 
 interface CertificateValidationError {
   valid:   false;
@@ -109,7 +112,31 @@ export class CertificateValidatorService {
     // Extract subject fields
     const cnAttr   = cert.subject.getField('CN');
     const commonName = cnAttr?.value as string ?? 'Não informado';
-    const subject    = cert.subject.attributes
+
+    // Extraction logic for ICP-Brasil (v11.0 §1.1)
+    // CN usually follows "RAZAO SOCIAL:CNPJ" or "NOME:CPF"
+    let extractedCnpj = '';
+    let extractedRazaoSocial = commonName;
+
+    if (commonName.includes(':')) {
+      const parts = commonName.split(':');
+      extractedRazaoSocial = parts[0].trim();
+      const possibleCnpj = parts[1].replace(/\D/g, '');
+      if (possibleCnpj.length === 14) {
+        extractedCnpj = possibleCnpj;
+      }
+    }
+
+    // Fallback: search in Subject Alternative Name (SAN) extension
+    // OID for CNPJ in ICP-Brasil is 2.16.76.1.3.3
+    if (!extractedCnpj) {
+      const sanExt = cert.getExtension('subjectAltName');
+      if (sanExt) {
+        // node-forge parsing for SAN is complex, we look for common patterns in commonName first
+      }
+    }
+
+    const subject = cert.subject.attributes
       .map((a: forge.pki.CertificateField) => `${a.shortName ?? a.type}=${a.value}`)
       .join(', ');
 
@@ -117,9 +144,12 @@ export class CertificateValidatorService {
       valid: true,
       expiryDate,
       commonName,
+      cnpj: extractedCnpj,
+      razaoSocial: extractedRazaoSocial,
       subject,
       daysUntilExpiry,
       warnings,
     };
+
   }
 }

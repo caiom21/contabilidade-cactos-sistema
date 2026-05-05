@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/table";
 
 interface Column<T> {
-  header: string;
+  header: React.ReactNode;
   accessorKey: keyof T | string;
   cell?: (item: T) => React.ReactNode;
   className?: string;
@@ -25,6 +25,7 @@ interface AdaptiveTableProps<T> {
   isLoading?: boolean;
   emptyMessage?: string;
   className?: string;
+  getRowClassName?: (item: T) => string;
 }
 
 export function AdaptiveTable<T extends { id: string | number }>({
@@ -34,6 +35,7 @@ export function AdaptiveTable<T extends { id: string | number }>({
   isLoading,
   emptyMessage = "Nenhum resultado encontrado.",
   className,
+  getRowClassName,
 }: AdaptiveTableProps<T>) {
   if (isLoading) {
     return (
@@ -74,7 +76,8 @@ export function AdaptiveTable<T extends { id: string | number }>({
                   key={item.id}
                   className={cn(
                     "cursor-pointer transition-colors duration-200 hover:bg-neutral-500/5",
-                    onRowClick && "active:bg-neutral-500/10"
+                    onRowClick && "active:bg-neutral-500/10",
+                    getRowClassName?.(item)
                   )}
                   onClick={() => onRowClick?.(item)}
                 >

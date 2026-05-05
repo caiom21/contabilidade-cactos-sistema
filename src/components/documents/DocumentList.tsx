@@ -2,27 +2,18 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Eye, Download, Trash2, FileText, Archive, Zap, ShieldCheck } from "lucide-react";
+import { Eye, Download, Trash2, Zap, ShieldCheck, Calculator, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useQueryClient } from "@tanstack/react-query";
 import { Badge } from "@/components/ui/badge";
 import { StatusBadge } from "./StatusBadge";
 import { toast } from "sonner";
-import { EmptyState } from "@/components/shared/EmptyState";
-import { Skeleton } from "@/components/ui/skeleton";
 import { formatDate, formatFileSize } from "@/lib/utils/formatters";
+import { formatMoney } from "@/lib/utils/money";
 import { cn } from "@/lib/utils";
-import { ExtractionReviewModal } from "./ExtractionReviewModal";
-import type { Document, Client, User, DocumentType, DocumentStatus } from "@prisma/client";
+import { ExtractionReviewModal, type ExtractedData } from "./ExtractionReviewModal";
+import type { Document, Client, User } from "@prisma/client";
 
 type DocumentWithRelations = Document & {
   client: Pick<Client, "id" | "nomeRazaoSocial" | "cnpj">;
@@ -52,7 +43,7 @@ export function DocumentList({
 }: DocumentListProps) {
   const queryClient = useQueryClient();
   const [reviewOpen, setReviewOpen] = useState(false);
-  const [reviewData, setReviewData] = useState<any>(null);
+  const [reviewData, setReviewData] = useState<ExtractedData | null>(null);
   const [reviewStatus, setReviewStatus] = useState<"OK" | "METADATA_MISMATCH" | "DUPLICATE">("OK");
   const [expectedCnpj, setExpectedCnpj] = useState<string>("");
 
@@ -60,7 +51,13 @@ export function DocumentList({
 
   const columns = [
     {
-      header: "",
+      header: (
+        <Checkbox
+          checked={allSelected}
+          onCheckedChange={() => onToggleAll()}
+          aria-label="Selecionar todos"
+        />
+      ),
       accessorKey: "select",
       className: "w-10",
       cell: (doc: DocumentWithRelations) => (
@@ -130,6 +127,51 @@ export function DocumentList({
       ),
     },
     {
+      header: "Auditoria",
+      accessorKey: "divergenceValue",
+      cell: (doc: DocumentWithRelations) => {
+        const divergence = doc.divergenceValue ?? 0n;
+        const hasDivergence = divergence !== 0n;
+        const isUnderpaid = divergence > 0n;
+        const isAudited = !!doc.auditedAt;
+
+        if (!isAudited) {
+          return (
+            <div className="flex items-center gap-2 text-muted-foreground/50 opacity-50">
+              <Calculator className="w-3.5 h-3.5" />
+              <span className="text-[10px] uppercase font-black tracking-widest">Pendente</span>
+            </div>
+          );
+        }
+
+        return (
+          <div className="flex flex-col gap-0.5 min-w-[120px] group">
+            <div className="flex items-center gap-1.5">
+              {!hasDivergence ? (
+                <ShieldCheck className="w-3.5 h-3.5 text-green-500" />
+              ) : isUnderpaid ? (
+                <AlertTriangle className="w-3.5 h-3.5 text-destructive" />
+              ) : (
+                <Zap className="w-3.5 h-3.5 text-blue-500 fill-current" />
+              )}
+              <span className={cn(
+                "text-sm font-black font-mono tracking-tighter",
+                !hasDivergence ? "text-green-500" : isUnderpaid ? "text-destructive" : "text-blue-500"
+              )}>
+                {!hasDivergence ? "R$ 0,00" : (divergence > 0n ? "+" : "") + formatMoney(divergence)}
+              </span>
+            </div>
+            <span className={cn(
+              "text-[9px] uppercase tracking-widest font-black opacity-80 pl-5",
+              !hasDivergence ? "text-green-500/80" : isUnderpaid ? "text-destructive/80" : "text-blue-500/80"
+            )}>
+              {!hasDivergence ? "Conforme" : isUnderpaid ? "Diferença" : "Oportunidade"}
+            </span>
+          </div>
+        );
+      },
+    },
+    {
       header: "Status",
       accessorKey: "status",
       cell: (doc: DocumentWithRelations) => (
@@ -148,6 +190,7 @@ export function DocumentList({
             render={<Link href={`/documentos/${doc.id}`} />}
             aria-label={`Ver ${doc.fileName}`}
             className="h-8 w-8 hover:bg-primary/10 hover:text-primary interactive"
+            onClick={(e) => e.stopPropagation()}
           >
             <Eye className="w-4 h-4" aria-hidden="true" />
           </Button>
@@ -156,20 +199,10 @@ export function DocumentList({
             size="icon"
             aria-label={`Baixar ${doc.fileName}`}
             className="h-8 w-8 hover:bg-primary/10 hover:text-primary interactive"
+            onClick={(e) => e.stopPropagation()}
           >
             <Download className="w-4 h-4" aria-hidden="true" />
           </Button>
-          {onDelete && (
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10 interactive"
-              aria-label={`Excluir ${doc.fileName}`}
-              onClick={() => onDelete(doc.id)}
-            >
-              <Trash2 className="w-4 h-4" aria-hidden="true" />
-            </Button>
-          )}
           {doc.status === "SCANNING" && (
             <Button
               variant="ghost"
@@ -200,24 +233,6 @@ export function DocumentList({
               <ShieldCheck className="w-4 h-4" aria-hidden="true" />
             </Button>
           )}
-          {(doc.fileName.toLowerCase().endsWith(".xml") || doc.mimeType.includes("xml")) && doc.status !== "SCANNING" && (
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={async () => {
-                const promise = fetch(`/api/documents/${doc.id}/sync`, { method: "POST" });
-                toast.promise(promise, {
-                  loading: "Sincronizando inteligência...",
-                  success: "Cálculo sincronizado!",
-                  error: (err) => `Erro: ${err.message || "Falha na sincronização"}`,
-                });
-              }}
-              className="h-8 w-8 hover:bg-primary/10 hover:text-primary animate-pulse-subtle interactive"
-              title="Sincronizar Inteligência Contábil"
-            >
-              <Zap className="w-4 h-4 fill-primary/20" aria-hidden="true" />
-            </Button>
-          )}
         </div>
       ),
     },
@@ -229,7 +244,12 @@ export function DocumentList({
         data={documents}
         columns={columns}
         isLoading={isLoading}
-        onRowClick={(doc) => {/* Navigation or detail logic */ }}
+        onRowClick={(doc) => onToggleSelect(doc.id)}
+        getRowClassName={(doc) => 
+          selected.includes(doc.id) 
+            ? "bg-primary/5 border-l-4 border-primary !hover:bg-primary/10 transition-all duration-300" 
+            : "border-l-4 border-transparent"
+        }
         emptyMessage="Nenhum documento encontrado."
       />
 

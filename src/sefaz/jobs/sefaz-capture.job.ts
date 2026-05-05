@@ -17,7 +17,7 @@ export async function runSefazCaptureJob(): Promise<void> {
         expiryDate: { gt: new Date() },
       },
     },
-    select: { id: true, nomeRazaoSocial: true },
+    select: { id: true, nomeRazaoSocial: true, responsibleUserId: true },
   });
 
   console.info(`[SefazCaptureJob] ${clients.length} cliente(s) elegíveis para captura.`);
@@ -40,7 +40,7 @@ export async function runSefazCaptureJob(): Promise<void> {
         await createAuditLog({
           action: 'SYSTEM_UPDATE',
           resource: 'SEFAZ_CAPTURE',
-          userId: '00000000-0000-0000-0000-000000000000',
+          userId: client.responsibleUserId,
           details: { event: 'SEFAZ_CAPTURE_JOB_COMPLETED', ...result } as unknown as Record<string, unknown>,
         });
       } catch (e) {
@@ -53,7 +53,7 @@ export async function runSefazCaptureJob(): Promise<void> {
         await createAuditLog({
           action: 'SYSTEM_ERROR',
           resource: 'SEFAZ_CAPTURE',
-          userId: '00000000-0000-0000-0000-000000000000',
+          userId: client.responsibleUserId,
           details: {
             event: 'SEFAZ_CAPTURE_JOB_FAILED',
             error: (err as Error).message,

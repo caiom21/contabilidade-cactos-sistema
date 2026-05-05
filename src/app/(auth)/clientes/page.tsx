@@ -7,9 +7,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { ClientList } from "@/components/clients/ClientList";
-import { ClientForm } from "@/components/clients/ClientForm";
+import { OnboardingWizard } from "@/components/onboarding/OnboardingWizard";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useDebounce } from "@/hooks/useDebounce";
-import { useState as useLocalState } from "react";
 
 export default function ClientesPage() {
   const [formOpen, setFormOpen] = useState(false);
@@ -63,7 +63,14 @@ export default function ClientesPage() {
 
       <ClientList clients={clients} isLoading={isLoading} />
 
-      <ClientForm open={formOpen} onOpenChange={setFormOpen} />
+      <Dialog open={formOpen} onOpenChange={setFormOpen}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Onboarding de Cliente (A1-First)</DialogTitle>
+          </DialogHeader>
+          <OnboardingWizard onSuccess={() => setFormOpen(false)} />
+        </DialogContent>
+      </Dialog>
     </PageContainer>
   );
 }

@@ -87,73 +87,74 @@ model Client {
 }
 
 model Document {
-  fileName           String                   @map("file_name")
-  fileSize           Int                      @map("file_size")
-  mimeType           String                   @map("mime_type")
-  storagePath        String                   @map("storage_path")
+  fileName            String                   @map("file_name")
+  fileSize            Int                      @map("file_size")
+  mimeType            String                   @map("mime_type")
+  storagePath         String                   @map("storage_path")
   /// @deprecated Use categoryId instead. Mantido para compatibilidade.
-  documentType       DocumentType             @map("document_type")
-  status             DocumentStatus           @default(PENDENTE)
-  dueDate            DateTime?                @map("due_date")
-  competencia        DateTime?
-  tags               String[]                 @default([])
-  versionOf          String?                  @map("version_of") @db.Uuid
-  versionNumber      Int                      @default(1) @map("version_number") @db.SmallInt
-  searchVector       Unsupported("tsvector")? @map("search_vector")
-  categoryId         String?                  @map("category_id") @db.Uuid
-  extraMetadata      Json?                    @default("{}") @map("extra_metadata")
-  archived           Boolean                  @default(false)
-  archivedAt         DateTime?                @map("archived_at")
-  createdAt          DateTime                 @default(now()) @map("created_at")
-  updatedAt          DateTime                 @updatedAt @map("updated_at")
-  id                 String                   @id @default(uuid()) @db.Uuid
-  clientId           String                   @map("client_id") @db.Uuid
-  uploadedById       String                   @map("uploaded_by_id") @db.Uuid
-  accessKey          String?                  @unique @map("access_key")
+  documentType        DocumentType             @map("document_type")
+  status              DocumentStatus           @default(PENDENTE)
+  dueDate             DateTime?                @map("due_date")
+  competencia         DateTime?
+  tags                String[]                 @default([])
+  versionOf           String?                  @map("version_of") @db.Uuid
+  versionNumber       Int                      @default(1) @map("version_number") @db.SmallInt
+  searchVector        Unsupported("tsvector")? @map("search_vector")
+  categoryId          String?                  @map("category_id") @db.Uuid
+  extraMetadata       Json?                    @default("{}") @map("extra_metadata")
+  archived            Boolean                  @default(false)
+  archivedAt          DateTime?                @map("archived_at")
+  createdAt           DateTime                 @default(now()) @map("created_at")
+  updatedAt           DateTime                 @updatedAt @map("updated_at")
+  id                  String                   @id @default(uuid()) @db.Uuid
+  clientId            String                   @map("client_id") @db.Uuid
+  uploadedById        String                   @map("uploaded_by_id") @db.Uuid
+  accessKey           String?                  @unique @map("access_key")
   /// @since v6.0 - Anti-duplicidade de NFe
-  nfeAccessKey       String?                  @unique @map("nfe_access_key") @db.VarChar(44)
+  nfeAccessKey        String?                  @unique @map("nfe_access_key") @db.VarChar(44)
   /// @since v6.0 - Status da extração automática
-  parseStatus        String?                  @map("parse_status") @db.VarChar(30)
-  auditStatus        String                   @default("pending") @map("audit_status") @db.VarChar(20)
-  calculatedIcms     BigInt?                  @map("calculated_icms_centavos")
-  divergenceValue    BigInt?                  @map("divergence_value_centavos")
-  needsContestation  Boolean                  @default(false) @map("needs_contestation")
+  parseStatus         String?                  @map("parse_status") @db.VarChar(30)
+  auditStatus         String                   @default("pending") @map("audit_status") @db.VarChar(20)
+  calculatedIcms      BigInt?                  @map("calculated_icms_centavos")
+  divergenceValue     BigInt?                  @map("divergence_value_centavos")
+  needsContestation   Boolean                  @default(false) @map("needs_contestation")
   /// @since v8.0 - Auditoria Externa e Contestação
-  selectedUf         String?                  @map("selected_uf") @db.VarChar(2)
-  supplierId         String?                  @map("supplier_id") @db.Uuid
-  systaxCacheHit     Boolean                  @default(false) @map("systax_cache_hit")
+  selectedUf          String?                  @map("selected_uf") @db.VarChar(2)
+  supplierId          String?                  @map("supplier_id") @db.Uuid
+  systaxCacheHit      Boolean                  @default(false) @map("systax_cache_hit")
   /// @since v9.0 - Systax Integration
-  systaxLogId        String?                  @map("systax_log_id") @db.Uuid
-  systaxQueriedAt    DateTime?                @map("systax_queried_at") @db.Timestamptz(6)
-  auditedAt          DateTime?                @map("audited_at") @db.Timestamptz(6)
+  systaxLogId         String?                  @map("systax_log_id") @db.Uuid
+  systaxQueriedAt     DateTime?                @map("systax_queried_at") @db.Timestamptz(6)
+  auditedAt           DateTime?                @map("audited_at") @db.Timestamptz(6)
   /// @since v10.0 - Revisão e Captura Automática
-  isReviewed         Boolean                  @default(false) @map("is_reviewed")
-  reviewedAt         DateTime?                @map("reviewed_at") @db.Timestamptz(6)
-  reviewedByUserId   String?                  @map("reviewed_by_user_id") @db.Uuid
-  sourceType         String                   @default("MANUAL_UPLOAD") @map("source_type") @db.VarChar(30)
+  isReviewed          Boolean                  @default(false) @map("is_reviewed")
+  reviewedAt          DateTime?                @map("reviewed_at") @db.Timestamptz(6)
+  reviewedByUserId    String?                  @map("reviewed_by_user_id") @db.Uuid
+  sourceType          String                   @default("MANUAL_UPLOAD") @map("source_type") @db.VarChar(30)
   /// @since v11.0 - Armazenamento do XML bruto para reprocessamento
-  rawXml             String?                  @db.Text @map("raw_xml")
+  rawXml              String?                  @map("raw_xml") @db.Text
   /// @since v11.0 - CactosTaxEngine — oportunidade de recuperação de crédito
-  recoveryOpportunity Boolean                 @default(false) @map("recovery_opportunity")
+  recoveryOpportunity Boolean                  @default(false) @map("recovery_opportunity")
   /// @since v11.0 - Decreto/fundamentação aplicada pelo motor
-  decretoAplicado    String?                  @map("decreto_aplicado") @db.VarChar(100)
-  
+  decretoAplicado     String?                  @map("decreto_aplicado") @db.VarChar(100)
+
   /// @since v11.0 - Colunas de precisão monetária (BigInt centavos) extraídas de extraMetadata
-  totalValue         BigInt?                  @map("total_value_centavos")
-  bcIcms             BigInt?                  @map("bc_icms_centavos")
-  vIcms              BigInt?                  @map("v_icms_centavos")
-  vIcmsSt            BigInt?                  @map("v_icms_st_centavos")
-  vIpi               BigInt?                  @map("v_ipi_centavos")
+  totalValue BigInt? @map("total_value_centavos")
+  bcIcms     BigInt? @map("bc_icms_centavos")
+  vIcms      BigInt? @map("v_icms_centavos")
+  vIcmsSt    BigInt? @map("v_icms_st_centavos")
+  vIpi       BigInt? @map("v_ipi_centavos")
+  vOutro     BigInt? @map("v_outro_centavos")
 
   auditJobs          AuditJob[]
   contestationDrafts ContestationDraft[]
-  category           DocumentCategory?        @relation(fields: [categoryId], references: [id])
-  client             Client                   @relation(fields: [clientId], references: [id])
-  reviewedBy         User?                    @relation("DocumentReviewer", fields: [reviewedByUserId], references: [id])
-  supplier           Supplier?                @relation(fields: [supplierId], references: [id])
-  uploadedBy         User                     @relation(fields: [uploadedById], references: [id])
-  versionOfDoc       Document?                @relation("DocumentVersions", fields: [versionOf], references: [id])
-  versions           Document[]               @relation("DocumentVersions")
+  category           DocumentCategory?   @relation(fields: [categoryId], references: [id])
+  client             Client              @relation(fields: [clientId], references: [id])
+  reviewedBy         User?               @relation("DocumentReviewer", fields: [reviewedByUserId], references: [id])
+  supplier           Supplier?           @relation(fields: [supplierId], references: [id])
+  uploadedBy         User                @relation(fields: [uploadedById], references: [id])
+  versionOfDoc       Document?           @relation("DocumentVersions", fields: [versionOf], references: [id])
+  versions           Document[]          @relation("DocumentVersions")
   systaxQueryLogs    SystaxQueryLog[]
   parseJobs          XmlParseJob[]
 
@@ -486,20 +487,20 @@ model TaxRule {
 /// @since v11.0 - Catálogo de incentivos fiscais disponíveis em PE.
 /// Ex: PRODEPE (crédito presumido), Cesta Básica (redução BC), DIFAL isento.
 model TaxBenefit {
-  id             String           @id @default(uuid()) @db.Uuid
+  id             String             @id @default(uuid()) @db.Uuid
   /// PRODEPE | CESTA_BASICA | DIFAL_ISENCAO | CREDITO_PRESUMIDO | REDUCAO_ABC
-  tipo           String           @db.VarChar(30)
+  tipo           String             @db.VarChar(30)
   /// Ex: "PRODEPE — Mesorregião Agreste"
-  nome           String           @db.VarChar(100)
-  descricao      String?          @db.Text
+  nome           String             @db.VarChar(100)
+  descricao      String?            @db.Text
   /// Percentual do benefício em bps
   /// PRODEPE: crédito presumido (ex: 7500 = 75% do saldo devedor)
   /// CESTA_BASICA: redução de base (ex: 3333 = 33,33%)
   percentual     Int
-  decretoNumero  String?          @map("decreto_numero") @db.VarChar(50)
-  validFrom      DateTime         @map("valid_from") @db.Timestamptz(6)
-  validUntil     DateTime?        @map("valid_until") @db.Timestamptz(6)
-  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  decretoNumero  String?            @map("decreto_numero") @db.VarChar(50)
+  validFrom      DateTime           @map("valid_from") @db.Timestamptz(6)
+  validUntil     DateTime?          @map("valid_until") @db.Timestamptz(6)
+  createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
   clientBenefits ClientTaxBenefit[]
 
   @@map("tax_benefits")

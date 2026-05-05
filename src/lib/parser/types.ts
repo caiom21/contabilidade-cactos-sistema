@@ -37,8 +37,10 @@ export interface FiscalDocumentData {
     totalValue: bigint;
     vProd: bigint;
     vIcms: bigint;
+    vIcmsSt: bigint;
     vIss: bigint;
     vIpi: bigint;
+    vOutro: bigint;
     bcIcms: bigint;
     aliqIcmsRef?: number;
   };

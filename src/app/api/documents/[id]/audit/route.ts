@@ -30,8 +30,17 @@ export const POST = withAuth('UPDATE', 'DOCUMENT', async (req: NextRequest, ctx,
       return NextResponse.json({ error: 'Documento não encontrado' }, { status: 404 });
     }
 
+    const body = await req.json().catch(() => ({}));
+    
+    // Map UI config to engine format
+    const overrides: any = {
+      ufDestino: "PE" // Foco inicial do sistema Cactos (PE)
+    };
+    if (body.regime === "SIMPLES") overrides.regimeTributario = "SIMPLES_NACIONAL";
+    if (body.regime === "NORMAL")  overrides.regimeTributario = "NORMAL";
+
     // Run proprietary tax engine — no external HTTP calls
-    const result = await runCactosAudit(id, document.clientId);
+    const result = await runCactosAudit(id, document.clientId, overrides);
 
     return NextResponse.json({
       documentId:          result.documentId,
@@ -39,6 +48,7 @@ export const POST = withAuth('UPDATE', 'DOCUMENT', async (req: NextRequest, ctx,
       icmsXml:             result.icmsXml.toString(),
       icmsCalculado:       result.icmsCalculado.toString(),
       divergenciaCentavos: result.divergencia.toString(),
+      divergenciaAbsoluta: result.divergenciaAbsoluta.toString(),
       needsContestation:   result.needsContestation,
       recoveryOpportunity: result.recoveryOpportunity,
       decretoAplicado:     result.decretoAplicado,

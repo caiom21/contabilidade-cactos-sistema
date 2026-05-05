@@ -14,6 +14,7 @@ class FiscalParserFactory {
       isArray: (name) => ["det", "CNPJ", "NCM"].includes(name),
       parseTagValue: true,
       trimValues: true,
+      removeNSPrefix: true,
     });
 
     this.strategies = [

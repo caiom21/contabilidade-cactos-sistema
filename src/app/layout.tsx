@@ -6,6 +6,7 @@ import { QueryProvider } from "@/components/providers/query-provider";
 import { SessionProvider } from "@/components/providers/session-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { NotificationProvider } from "@/components/providers/notification-provider";
+import { SelectionThemeHandler } from "@/components/providers/selection-theme-provider";
 
 const fontSans = Inter({
   variable: "--font-sans",
@@ -52,6 +53,7 @@ export default function RootLayout({
           <SessionProvider>
             <QueryProvider>
               <NotificationProvider>
+                <SelectionThemeHandler />
                 {children}
                 <Toaster richColors closeButton position="top-right" />
               </NotificationProvider>

@@ -79,33 +79,34 @@ export async function buildEngineInput(
     bcIcms?: bigint | null;
     vIcmsSt?: bigint | null;
   },
-  overrides?: Partial<Pick<TaxEngineInput, 'regimeTributario' | 'hipoteseSimples' | 'ufDestino'>>,
+  overrides?: Partial<Pick<TaxEngineInput, 'regimeTributario' | 'hipoteseSimples' | 'ufDestino' | 'benefits'>>,
 ): Promise<TaxEngineInput> {
   const ncm     = toStr(meta.ncm, '00000000');
   const uf_dest = toStr(meta.uf_destinatario, 'PE');
-
+ 
   return {
     // Monetary values (Prioritize dedicated BigInt columns, fallback to JSON parsing)
     valorMercadoria: documentData?.totalValue ?? toCentavos(meta.valor_mercadoria_centavos ?? meta.valorTotal),
     valorIpi:        documentData?.vIpi ?? toCentavos(meta.valor_ipi_centavos ?? meta.valorIpi),
     icmsXml:         documentData?.vIcms ?? toCentavos(meta.icms_origem_centavos ?? meta.valorIcms),
     freteValor:      toCentavos(meta.frete_centavos), // Currently not migrated to dedicated column
-
+ 
     // Product
     ncm:       ncm,
     cest:      toStr(meta.cest) || undefined,
     cstOrigem: toStr(meta.cst_origem, '0'),
-
+ 
     // Operation
     ufOrigem:    toStr(meta.uf_emitente, 'SP'),
     ufDestino:   overrides?.ufDestino ?? uf_dest,
     cfop:        toStr(meta.cfop),
     dataEmissao: toDate(meta.emissao_at),
-
+ 
     // Client
     regimeTributario: overrides?.regimeTributario ?? toRegime(meta.regime_tributario),
     hipoteseSimples:  overrides?.hipoteseSimples  ?? toHipotese(meta.hipotese_simples),
     clientId,
     documentId,
+    benefits:         overrides?.benefits,
   };
 }

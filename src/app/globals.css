@@ -54,13 +54,13 @@
   --animate-pulse-subtle: pulse-subtle 3s ease-in-out infinite;
 
   @keyframes glow {
-    0%, 100% { box-shadow: 0 0 15px rgba(var(--primary-rgb), 0.2); }
-    50% { box-shadow: 0 0 25px rgba(var(--primary-rgb), 0.4); }
+    0%, 100% { box-shadow: 0 0 12px rgba(var(--primary-rgb), 0.15); }
+    50% { box-shadow: 0 0 20px rgba(var(--primary-rgb), 0.3); }
   }
 
   @keyframes glow-strong {
-    0%, 100% { box-shadow: 0 0 20px rgba(var(--primary-rgb), 0.3), 0 0 40px rgba(var(--primary-rgb), 0.1); }
-    50% { box-shadow: 0 0 35px rgba(var(--primary-rgb), 0.6), 0 0 60px rgba(var(--primary-rgb), 0.2); }
+    0%, 100% { box-shadow: 0 0 15px rgba(var(--primary-rgb), 0.2), 0 0 30px rgba(var(--primary-rgb), 0.05); }
+    50% { box-shadow: 0 0 30px rgba(var(--primary-rgb), 0.4), 0 0 50px rgba(var(--primary-rgb), 0.1); }
   }
 
   @keyframes float {
@@ -147,6 +147,7 @@
   --accent-surface: #1A2920;
   --surface-hover: #2D3139;
 }
+
 
 @layer base {
   * {

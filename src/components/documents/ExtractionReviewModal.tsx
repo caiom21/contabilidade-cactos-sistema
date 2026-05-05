@@ -11,7 +11,7 @@ import { useState } from "react";
 import { ContestationDraftModal } from "./ContestationDraftModal";
 import { AdaptiveText } from "@/components/ui/AdaptiveText";
 
-interface ExtractedData {
+export interface ExtractedData {
   type: "NFe" | "NFSe";
   accessKey: string;
   emitente: { cnpj: string; nome: string };

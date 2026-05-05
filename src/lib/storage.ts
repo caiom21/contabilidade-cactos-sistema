@@ -8,7 +8,7 @@ const QUARANTINE_BUCKET = "quarantine";
  * @param path The storage path of the document (inside the 'documents' bucket)
  * @param expiresIn Time in seconds until the URL expires (default 900s = 15m)
  */
-async function getPresignedUrl(path: string, expiresIn: number = 900) {
+export async function getPresignedUrl(path: string, expiresIn: number = 900) {
   const { data, error } = await supabase.storage
     .from(BUCKET_NAME)
     .createSignedUrl(path, expiresIn);
@@ -24,16 +24,18 @@ async function getPresignedUrl(path: string, expiresIn: number = 900) {
 /**
  * Uploads a file to a specific bucket.
  */
-async function uploadDocument(
+export async function uploadDocument(
   path: string, 
   file: File | Buffer | ArrayBuffer, 
-  bucket: string = BUCKET_NAME
+  bucket: string = BUCKET_NAME,
+  contentType?: string
 ) {
   const { data, error } = await supabase.storage
     .from(bucket)
     .upload(path, file, {
       upsert: true,
       cacheControl: "3600",
+      contentType: contentType,
     });
 
   if (error) {

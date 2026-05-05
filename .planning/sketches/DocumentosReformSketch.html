@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cactos - Reforma Documentos Sketch</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #10b981; /* Verde Cactos */
+            --accent: #f59e0b;  /* Âmbar (Seleção) */
+            --background: #0f172a;
+            --surface: rgba(30, 41, 59, 0.7);
+            --border: rgba(255, 255, 255, 0.1);
+        }
+        
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--background);
+            color: #f8fafc;
+        }
+
+        .glass {
+            background: var(--surface);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border);
+        }
+
+        .selection-active {
+            --primary: var(--accent);
+            border-color: var(--accent) !important;
+        }
+
+        .selection-active .accent-text {
+            color: var(--accent);
+        }
+
+        .selection-active .accent-bg {
+            background-color: var(--accent);
+        }
+
+        .truncate-custom {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* Simulação de Middle Ellipsis via Flex */
+        .middle-ellipsis {
+            display: flex;
+            min-width: 0;
+        }
+        .middle-ellipsis .start {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .middle-ellipsis .end {
+            white-space: nowrap;
+        }
+
+        .btn-glow:hover {
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.4);
+        }
+        .selection-active .btn-glow:hover {
+            box-shadow: 0 0 15px rgba(245, 158, 11, 0.4);
+        }
+    </style>
+</head>
+<body class="p-8">
+
+    <div class="max-w-6xl mx-auto space-y-12">
+        
+        <!-- Header do Sketch -->
+        <div class="flex justify-between items-end border-b border-white/10 pb-4">
+            <div>
+                <h1 class="text-3xl font-bold">Sketch: Reforma Documentos</h1>
+                <p class="text-slate-400 mt-1">Foco em resiliência de texto e consistência global.</p>
+            </div>
+            <div class="flex gap-2">
+                <span class="px-3 py-1 bg-green-500/10 text-green-500 rounded-full text-xs font-bold uppercase tracking-wider">Design System v11.2</span>
+            </div>
+        </div>
+
+        <!-- VARIANTE A: MODO NORMAL -->
+        <section class="space-y-4">
+            <h2 class="text-lg font-semibold text-slate-300 flex items-center gap-2">
+                <span class="w-2 h-6 bg-primary rounded-full"></span>
+                Variante A: Estado Padrão (Leitura de Lista)
+            </h2>
+            
+            <div class="glass rounded-2xl overflow-hidden shadow-2xl">
+                <table class="w-full text-sm text-left">
+                    <thead class="bg-slate-800/50 text-slate-400 font-medium border-b border-white/5">
+                        <tr>
+                            <th class="p-4 w-12"><input type="checkbox" class="rounded border-white/10 bg-white/5"></th>
+                            <th class="p-4">Documento</th>
+                            <th class="p-4">Cliente</th>
+                            <th class="p-4">Categoria</th>
+                            <th class="p-4 text-right">Valor XML</th>
+                            <th class="p-4 text-center">Status</th>
+                            <th class="p-4 w-24"></th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-white/5">
+                        <!-- Caso: Nome de arquivo muito longo -->
+                        <tr class="hover:bg-white/5 transition-colors group">
+                            <td class="p-4"><input type="checkbox" class="rounded border-white/10 bg-white/5"></td>
+                            <td class="p-4">
+                                <div class="flex items-center gap-3 max-w-[280px]">
+                                    <div class="w-8 h-8 rounded bg-green-500/10 flex items-center justify-center shrink-0">
+                                        <svg class="w-4 h-4 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                                    </div>
+                                    <div class="middle-ellipsis flex-1">
+                                        <span class="start font-medium">NF-e_SUPER_LONGO_CLIENTE_ABC_VENDAS_INTERESTADUAIS_2024</span>
+                                        <span class="end">.xml</span>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="p-4">
+                                <div class="max-w-[150px] truncate-custom text-slate-400">Indústrias Metalúrgicas Reunidas de Pernambuco S.A.</div>
+                            </td>
+                            <td class="p-4">
+                                <span class="px-2 py-0.5 bg-white/5 border border-white/10 rounded text-[10px] text-slate-300">FISCAL / ENTRADA</span>
+                            </td>
+                            <td class="p-4 text-right font-mono">R$ 1.250,00</td>
+                            <td class="p-4">
+                                <div class="flex justify-center">
+                                    <span class="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>
+                                </div>
+                            </td>
+                            <td class="p-4 flex gap-2">
+                                <button class="p-2 hover:bg-white/10 rounded text-slate-400 hover:text-white"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg></button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- VARIANTE B: MODO SELEÇÃO ATIVO -->
+        <section class="space-y-4 selection-active">
+            <div class="flex justify-between items-center">
+                <h2 class="text-lg font-semibold text-amber-500 flex items-center gap-2">
+                    <span class="w-2 h-6 bg-amber-500 rounded-full"></span>
+                    Variante B: Modo Seleção Ativado (Ação de Lote)
+                </h2>
+                <div class="flex gap-3">
+                    <span class="text-sm text-slate-400 py-2">3 itens selecionados</span>
+                    <button class="px-4 py-2 bg-amber-500 text-slate-900 rounded-lg font-bold text-sm btn-glow flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
+                        Calcular Lote
+                    </button>
+                </div>
+            </div>
+            
+            <div class="glass rounded-2xl overflow-hidden border-amber-500/50 shadow-[0_0_40px_rgba(245,158,11,0.1)]">
+                <table class="w-full text-sm text-left">
+                    <tbody class="divide-y divide-white/5">
+                        <tr class="bg-amber-500/10 border-l-4 border-amber-500">
+                            <td class="p-4 w-12"><input type="checkbox" checked class="rounded border-amber-500 bg-amber-500/20 text-amber-500"></td>
+                            <td class="p-4">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-8 h-8 rounded bg-amber-500/20 flex items-center justify-center shrink-0">
+                                        <svg class="w-4 h-4 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                                    </div>
+                                    <span class="font-medium text-amber-500">NF-e_001245.xml</span>
+                                </div>
+                            </td>
+                            <td class="p-4 text-slate-300">Alfa Comércio Ltda</td>
+                            <td class="p-4 text-slate-300 font-mono text-right">R$ 4.200,00</td>
+                            <td class="p-4 text-center"><span class="px-2 py-0.5 rounded bg-green-500/20 text-green-500 text-[10px] font-bold">AUDITADO</span></td>
+                            <td class="p-4"></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- VARIANTE C: CÁLCULO EM LOTE (PÁGINA FILHA) -->
+        <section class="space-y-4">
+            <h2 class="text-lg font-semibold text-slate-300 flex items-center gap-2">
+                <span class="w-2 h-6 bg-blue-500 rounded-full"></span>
+                Variante C: Fluxo de Execução (Página de Cálculo)
+            </h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- Config Side -->
+                <div class="glass p-6 rounded-2xl space-y-6">
+                    <h3 class="font-bold flex items-center gap-2">
+                        <svg class="w-4 h-4 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                        Parâmetros do Motor
+                    </h3>
+                    <div class="space-y-4">
+                        <div class="space-y-1.5">
+                            <label class="text-[10px] uppercase font-bold text-slate-500">Regime Tributário</label>
+                            <div class="p-3 bg-white/5 border border-white/10 rounded-lg text-sm">Simples Nacional</div>
+                        </div>
+                        <div class="space-y-1.5">
+                            <label class="text-[10px] uppercase font-bold text-slate-500">Tipo de Auditoria</label>
+                            <div class="p-3 bg-white/5 border border-white/10 rounded-lg text-sm">DIFAL / Antecipação</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Execution Side -->
+                <div class="md:col-span-2 glass p-6 rounded-2xl flex flex-col justify-between">
+                    <div class="space-y-4">
+                        <div class="flex justify-between items-end">
+                            <div>
+                                <h3 class="text-xl font-bold">Processando Lote...</h3>
+                                <p class="text-sm text-slate-400">Documento 12 de 45</p>
+                            </div>
+                            <span class="text-primary font-mono font-bold">26%</span>
+                        </div>
+                        <div class="h-2 bg-white/5 rounded-full overflow-hidden">
+                            <div class="h-full bg-primary" style="width: 26%"></div>
+                        </div>
+                        <div class="space-y-2 max-h-[150px] overflow-auto pr-2">
+                            <div class="flex items-center justify-between text-xs p-2 bg-green-500/10 rounded border border-green-500/20">
+                                <span>NF-e_001244.xml</span>
+                                <span class="text-green-500 font-bold uppercase">Concluído</span>
+                            </div>
+                            <div class="flex items-center justify-between text-xs p-2 bg-white/5 rounded border border-white/10 animate-pulse">
+                                <span>NF-e_001245.xml</span>
+                                <span class="text-slate-400 font-bold uppercase">Processando</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="pt-6 border-t border-white/5 flex gap-4">
+                        <button class="px-6 py-2 border border-white/10 rounded-lg font-bold text-sm hover:bg-white/5 transition-all">Pausar</button>
+                        <button class="flex-1 px-6 py-2 bg-primary text-slate-900 rounded-lg font-bold text-sm btn-glow transition-all opacity-50 cursor-not-allowed">Finalizar</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </div>
+
+</body>
+</html>

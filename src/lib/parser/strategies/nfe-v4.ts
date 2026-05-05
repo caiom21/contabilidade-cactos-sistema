@@ -48,12 +48,14 @@ export class NFeV4Strategy implements IFiscalParserStrategy {
         uf: dest.enderDest?.UF || ""
       },
       financials: {
-        totalValue: toCents(icmsTot?.vNF || "0"),
-        vProd: toCents(icmsTot?.vProd || "0"),
-        vIcms: toCents(icmsTot?.vICMS || "0"),
-        vIss: 0n,
-        vIpi: toCents(icmsTot?.vIPI || "0"),
-        bcIcms: toCents(icmsTot?.vBC || "0"),
+        totalValue:  toCents(icmsTot?.vNF || "0"),
+        vProd:       toCents(icmsTot?.vProd || "0"),
+        vIcms:       toCents(icmsTot?.vICMS || "0"),
+        vIcmsSt:     toCents(icmsTot?.vST || "0"),
+        vIss:        0n,
+        vIpi:        toCents(icmsTot?.vIPI || "0"),
+        vOutro:      toCents(icmsTot?.vOutro || "0"),
+        bcIcms:      toCents(icmsTot?.vBC || "0"),
         aliqIcmsRef: aliqRef
       },
       items: detArray.map((d: any) => {

@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="pt-br" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cactos - Variant B (Audit Cards)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#10b981',
+                        accent: '#f97316',
+                    },
+                    fontFamily: {
+                        sans: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    <style>
+        .glass { background: rgba(255, 255, 255, 0.05); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.1); }
+        .card-selected { border: 2px solid #f97316 !important; box-shadow: 0 0 20px rgba(249, 115, 22, 0.15); }
+        .card-hover:hover { transform: translateY(-4px); border-color: rgba(16, 185, 129, 0.3); }
+    </style>
+</head>
+<body class="bg-[#0a0a0a] text-gray-100 font-sans min-h-screen p-8">
+    <div class="max-w-6xl mx-auto">
+        <header class="mb-12 flex justify-between items-center">
+            <div>
+                <h1 class="text-4xl font-extrabold tracking-tight bg-gradient-to-r from-white to-gray-500 bg-clip-text text-transparent">Centro de Auditoria</h1>
+                <p class="text-gray-400 mt-2">Visão geral dos documentos por relevância fiscal.</p>
+            </div>
+            <div class="flex gap-4">
+                <button class="glass px-6 py-2.5 rounded-xl text-sm font-semibold hover:bg-gray-800 transition-all">Relatórios</button>
+                <button class="bg-primary text-black font-bold py-2.5 px-6 rounded-xl transition-all hover:scale-105 active:scale-95">Importar XML</button>
+            </div>
+        </header>
+
+        <!-- Stats Bar -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-10">
+            <div class="glass p-4 rounded-2xl">
+                <p class="text-xs text-gray-500 uppercase font-bold tracking-widest">Total Pendente</p>
+                <p class="text-2xl font-bold mt-1">124</p>
+            </div>
+            <div class="glass p-4 rounded-2xl border-red-500/20">
+                <p class="text-xs text-red-500 uppercase font-bold tracking-widest">Divergentes</p>
+                <p class="text-2xl font-bold mt-1 text-red-400">12</p>
+            </div>
+            <div class="glass p-4 rounded-2xl border-blue-500/20">
+                <p class="text-xs text-blue-500 uppercase font-bold tracking-widest">Oportunidades</p>
+                <p class="text-2xl font-bold mt-1 text-blue-400">08</p>
+            </div>
+            <div class="glass p-4 rounded-2xl border-primary/20">
+                <p class="text-xs text-primary uppercase font-bold tracking-widest">Conformes</p>
+                <p class="text-2xl font-bold mt-1 text-primary">104</p>
+            </div>
+        </div>
+
+        <!-- Cards Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <!-- Card 1: Selected -->
+            <div class="glass p-6 rounded-[2rem] card-selected relative transition-all cursor-pointer">
+                <div class="absolute top-4 right-4 w-6 h-6 bg-accent rounded-full flex items-center justify-center">
+                    <svg class="w-4 h-4 text-black" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path></svg>
+                </div>
+                <div class="flex items-center gap-3 mb-6">
+                    <div class="w-10 h-10 rounded-xl bg-red-500/20 flex items-center justify-center text-red-500 font-bold">NF</div>
+                    <div>
+                        <h3 class="font-bold text-lg">NFe_2024_05.xml</h3>
+                        <p class="text-[10px] text-gray-500 uppercase tracking-widest">Emissão: 12/05/2024</p>
+                    </div>
+                </div>
+                
+                <div class="bg-black/40 rounded-2xl p-4 mb-6 border border-white/5">
+                    <p class="text-[10px] text-gray-500 font-bold uppercase mb-1">Divergência Apurada</p>
+                    <p class="text-3xl font-black text-red-400 font-mono tracking-tighter">R$ 450,22</p>
+                </div>
+
+                <div class="flex justify-between items-center text-xs text-gray-400">
+                    <span>Superm. Alvorada</span>
+                    <span class="bg-white/5 px-2 py-1 rounded text-[10px]">ICMS-ST</span>
+                </div>
+            </div>
+
+            <!-- Card 2 -->
+            <div class="glass p-6 rounded-[2rem] card-hover border-transparent transition-all cursor-pointer">
+                <div class="flex items-center gap-3 mb-6">
+                    <div class="w-10 h-10 rounded-xl bg-primary/20 flex items-center justify-center text-primary font-bold">NF</div>
+                    <div>
+                        <h3 class="font-bold text-lg">NFe_2024_06.xml</h3>
+                        <p class="text-[10px] text-gray-500 uppercase tracking-widest">Emissão: 13/05/2024</p>
+                    </div>
+                </div>
+                
+                <div class="bg-black/40 rounded-2xl p-4 mb-6 border border-white/5">
+                    <p class="text-[10px] text-gray-500 font-bold uppercase mb-1">Divergência Apurada</p>
+                    <p class="text-3xl font-black text-primary font-mono tracking-tighter">R$ 0,00</p>
+                </div>
+
+                <div class="flex justify-between items-center text-xs text-gray-400">
+                    <span>Indústria Têxtil</span>
+                    <span class="bg-white/5 px-2 py-1 rounded text-[10px]">NORMAL</span>
+                </div>
+            </div>
+
+             <!-- Card 3 -->
+             <div class="glass p-6 rounded-[2rem] card-hover border-transparent transition-all cursor-pointer">
+                <div class="flex items-center gap-3 mb-6">
+                    <div class="w-10 h-10 rounded-xl bg-blue-500/20 flex items-center justify-center text-blue-500 font-bold">NF</div>
+                    <div>
+                        <h3 class="font-bold text-lg">NFe_2024_07.xml</h3>
+                        <p class="text-[10px] text-gray-500 uppercase tracking-widest">Emissão: 14/05/2024</p>
+                    </div>
+                </div>
+                
+                <div class="bg-black/40 rounded-2xl p-4 mb-6 border border-white/5">
+                    <p class="text-[10px] text-gray-500 font-bold uppercase mb-1">Oportunidade de Crédito</p>
+                    <p class="text-3xl font-black text-blue-400 font-mono tracking-tighter">-R$ 1.2k</p>
+                </div>
+
+                <div class="flex justify-between items-center text-xs text-gray-400">
+                    <span>Loja Conveniência</span>
+                    <span class="bg-white/5 px-2 py-1 rounded text-[10px]">DIFAL</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sticky Counter (Variant B Style) -->
+        <div class="fixed bottom-10 right-10 flex flex-col gap-3 items-end">
+            <div class="bg-accent text-black font-black p-4 rounded-full w-14 h-14 flex items-center justify-center shadow-2xl ring-4 ring-accent/20">
+                1
+            </div>
+            <div class="glass p-2 rounded-2xl shadow-2xl flex flex-col gap-1 w-48">
+                <button class="bg-primary text-black text-[10px] font-black py-2 rounded-xl hover:brightness-110">CALCULAR EM LOTE</button>
+                <button class="bg-white/5 text-white text-[10px] font-bold py-2 rounded-xl hover:bg-white/10 transition-all">EXPORTAR SELEÇÃO</button>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

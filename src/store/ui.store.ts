@@ -6,6 +6,7 @@ interface UIState {
   sidebarMobileOpen: boolean;
   searchModalOpen: boolean;
   uploadModalOpen: boolean;
+  selectionModeActive: boolean;
   
   toggleSidebar: () => void;
   setSidebarCollapsed: (collapsed: boolean) => void;
@@ -14,6 +15,7 @@ interface UIState {
   
   setSearchModalOpen: (open: boolean) => void;
   setUploadModalOpen: (open: boolean) => void;
+  setSelectionModeActive: (active: boolean) => void;
 }
 
 export const useUIStore = create<UIState>()(
@@ -23,6 +25,7 @@ export const useUIStore = create<UIState>()(
       sidebarMobileOpen: false,
       searchModalOpen: false,
       uploadModalOpen: false,
+      selectionModeActive: false,
 
       toggleSidebar: () =>
         set((state) => ({ sidebarCollapsed: !state.sidebarCollapsed })),
@@ -35,6 +38,7 @@ export const useUIStore = create<UIState>()(
 
       setSearchModalOpen: (open) => set({ searchModalOpen: open }),
       setUploadModalOpen: (open) => set({ uploadModalOpen: open }),
+      setSelectionModeActive: (active) => set({ selectionModeActive: active }),
     }),
     {
       name: "cactos-ui",

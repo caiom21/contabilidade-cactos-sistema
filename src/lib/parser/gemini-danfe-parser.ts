@@ -194,8 +194,10 @@ export async function parseDanfePdf(
       totalValue: reaisToCentavos(raw.vNF),
       vProd:      reaisToCentavos(raw.vProd),
       vIcms:      reaisToCentavos(raw.vICMS),
+      vIcmsSt:    reaisToCentavos(raw.vICMSST),
       vIss:       0n,
       vIpi:       reaisToCentavos(raw.vIPI),
+      vOutro:     0n, // Gemini doesn't extract this yet, but we need it for the interface
       bcIcms:     reaisToCentavos(raw.vBC),
     },
 

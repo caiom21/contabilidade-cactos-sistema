@@ -12,5 +12,5 @@
 
 ## Areas for Improvement
 - **Logging**: Enhance observability of the background capture jobs.
-- **Divergence Dashboard**: Further polish the UI for manual divergence analysis.
+- **Auto-Audit Stabilization**: Monitor the newly implemented automated audit trigger on document upload.
 - **Caching**: Implement a caching layer for tax rules to reduce DB load during batch audits.

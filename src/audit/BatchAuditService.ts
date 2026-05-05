@@ -4,10 +4,7 @@
  * Uses BigInt exclusively — no floating-point arithmetic on financial values.
  */
 import { prisma } from '@/lib/db';
-
-const CONTESTATION_THRESHOLD = BigInt(
-  process.env.CONTESTATION_THRESHOLD_CENTAVOS ?? '10000'  // R$ 100,00
-);
+import { runCactosAudit } from './run-cactos-audit';
 
 interface BatchAuditInput {
   documentIds: string[];
@@ -37,28 +34,18 @@ export class BatchAuditService {
 
     const documents = await prisma.document.findMany({
       where:  { id: { in: input.documentIds } },
-      select: { id: true, extraMetadata: true, calculatedIcms: true, vIcms: true },
+      select: { id: true, clientId: true },
     });
 
     for (const doc of documents) {
       try {
-        const icmsXml  = doc.vIcms ?? 0n;
-        const icmsCalc = doc.calculatedIcms ?? 0n;
-
-        const delta       = icmsCalc > icmsXml ? icmsCalc - icmsXml : icmsXml - icmsCalc;
-        const isDivergent = delta > CONTESTATION_THRESHOLD;
-
-        await prisma.document.update({
-          where: { id: doc.id },
-          data: {
-            auditStatus:       isDivergent ? 'divergent' : 'conform',
-            divergenceValue:   delta,
-            needsContestation: isDivergent,
-            auditedAt:         new Date(),
-          },
-        });
-
-        isDivergent ? result.divergent++ : result.conform++;
+        const auditResult = await runCactosAudit(doc.id, doc.clientId);
+        
+        if (auditResult.needsContestation) {
+          result.divergent++;
+        } else {
+          result.conform++;
+        }
         result.processed++;
 
       } catch {
