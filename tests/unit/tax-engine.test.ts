@@ -1,9 +1,9 @@
-import { expect, it, test, describe, beforeAll, beforeEach, afterAll, afterEach } from '@jest/globals';
-import { calculateTax } from "@/lib/calculations/tax-engine";
+import { expect, test, describe } from '@jest/globals';
+import { calculateTax, TaxFormula } from "@/lib/calculations/tax-engine";
 
 describe("Tax Engine - ICMS Fronteiras", () => {
   test("Calcula ICMS Antecipado Simples Nacional (frontier_sn)", () => {
-    const formula: any = {
+    const formula: TaxFormula = {
       type: "frontier_sn",
       aliq_interna: 18,
       aliq_inter: 12
@@ -17,7 +17,7 @@ describe("Tax Engine - ICMS Fronteiras", () => {
   });
 
   test("Calcula ICMS Antecipado Produtos Normais (frontier_normal)", () => {
-    const formula: any = {
+    const formula: TaxFormula = {
       type: "frontier_normal",
       aliq_interna: 18,
       aliq_inter: 12,
@@ -35,7 +35,7 @@ describe("Tax Engine - ICMS Fronteiras", () => {
   });
 
   test("Calcula ICMS DIFAL (frontier_difal)", () => {
-    const formula: any = {
+    const formula: TaxFormula = {
       type: "frontier_difal",
       aliq_interna: 18,
       aliq_inter: 12
