@@ -7,8 +7,10 @@ export async function GET() {
   const diag: any = {
     timestamp: new Date().toISOString(),
     env: {
-      hasAuthSecret: !!process.env.AUTH_SECRET,
       hasDatabaseUrl: !!process.env.DATABASE_URL,
+      hasAuthSecret: !!process.env.AUTH_SECRET,
+      hasSefazKey: !!process.env.CERTIFICATE_MASTER_KEY,
+      hasSefazAmbiente: !!process.env.SEFAZ_AMBIENTE,
       nodeEnv: process.env.NODE_ENV,
     },
     database: "checking...",
