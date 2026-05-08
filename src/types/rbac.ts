@@ -1,6 +1,6 @@
-import { Role } from "@prisma/client";
+import { UserRole } from "@prisma/client";
 
-// Actions and Resources (v5.0 — Extended)
+// Actions and Resources (v11.2 — Sector-based RBAC)
 export type Action = "CREATE" | "READ" | "UPDATE" | "DELETE" | "DOWNLOAD" | "APPROVE" | "MANAGE" | "ALL";
 export type Resource =
   | "CLIENT"
@@ -10,15 +10,18 @@ export type Resource =
   | "AUDIT_LOG"
   | "DASHBOARD"
   | "PORTFOLIO"
+  | "SECTOR"
   | "CATEGORY"
   | "CALCULATION"
   | "TAX_RULE"
   | "PERMISSION"
+  | "DEMAND"
+  | "SEFAZ"
   | "ALL";
 
 // Permissions structured by role
 type Permissions = {
-  [K in Role]: {
+  [K in UserRole]: {
     [R in Resource]?: Action[];
   };
 };
@@ -27,31 +30,33 @@ const ROLE_PERMISSIONS: Permissions = {
   ADMIN: {
     ALL: ["ALL"],
   },
-  ACCOUNTANT: {
+  MANAGER: {
     CLIENT: ["CREATE", "READ", "UPDATE"],
     DOCUMENT: ["CREATE", "READ", "UPDATE", "DOWNLOAD"],
     DASHBOARD: ["READ"],
     USER: ["READ"],
-    AUDIT: [],
-    AUDIT_LOG: [],
-    PORTFOLIO: ["READ"],
+    PORTFOLIO: ["READ", "MANAGE"],
+    SECTOR: ["READ"],
     CATEGORY: ["READ"],
     CALCULATION: ["CREATE", "READ", "UPDATE", "APPROVE"],
     TAX_RULE: ["READ"],
-    PERMISSION: [],
+    DEMAND: ["CREATE", "READ", "UPDATE"],
   },
-  AUXILIARY: {
+  COLLABORATOR: {
     CLIENT: ["READ"],
-    DOCUMENT: ["READ", "DOWNLOAD"],
+    DOCUMENT: ["READ", "DOWNLOAD", "UPDATE"],
     DASHBOARD: ["READ"],
-    USER: [],
-    AUDIT: [],
-    AUDIT_LOG: [],
-    PORTFOLIO: [],
+    PORTFOLIO: ["READ"],
     CATEGORY: ["READ"],
     CALCULATION: ["READ"],
-    TAX_RULE: [],
-    PERMISSION: [],
+    TAX_RULE: ["READ"],
+    DEMAND: ["READ", "UPDATE"],
+  },
+  REQUESTER: {
+    CLIENT: ["READ"],
+    DOCUMENT: ["CREATE", "READ"],
+    DASHBOARD: ["READ"],
+    DEMAND: ["CREATE", "READ"],
   },
 };
 
@@ -59,7 +64,7 @@ const ROLE_PERMISSIONS: Permissions = {
  * Centralized RBAC permission check.
  */
 export function hasPermission(
-  role: Role,
+  role: UserRole,
   action: Action,
   resource: Resource
 ): boolean {
