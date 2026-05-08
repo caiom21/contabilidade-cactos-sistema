@@ -40,6 +40,6 @@ export function verifyTOTP(secret: string, token: string): boolean {
     period: 30,
   });
 
-  const delta = totp.validate({ token, window: 1 });
+  const delta = totp.validate({ token, window: 2 });
   return delta !== null;
 }
