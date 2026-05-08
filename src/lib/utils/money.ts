@@ -1,5 +1,5 @@
 import Decimal from "decimal.js";
-import type { Role, User } from "@prisma/client";
+import type { UserRole, User } from "@prisma/client";
 
 type DecimalValue = string | number | bigint | any;
 

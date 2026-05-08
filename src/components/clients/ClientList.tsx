@@ -1,117 +1,70 @@
 "use client";
 
-import Link from "next/link";
-import { Edit, Eye } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { memo } from "react";
+import { 
+  Table, 
+  TableBody, 
+  TableCell, 
+  TableHead, 
+  TableHeader, 
+  TableRow 
+} from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
-import { EmptyState } from "@/components/shared/EmptyState";
-import { formatCNPJ } from "@/lib/utils/formatters";
-import { cn } from "@/lib/utils";
-import { Users } from "lucide-react";
-import type { Client, User } from "@prisma/client";
-
-type ClientWithUser = Client & {
-  responsibleUser: Pick<User, "id" | "name">;
-  _count?: { documents: number };
-};
+import { AlertCircle } from "lucide-react";
+import { ClientRow } from "./ClientRow";
 
 interface ClientListProps {
-  clients: ClientWithUser[];
+  clients: any[];
   isLoading?: boolean;
 }
 
-import { AdaptiveTable } from "@/components/ui/adaptive-table";
-
 export function ClientList({ clients, isLoading }: ClientListProps) {
-  const columns = [
-    {
-      header: "Cliente",
-      accessorKey: "nomeRazaoSocial",
-      cell: (client: ClientWithUser) => (
-        <div className="flex items-center gap-3">
-          <div className="flex items-center justify-center w-9 h-9 rounded-xl bg-primary/10 border border-primary/20 text-primary font-bold text-xs shrink-0 transition-transform hover:rotate-6">
-            {client.nomeRazaoSocial.slice(0, 2).toUpperCase()}
-          </div>
-          <div className="min-w-0">
-            <p className="font-semibold text-sm truncate text-foreground group-hover:text-primary transition-colors">
-              {client.nomeRazaoSocial}
-            </p>
-            <p className="text-[10px] font-mono text-muted-foreground uppercase">{formatCNPJ(client.cnpj)}</p>
-          </div>
+  if (isLoading) {
+    return (
+      <div className="border border-border/40 rounded-2xl overflow-hidden bg-card/30 backdrop-blur-md">
+        <div className="p-8 space-y-4">
+          {[1, 2, 3, 4, 5].map((i) => (
+            <Skeleton key={i} className="h-16 w-full rounded-xl bg-white/5" />
+          ))}
         </div>
-      ),
-    },
-    {
-      header: "Responsável",
-      accessorKey: "responsibleUser.name",
-      cell: (client: ClientWithUser) => (
-        <div className="flex flex-col gap-0.5">
-          <span className="text-sm font-medium truncate">{client.responsibleUser.name}</span>
-          <span className="text-[10px] text-muted-foreground uppercase tracking-tight">Atribuído</span>
-        </div>
-      ),
-    },
-    {
-      header: "Contagem",
-      accessorKey: "_count.documents",
-      cell: (client: ClientWithUser) => (
-        <Badge variant="outline" className="bg-muted/30 border-border/10 text-[10px] py-0 h-5">
-          {client._count?.documents ?? 0} Docs
-        </Badge>
-      ),
-    },
-    {
-      header: "Status",
-      accessorKey: "isActive",
-      cell: (client: ClientWithUser) => (
-        <Badge 
-          variant={client.isActive ? "success" : "outline"} 
-          className={cn(
-            "text-[10px] h-5",
-            client.isActive ? "bg-primary/20 text-primary border-primary/30" : "bg-muted/50"
-          )}
-        >
-          {client.isActive ? "ATIVO" : "INATIVO"}
-        </Badge>
-      ),
-    },
-    {
-      header: "Ações",
-      accessorKey: "actions",
-      className: "text-right",
-      cell: (client: ClientWithUser) => (
-        <div className="flex items-center justify-end gap-1">
-          <Button 
-            variant="ghost" 
-            size="icon" 
-            render={<Link href={`/clientes/${client.id}`} />} 
-            className="h-8 w-8 hover:bg-primary/10 hover:text-primary transition-colors interactive"
-            aria-label={`Ver ${client.nomeRazaoSocial}`}
-          >
-            <Eye className="w-4 h-4" aria-hidden="true" />
-          </Button>
-          <Button 
-            variant="ghost" 
-            size="icon" 
-            render={<Link href={`/clientes/${client.id}?edit=1`} />} 
-            className="h-8 w-8 hover:bg-primary/10 hover:text-primary transition-colors interactive"
-            aria-label={`Editar ${client.nomeRazaoSocial}`}
-          >
-            <Edit className="w-4 h-4" aria-hidden="true" />
-          </Button>
-        </div>
-      ),
-    },
-  ];
+      </div>
+    );
+  }
 
   return (
-    <AdaptiveTable
-      data={clients}
-      columns={columns}
-      isLoading={isLoading}
-      onRowClick={(client) => {/* Optional navigation */}}
-      emptyMessage="Nenhum cliente encontrado."
-    />
+    <div className="border border-border/40 rounded-2xl overflow-hidden bg-card/30 backdrop-blur-md shadow-2xl shadow-black/5 animate-in fade-in duration-500">
+      <Table>
+        <TableHeader className="bg-white/[0.02]">
+          <TableRow className="hover:bg-transparent border-border/40 h-12">
+            <TableHead className="pl-6 font-black text-[10px] uppercase tracking-[0.15em] text-muted-foreground/70">Cliente</TableHead>
+            <TableHead className="font-black text-[10px] uppercase tracking-[0.15em] text-muted-foreground/70">Responsável</TableHead>
+            <TableHead className="text-center font-black text-[10px] uppercase tracking-[0.15em] text-muted-foreground/70">Documentos</TableHead>
+            <TableHead className="text-center font-black text-[10px] uppercase tracking-[0.15em] text-muted-foreground/70">Status</TableHead>
+            <TableHead className="text-right pr-6 font-black text-[10px] uppercase tracking-[0.15em] text-muted-foreground/70">Ações</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {clients.map((client) => (
+            <ClientRow key={client.id} client={client} />
+          ))}
+          
+          {clients.length === 0 && (
+            <TableRow>
+              <TableCell colSpan={5} className="h-48 text-center text-muted-foreground">
+                <div className="flex flex-col items-center gap-3">
+                  <div className="w-16 h-16 rounded-full bg-accent/5 flex items-center justify-center mb-2">
+                    <AlertCircle className="w-8 h-8 opacity-20 text-accent" />
+                  </div>
+                  <p className="text-sm font-bold tracking-tight">Nenhum cliente encontrado.</p>
+                  <p className="text-xs opacity-60">Ajuste seus filtros ou cadastre um novo cliente.</p>
+                </div>
+              </TableCell>
+            </TableRow>
+          )}
+        </TableBody>
+      </Table>
+    </div>
   );
 }
+
+export const MemoizedClientList = memo(ClientList);

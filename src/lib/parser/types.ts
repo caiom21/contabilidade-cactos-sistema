@@ -19,6 +19,9 @@ interface FiscalItem {
   vProd: bigint;
   cfop?: string;
   ncm?: string;
+  cest?: string;
+  cst?: string;
+  csosn?: string;
   vBc?: bigint;
   vIcms?: bigint;
   pIcms?: number;
@@ -29,6 +32,8 @@ export interface FiscalDocumentData {
   docNumber: string;
   dhEmi: string;
   type: FiscalDocumentType;
+  tpNF?: number; // 0=Entrada, 1=Saída
+  modelo?: string;
   
   emitente: FiscalEntity;
   destinatario: FiscalEntity;
@@ -41,8 +46,19 @@ export interface FiscalDocumentData {
     vIss: bigint;
     vIpi: bigint;
     vOutro: bigint;
+    vSeg: bigint;
+    vFrete: bigint;
+    vDesc: bigint;
     bcIcms: bigint;
+    bcIcmsSt: bigint;
     aliqIcmsRef?: number;
+    // NFSe
+    vIssRetido?: bigint;
+    vPisRetido?: bigint;
+    vCofinsRetido?: bigint;
+    vCsllRetido?: bigint;
+    vIrRetido?: bigint;
+    vInssRetido?: bigint;
   };
 
   items: FiscalItem[];

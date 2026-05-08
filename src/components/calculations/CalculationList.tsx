@@ -70,21 +70,21 @@ export function CalculationList({ clientId }: CalculationListProps) {
     },
   });
 
-  async function handleDownloadPDF(calcId: string) {
+  async function handleDownloadCSV(calcId: string) {
     try {
-      const res = await fetch(`/api/calculations/${calcId}/export/pdf`, { method: "POST" });
-      if (!res.ok) throw new Error("Erro ao gerar PDF");
+      const res = await fetch(`/api/calculations/${calcId}/export/csv`, { method: "GET" });
+      if (!res.ok) throw new Error("Erro ao baixar dados");
       
       const blob = await res.blob();
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `Relatorio_Cactus_${calcId.slice(0, 8)}.pdf`;
+      a.download = `Relatorio_Cactus_${calcId.slice(0, 8)}.csv`;
       document.body.appendChild(a);
       a.click();
       window.URL.revokeObjectURL(url);
     } catch (error) {
-      toast.error("Falha no download do relatório");
+      toast.error("Falha no download dos dados (CSV)");
     }
   }
 
@@ -179,10 +179,10 @@ export function CalculationList({ clientId }: CalculationListProps) {
                 variant="ghost"
                 size="sm"
                 className="ml-2 text-accent hover:bg-accent/10 h-8 gap-1"
-                onClick={() => handleDownloadPDF(calc.id)}
+                onClick={() => handleDownloadCSV(calc.id)}
               >
                 <FileDown className="w-4 h-4" />
-                PDF
+                CSV
               </Button>
             )}
           </div>

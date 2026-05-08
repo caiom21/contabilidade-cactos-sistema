@@ -8,6 +8,7 @@ const UpdatePortfolioSchema = z.object({
   name: z.string().min(3).max(100).optional(),
   description: z.string().optional().nullable(),
   isActive: z.boolean().optional(),
+  sectorId: z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i).optional().nullable(),
 });
 
 
@@ -89,6 +90,7 @@ export const PATCH = withAuth("UPDATE", "PORTFOLIO", async (req, ctx, session) =
         ...(validation.data.name !== undefined && { name: validation.data.name }),
         ...(validation.data.description !== undefined && { description: validation.data.description }),
         ...(validation.data.isActive !== undefined && { isActive: validation.data.isActive }),
+        ...(validation.data.sectorId !== undefined && { sectorId: validation.data.sectorId }),
       },
     });
 

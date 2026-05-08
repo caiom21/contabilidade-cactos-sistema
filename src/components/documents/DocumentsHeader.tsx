@@ -1,11 +1,10 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, memo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { 
-  Search, X, SlidersHorizontal, RefreshCw, Activity, 
-  AlertCircle, CheckCircle2, Calendar as CalendarIcon,
-  Briefcase, Filter, ShieldCheck, Zap
+  Search, X, RefreshCw, Briefcase, Zap, ShieldCheck,
+  Calendar as CalendarIcon, Filter
 } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -15,12 +14,18 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { useFiltersStore } from "@/store/filters.store";
 import { useDebounce } from "@/hooks/useDebounce";
 import { CategoryTreeSelect } from "@/components/categories/CategoryTreeSelect";
+
+const FilterLabel = memo(({ children }: { children: React.ReactNode }) => (
+  <label className="text-[10px] font-black uppercase tracking-[0.15em] text-muted-foreground/50 ml-1 mb-2 block">
+    {children}
+  </label>
+));
+FilterLabel.displayName = "FilterLabel";
 
 export function DocumentsHeader() {
   const {
@@ -48,7 +53,6 @@ export function DocumentsHeader() {
     queryKey: ["clients-select"],
     queryFn: async () => {
       const res = await fetch("/api/clients");
-      if (!res.ok) throw new Error("Erro ao buscar clientes");
       const json = await res.json();
       return Array.isArray(json) ? json : (json.data || []);
     },
@@ -58,7 +62,6 @@ export function DocumentsHeader() {
     queryKey: ["portfolios-select"],
     queryFn: async () => {
       const res = await fetch("/api/portfolios");
-      if (!res.ok) throw new Error("Falha ao carregar carteiras");
       return res.json();
     },
   });
@@ -68,7 +71,6 @@ export function DocumentsHeader() {
     queryFn: async () => {
       if (!filters.clientId) return null;
       const res = await fetch(`/api/sefaz/status?clientId=${filters.clientId}`);
-      if (!res.ok) throw new Error("Falha ao checar status Sefaz");
       return res.json();
     },
     enabled: !!filters.clientId,
@@ -86,62 +88,88 @@ export function DocumentsHeader() {
           targetDate: syncDate.toISOString(),
         }),
       });
-      if (!res.ok) {
-        const error = await res.json();
-        throw new Error(error.error || "Erro na sincronização");
-      }
-      return res.json();
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Erro na sincronização");
+      return data;
     },
     onSuccess: (data) => {
-      toast.success(`Sincronização concluída! ${data.documentsSynced} documentos importados.`);
+      const { downloaded, skipped, auditedAuto, errors } = data;
+      const stats = `${downloaded} baixadas, ${skipped} ignoradas, ${auditedAuto} auditadas`;
+      toast.success(`Sincronização concluída! ${stats}`, {
+        description: errors > 0 ? `Aviso: ${errors} falhas no processamento.` : undefined,
+        duration: 5000,
+      });
       queryClient.invalidateQueries({ queryKey: ["documents"] });
     },
-    onError: (e: Error) => {
-      toast.error(e.message);
-    },
+    onError: (e: Error) => toast.error(e.message),
   });
 
-  const hasActiveFilters =
-    filters.clientId || filters.status || filters.search || filters.categoryId || filters.portfolioId;
+  const nfseSyncMutation = useMutation({
+    mutationFn: async () => {
+      if (!filters.clientId) throw new Error("Selecione um cliente primeiro.");
+      const res = await fetch("/api/nfse/capture", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ clientId: filters.clientId }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Erro na sincronização");
+      return data;
+    },
+    onSuccess: (data) => {
+      const { downloaded, skipped, errors } = data;
+      const stats = `${downloaded} baixadas, ${skipped} ignoradas`;
+      toast.success(`Sincronização NFS-e concluída! ${stats}`, {
+        description: errors > 0 ? `Aviso: ${errors} falhas no processamento.` : undefined,
+        duration: 5000,
+      });
+      queryClient.invalidateQueries({ queryKey: ["documents"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const hasActiveFilters = filters.clientId || filters.status || filters.search || filters.categoryId || filters.portfolioId;
 
   return (
-    <div className="space-y-6 mb-8">
-      {/* Search Bar - Hero Position */}
-      <div className="relative group">
-        <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground transition-colors group-focus-within:text-emerald-500" />
+    <div className="space-y-6 mb-8 animate-in fade-in slide-in-from-top-4 duration-700">
+      {/* Search Bar - Premium Hero */}
+      <div className="relative group max-w-3xl">
+        <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground group-focus-within:text-accent transition-colors" />
         <Input
-          placeholder="Buscar por nome do arquivo, CNPJ, categoria ou status..."
-          className="h-14 pl-12 pr-4 bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-800 rounded-2xl text-lg shadow-sm focus:ring-emerald-500/20 focus:border-emerald-500/50 transition-all"
+          placeholder="Buscar por arquivo, CNPJ, categoria ou valor..."
+          className="h-14 pl-12 pr-4 bg-card/40 backdrop-blur-md border-border/40 rounded-2xl text-lg font-medium shadow-2xl shadow-black/5 focus:border-accent/40 focus:ring-accent/5 transition-all"
           value={localSearch}
           onChange={(e) => setLocalSearch(e.target.value)}
         />
         {localSearch && (
           <button 
             onClick={() => setLocalSearch("")}
-            className="absolute right-4 top-1/2 -translate-y-1/2 p-1 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full text-gray-400"
+            className="absolute right-4 top-1/2 -translate-y-1/2 p-1.5 hover:bg-white/10 rounded-full text-muted-foreground/50 transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
         )}
       </div>
 
-      <Card className="p-1 border-gray-200 dark:border-gray-800 bg-white/50 dark:bg-gray-900/50 backdrop-blur-xl shadow-xl shadow-gray-200/20 overflow-hidden rounded-3xl">
-        <div className="p-6 space-y-6">
+      <Card className="p-0 border-white/10 bg-card/40 backdrop-blur-2xl shadow-2xl shadow-black/10 rounded-[2.5rem] overflow-hidden">
+        <div className="p-8 space-y-8">
           {/* Main Controls Row */}
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* Client Select */}
-            <div className="md:col-span-4 space-y-1.5">
-              <label className="text-xs font-bold text-gray-500 uppercase tracking-wider ml-1">Cliente / Empresa</label>
+            <div className="lg:col-span-4 space-y-1">
+              <FilterLabel>Cliente / Empresa</FilterLabel>
               <Select value={filters.clientId || "ALL"} onValueChange={(val) => setClientId(val === "ALL" ? null : val)}>
-                <SelectTrigger className="h-12 bg-white dark:bg-gray-950 border-gray-200 dark:border-gray-800 rounded-xl">
+                <SelectTrigger className="h-12 bg-white/[0.03] border-white/10 rounded-xl focus:ring-accent/20">
                   <SelectValue placeholder="Todos os clientes" />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className="bg-card/90 backdrop-blur-xl border-white/10">
                   <SelectItem value="ALL">Todos os clientes</SelectItem>
-                  {clients?.map((c) => (
-                    <SelectItem key={c.id} value={c.id}>
-                      <span className="font-medium">{c.nomeRazaoSocial}</span>
-                      <span className="ml-2 text-xs text-muted-foreground">{c.cnpj}</span>
+                  {Array.isArray(clients) && clients.map((c) => (
+                    <SelectItem key={c.id} value={c.id} className="focus:bg-accent/10 focus:text-accent">
+                      <div className="flex flex-col py-0.5">
+                        <span className="font-bold text-sm tracking-tight">{c.nomeRazaoSocial}</span>
+                        <span className="text-[10px] font-black font-mono opacity-40 uppercase">{c.cnpj}</span>
+                      </div>
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -149,32 +177,32 @@ export function DocumentsHeader() {
             </div>
 
             {/* Portfolio Select */}
-            <div className="md:col-span-2 space-y-1.5">
-              <label className="text-xs font-bold text-gray-500 uppercase tracking-wider ml-1">Carteira</label>
+            <div className="lg:col-span-2 space-y-1">
+              <FilterLabel>Carteira</FilterLabel>
               <Select value={filters.portfolioId || "ALL"} onValueChange={(val) => setPortfolioId(val === "ALL" ? null : val)}>
-                <SelectTrigger className="h-12 bg-white dark:bg-gray-950 border-gray-200 dark:border-gray-800 rounded-xl">
+                <SelectTrigger className="h-12 bg-white/[0.03] border-white/10 rounded-xl">
                   <div className="flex items-center gap-2">
-                    <Briefcase className="w-4 h-4 text-emerald-600" />
+                    <Briefcase className="w-4 h-4 text-accent/60" />
                     <SelectValue placeholder="Carteira" />
                   </div>
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className="bg-card/90 backdrop-blur-xl border-white/10">
                   <SelectItem value="ALL">Todas</SelectItem>
-                  {portfolios?.map((p) => (
-                    <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
+                  {Array.isArray(portfolios) && portfolios.map((p) => (
+                    <SelectItem key={p.id} value={p.id} className="focus:bg-accent/10 focus:text-accent">{p.name}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
 
             {/* Status Select */}
-            <div className="md:col-span-2 space-y-1.5">
-              <label className="text-xs font-bold text-gray-500 uppercase tracking-wider ml-1">Status</label>
+            <div className="lg:col-span-2 space-y-1">
+              <FilterLabel>Status</FilterLabel>
               <Select value={filters.status || "ALL"} onValueChange={(val) => setStatus(val === "ALL" ? null : val as any)}>
-                <SelectTrigger className="h-12 bg-white dark:bg-gray-950 border-gray-200 dark:border-gray-800 rounded-xl">
+                <SelectTrigger className="h-12 bg-white/[0.03] border-white/10 rounded-xl">
                   <SelectValue placeholder="Status" />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className="bg-card/90 backdrop-blur-xl border-white/10">
                   <SelectItem value="ALL">Todos</SelectItem>
                   <SelectItem value="PENDENTE">Pendente</SelectItem>
                   <SelectItem value="PROCESSANDO">Processando</SelectItem>
@@ -185,84 +213,107 @@ export function DocumentsHeader() {
             </div>
 
             {/* Category Tree */}
-            <div className="md:col-span-2 space-y-1.5">
-              <label className="text-xs font-bold text-gray-500 uppercase tracking-wider ml-1">Categoria</label>
+            <div className="lg:col-span-2 space-y-1">
+              <FilterLabel>Categoria</FilterLabel>
               <CategoryTreeSelect
                 value={filters.categoryId || ""}
                 onChange={(id) => setCategoryId(id || null)}
-                className="h-12 rounded-xl"
+                className="h-12 rounded-xl bg-white/[0.03] border-white/10"
               />
             </div>
 
             {/* Reset Button */}
-            <div className="md:col-span-2 flex items-end">
+            <div className="lg:col-span-2 flex items-end">
               <Button
                 variant="ghost"
                 onClick={() => { resetFilters(); setLocalSearch(""); }}
                 className={cn(
-                  "h-12 w-full rounded-xl transition-all",
-                  hasActiveFilters ? "text-orange-600 hover:bg-orange-50" : "text-muted-foreground opacity-50"
+                  "h-12 w-full rounded-xl text-[10px] font-black uppercase tracking-[0.2em] transition-all",
+                  hasActiveFilters ? "text-orange-500 hover:bg-orange-500/10" : "text-muted-foreground/30 opacity-50"
                 )}
                 disabled={!hasActiveFilters}
               >
                 <X className="w-4 h-4 mr-2" />
-                Limpar Filtros
+                Limpar
               </Button>
             </div>
           </div>
 
           {/* Sefaz Sync & Heartbeat Row */}
-          <div className="pt-6 border-t border-gray-100 dark:border-gray-800 flex flex-col md:flex-row items-center justify-between gap-4">
-            <div className="flex items-center gap-6">
-              <div className="flex items-center gap-2">
+          <div className="pt-8 border-t border-white/5 flex flex-col md:flex-row items-center justify-between gap-6">
+            <div className="flex items-center gap-8">
+              <div className="flex items-center gap-3">
                 <div className={cn(
-                  "w-2.5 h-2.5 rounded-full",
-                  filters.clientId ? (sefazStatus?.status === 'connected' ? 'bg-emerald-500 animate-pulse' : 'bg-red-500') : 'bg-gray-300'
+                  "w-3 h-3 rounded-full shadow-[0_0_15px_rgba(16,185,129,0.3)]",
+                  filters.clientId 
+                    ? (sefazStatus?.status === 'connected' ? 'bg-accent animate-pulse' : 'bg-red-500') 
+                    : 'bg-white/10'
                 )} />
-                <span className="text-sm font-medium text-gray-600 dark:text-gray-400">Status SEFAZ:</span>
-                <span className={cn(
-                  "text-sm font-bold",
-                  filters.clientId ? (sefazStatus?.status === 'connected' ? 'text-emerald-600' : 'text-red-600') : 'text-gray-400'
-                )}>
-                  {filters.clientId ? (isCheckingStatus ? "Verificando..." : sefazStatus?.status === 'connected' ? "Operante" : sefazStatus?.message || "Desconectado") : "Selecione um cliente"}
-                </span>
+                <div className="flex flex-col">
+                  <span className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground/40">Status SEFAZ</span>
+                  <span className={cn(
+                    "text-xs font-bold tracking-tight",
+                    filters.clientId 
+                      ? (sefazStatus?.status === 'connected' ? 'text-accent' : 'text-red-500') 
+                      : 'text-muted-foreground/20'
+                  )}>
+                    {filters.clientId 
+                      ? (isCheckingStatus ? "Validando canal..." : sefazStatus?.status === 'connected' ? "Conectado e Operante" : sefazStatus?.message || "Serviço Indisponível") 
+                      : "Aguardando Cliente"}
+                  </span>
+                </div>
               </div>
 
               {filters.clientId && (
-                <Button variant="ghost" size="sm" onClick={() => checkStatus()} className="h-8 text-xs font-bold text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50">
-                  <RefreshCw className="w-3.5 h-3.5 mr-1.5" />
-                  Testar Conexão
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  onClick={() => checkStatus()} 
+                  className="h-9 px-4 text-[10px] font-black uppercase tracking-widest text-accent/60 hover:text-accent hover:bg-accent/10 rounded-xl transition-all"
+                >
+                  <RefreshCw className={cn("w-3.5 h-3.5 mr-2", isCheckingStatus && "animate-spin")} />
+                  Revalidar
                 </Button>
               )}
             </div>
 
-            <div className="flex items-center gap-3 w-full md:w-auto">
+            <div className="flex items-center gap-4 w-full md:w-auto">
                 <Popover>
-                  <PopoverTrigger 
-                    render={
-                      <Button variant="outline" className="h-11 bg-white dark:bg-gray-950 border-gray-200 dark:border-gray-800 rounded-xl px-4">
-                        <CalendarIcon className="w-4 h-4 mr-2 text-emerald-600" />
-                        <span className="text-sm font-medium">{format(syncDate, "MMM / yyyy", { locale: ptBR })}</span>
-                      </Button>
-                    }
-                  />
-                <PopoverContent className="w-auto p-0" align="end">
-                  <Calendar mode="single" selected={syncDate} onSelect={(d) => d && setSyncDate(d)} />
-                </PopoverContent>
+                  <PopoverTrigger render={
+                    <Button variant="outline" className="h-12 bg-white/[0.03] border-white/10 rounded-xl px-5 group hover:border-accent/40 transition-all">
+                      <CalendarIcon className="w-4 h-4 mr-3 text-accent transition-transform group-hover:scale-110" />
+                      <span className="text-[11px] font-black uppercase tracking-widest">{format(syncDate, "MMMM / yyyy", { locale: ptBR })}</span>
+                    </Button>
+                  } />
+                  <PopoverContent className="w-auto p-0 bg-card/90 backdrop-blur-2xl border-white/10 shadow-2xl" align="end">
+                    <Calendar mode="single" selected={syncDate} onSelect={(d) => d && setSyncDate(d)} />
+                  </PopoverContent>
                 </Popover>
 
               <Button
                 onClick={() => syncMutation.mutate()}
-                disabled={!filters.clientId || syncMutation.isPending}
-                className="h-11 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl px-6 glow-sm disabled:opacity-50"
-                id="sync-sefaz-btn"
+                disabled={!filters.clientId || syncMutation.isPending || sefazStatus?.canSync === false}
+                className="h-12 flex-1 md:flex-none bg-accent text-accent-foreground hover:bg-accent/90 rounded-xl px-6 text-[10px] font-black uppercase tracking-[0.2em] shadow-xl shadow-accent/10 transition-all active:scale-95 group disabled:opacity-50"
               >
                 {syncMutation.isPending ? (
                   <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
                 ) : (
-                  <Zap className="w-4 h-4 mr-2 fill-current" />
+                  <Zap className="w-4 h-4 mr-2 fill-current transition-transform group-hover:scale-110" />
                 )}
                 Sincronizar SEFAZ
+              </Button>
+
+              <Button
+                onClick={() => nfseSyncMutation.mutate()}
+                disabled={!filters.clientId || nfseSyncMutation.isPending}
+                className="h-12 flex-1 md:flex-none bg-white/5 border border-white/10 text-white hover:bg-white/10 rounded-xl px-6 text-[10px] font-black uppercase tracking-[0.2em] transition-all active:scale-95 group disabled:opacity-50"
+              >
+                {nfseSyncMutation.isPending ? (
+                  <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
+                ) : (
+                  <ShieldCheck className="w-4 h-4 mr-2 text-accent group-hover:scale-110 transition-transform" />
+                )}
+                NFS-e Nacional
               </Button>
             </div>
           </div>

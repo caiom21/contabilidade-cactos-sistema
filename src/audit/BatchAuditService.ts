@@ -41,7 +41,7 @@ export class BatchAuditService {
       try {
         const auditResult = await runCactosAudit(doc.id, doc.clientId);
         
-        if (auditResult.needsContestation) {
+        if (auditResult.auditStatus === 'divergent') {
           result.divergent++;
         } else {
           result.conform++;

@@ -43,7 +43,7 @@ export default function RootLayout({
       lang="pt-BR"
       suppressHydrationWarning
     >
-      <body className={`${fontSans.variable} ${fontMono.variable} ${fontDisplay.variable} min-h-screen bg-background font-sans text-foreground antialiased`}>
+      <body suppressHydrationWarning className={`${fontSans.variable} ${fontMono.variable} ${fontDisplay.variable} min-h-screen bg-background font-sans text-foreground antialiased`}>
         <ThemeProvider
           attribute="class"
           defaultTheme="system"

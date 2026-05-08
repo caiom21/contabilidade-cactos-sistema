@@ -10,22 +10,15 @@
  * Base Legal: RICMS-PE (Decreto 44.650/2017)
  */
 import { PernambucoTaxEngine } from './pernambuco-tax-engine';
+import { IssTaxEngine } from './iss-tax-engine';
 import { TaxEngineInput, TaxEngineOutput } from './types';
 
 export class CactosTaxEngine {
   /**
-   * Calculates applicable ICMS for a fiscal document.
-   *
-   * @throws {Error} if NCM is invalid (< 4 digits)
-   * @throws {Error} if dataEmissao is invalid
-   * @throws {Error} if ufDestino is not yet supported
+   * Calculates applicable taxes for a fiscal document (NFe or NFSe).
    */
   static async calculate(input: TaxEngineInput): Promise<TaxEngineOutput> {
-    // ── Input guardrails ────────────────────────────────────────────────────
-    if (!input.ncm || input.ncm.replace(/\D/g, '').length < 4) {
-      throw new Error(`[CactosTaxEngine] NCM inválido: "${input.ncm}" — mínimo 4 dígitos.`);
-    }
-
+    // ── Common Input guardrails ─────────────────────────────────────────────
     if (!input.dataEmissao || isNaN(input.dataEmissao.getTime())) {
       throw new Error(
         '[CactosTaxEngine] dataEmissao inválida — obrigatória para aplicar regra vigente na data de emissão.'
@@ -36,15 +29,24 @@ export class CactosTaxEngine {
       throw new Error('[CactosTaxEngine] clientId e documentId são obrigatórios.');
     }
 
-    // ── Route by destination UF ─────────────────────────────────────────────
+    // ── NFSE Dispatch ───────────────────────────────────────────────────────
+    if (input.fiscalType === 'NFSE') {
+      return IssTaxEngine.calculateUnified(input);
+    }
+
+    // ── NFE Dispatch (Goods) ────────────────────────────────────────────────
+    // NCM check only for NFE
+    if (!input.ncm || input.ncm.replace(/\D/g, '').length < 4) {
+      throw new Error(`[CactosTaxEngine] NCM inválido: "${input.ncm}" — mínimo 4 dígitos.`);
+    }
+
+    // Route by destination UF (currently PE only)
     if (input.ufDestino === 'PE') {
       return PernambucoTaxEngine.calculate(input);
     }
 
-    // Extensibility point: add EngineUF_XX for new states here
     throw new Error(
-      `[CactosTaxEngine] Estado "${input.ufDestino}" ainda não suportado. ` +
-      `Implemente o engine para este estado antes de processar.`
+      `[CactosTaxEngine] Estado "${input.ufDestino}" ainda não suportado para NFe. `
     );
   }
 }

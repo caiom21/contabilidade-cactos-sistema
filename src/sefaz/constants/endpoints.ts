@@ -4,8 +4,8 @@ const SEFAZ_ENDPOINTS = {
     homologacao: 'https://hom.nfe.sefaz.pe.gov.br/nfe-service/services/NFeDistribuicaoDFe',
   },
   SVRS: {
-    producao:    'https://www.nfe.fazenda.gov.br/NFeDistribuicaoDFe/NFeDistribuicaoDFe.asmx',
-    homologacao: 'https://hom.nfe.fazenda.gov.br/NFeDistribuicaoDFe/NFeDistribuicaoDFe.asmx',
+    producao:    'https://www1.nfe.fazenda.gov.br/NFeDistribuicaoDFe/NFeDistribuicaoDFe.asmx',
+    homologacao: 'https://hom1.nfe.fazenda.gov.br/NFeDistribuicaoDFe/NFeDistribuicaoDFe.asmx',
   },
   SVC_RS: {
     producao:    'https://nfe.sefazrs.rs.gov.br/ws/NfeDistribuicaoDFe/NfeDistribuicaoDFe.asmx',
@@ -35,7 +35,7 @@ export const SOAP_ACTION =
   'http://www.portalfiscal.inf.br/nfe/wsdl/NFeDistribuicaoDFe/nfeDistDFeInteresse';
 
 export function resolveEndpoint(uf: string, ambiente: 'producao' | 'homologacao'): string {
-  if (uf === 'PE') return SEFAZ_ENDPOINTS.PE[ambiente];
-  if (SVRS_UFS.has(uf)) return SEFAZ_ENDPOINTS.SVRS[ambiente];
-  return SEFAZ_ENDPOINTS.SVRS[ambiente]; // fallback nacional
+  // NFeDistribuicaoDFe é um serviço centralizado no Ambiente Nacional (AN / SVRS)
+  // Independente da UF, a consulta de documentos destinados é feita via AN.
+  return SEFAZ_ENDPOINTS.SVRS[ambiente];
 }

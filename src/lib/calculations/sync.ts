@@ -71,17 +71,27 @@ export async function syncDocumentCalculation(documentId: string, userId: string
     }
   });
 
-  // 6. Atualizar documento com metadados de sincronização e Chave de Acesso
+  // 6. Atualizar documento com metadados de sincronização, Chave de Acesso e Campos de Primeira Linha
   await prisma.document.update({
     where: { id: documentId },
     data: {
-      accessKey: xmlData.accessKey,
+      tpNF:          xmlData.tpNF,
+      totalValue:    xmlData.financials.totalValue,
+      vIcms:         xmlData.financials.vIcms,
+      vIpi:          xmlData.financials.vIpi,
+      bcIcms:        xmlData.financials.bcIcms,
+      vIcmsSt:       xmlData.financials.vIcmsSt,
+      vOutro:        xmlData.financials.vOutro,
+      accessKey:     xmlData.accessKey,
       extraMetadata: {
         ...(doc.extraMetadata as any || {}),
-        calculationId: calculationSheet.id,
-        syncStatus: "SUCCESS",
-        syncedAt: new Date().toISOString(),
-        xmlType: xmlData.type
+        // Flat keys for TaxEngine fallback
+        valor_mercadoria_centavos: xmlData.financials.vProd,
+        icms_origem_centavos:      xmlData.financials.vIcms,
+        calculationId:             calculationSheet.id,
+        syncStatus:                "SUCCESS",
+        syncedAt:                  new Date().toISOString(),
+        xmlType:                   xmlData.type
       },
       status: "CONCLUIDO"
     }

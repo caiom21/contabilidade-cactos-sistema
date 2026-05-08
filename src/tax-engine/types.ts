@@ -40,29 +40,49 @@ export function roundBpsToHalfUp(value: bigint, divisor: bigint): bigint {
  * All monetary values are in centavos (BigInt) — sourced from parseNFeXML() v6.0.
  */
 export interface TaxEngineInput {
-  // Monetary values from XML (BigInt centavos via toCentavos() — v6.0 §2.3)
-  valorMercadoria: bigint; // total dos produtos (vProd)
-  valorIpi:        bigint; // IPI total da nota
-  icmsXml:         bigint; // vICMS declarado na NF (para comparação)
-  freteValor:      bigint; // frete incluso na BC do ST
+  // Common metadata
+  clientId:    string;
+  documentId:  string;
+  fiscalType:  'NFE' | 'NFSE';
+  modelo?:      '55' | '65' | '39' | string;
+  tpNF?:       number; // 0=Inbound, 1=Outbound
+  dataEmissao: Date;
 
-  // Product data
-  ncm:       string; // 8 dígitos
+  // NFE Specific (Monetary values in BigInt centavos)
+  valorMercadoria?: bigint; // vProd
+  valorIpi?:        bigint; // IPI total
+  icmsXml?:         bigint; // vICMS
+  freteValor?:      bigint; // vFrete
+  valorSeguro?:     bigint; // vSeg
+  valorOutro?:      bigint; // vOutro
+  valorDesconto?:   bigint; // vDesc
+
+  // NFSE Specific
+  valorServico?:    bigint; // vServ
+  issXml?:          bigint; // vISS
+  issAliquotaBps?:  bigint; // bps (500 = 5%)
+  issRetido?:       boolean;
+  vPisRetido?:      bigint;
+  vCofinsRetido?:   bigint;
+  vCsllRetido?:     bigint;
+  vIrRetido?:       bigint;
+  vInssRetido?:     bigint;
+
+  // Product data (NFE)
+  ncm?:       string; // 8 dígitos
   cest?:     string; // 7 dígitos
-  cstOrigem: string; // '0' nacional | '4' importado
+  cstOrigem?: string; // '0' nacional | '4' importado
 
   // Operation data
   ufOrigem:    string; // UF do emitente
-  ufDestino:   string; // UF do destinatário (PE para o motor PE)
-  cfop:        string;
-  /** Critical: ensures retroactive auditing uses the rule valid at emission date */
-  dataEmissao: Date;
+  ufDestino:   string; // UF do destinatário
+  cfop?:       string;
 
   // Destination client data
-  regimeTributario: 'SIMPLES_NACIONAL' | 'NORMAL' | 'MEI';
+  regimeTributario: 'SIMPLES_NACIONAL' | 'REGIME_NORMAL' | 'MEI';
+  finalidadeCompra: 'REVENDA' | 'USO_CONSUMO' | 'ATIVO_FIXO';
   hipoteseSimples?: 1 | 2 | 3;
-  clientId:    string; // to query ClientTaxBenefit
-  documentId:  string;
+  aliquotaSimplesBps?: bigint; // For Scenario 3 (e.g. 486n = 4.86%)
   /** Optimization: pre-fetched benefits (e.g. ['PRODEPE']) to avoid N+1 queries in batch */
   benefits?:   string[];
 }
@@ -79,6 +99,7 @@ export interface TaxRuleResolved {
   aliquotaInterna: bigint; // bps
   aliquotaFcp:     bigint; // bps
   mvaOriginal?:    bigint; // bps
+  mvaNaoAjustada?: boolean; // If true, skip MVA adjustment
   isSubstTrib:     boolean;
   reducaoBase:     bigint; // bps
   beneficioTipo?:  string;
@@ -112,4 +133,12 @@ export interface TaxEngineOutput {
   // Metadata
   warnings:    string[];
   calculatedAt: Date;
+
+  // --- NFSe Specific (Retentions) ---
+  vIssRetido?:         bigint;
+  vPisRetido?:         bigint;
+  vCofinsRetido?:      bigint;
+  vCsllRetido?:        bigint;
+  vIrRetido?:          bigint;
+  vInssRetido?:        bigint;
 }

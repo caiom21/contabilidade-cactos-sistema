@@ -101,22 +101,7 @@ export function InternalAuditPanel({ documentId, initialUf = "PE" }: InternalAud
 
       {!loading && auditData && (
         <div className="space-y-4 animate-in fade-in zoom-in-95 duration-200">
-          {auditData.needsContestation ? (
-            <div className="space-y-3">
-              <div className="flex items-center gap-3 p-3 rounded-lg bg-orange-100 text-orange-700 border border-orange-200 dark:bg-orange-500/10 dark:text-orange-500 dark:border-orange-500/30">
-                <AlertTriangle className="w-5 h-5 shrink-0" />
-                <div className="text-sm">
-                  <span className="font-bold">Divergência superior a R$ 100,00 detectada.</span><br/>
-                  Recomendamos pedir contestação para este documento.
-                </div>
-              </div>
-              <Button asChild className="w-full bg-orange-500 hover:bg-orange-600 text-white border-none shadow-lg shadow-orange-500/20">
-                <Link href="/contestacoes">
-                  <ClipboardList className="w-4 h-4 mr-2" /> Pedir Contestação
-                </Link>
-              </Button>
-            </div>
-          ) : (
+          {!auditData.needsContestation && (
             <div className="flex items-center gap-3 p-3 rounded-lg bg-green-500/10 text-green-500 border border-green-500/30">
               <CheckCircle2 className="w-5 h-5 shrink-0" />
               <div className="text-sm">

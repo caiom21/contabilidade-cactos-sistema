@@ -1,36 +1,79 @@
-# Structure
+# Codebase Structure
 
-## Directory Map
+**Analysis Date:** 2026-05-06
 
-### Root
-- `/src`: Source code.
-- `/prisma`: Schema and migrations.
-- `/cypress`: E2E tests.
-- `/tests`: Unit and integration tests.
-- `/Obsidian Vault`: Project documentation.
+## Directory Layout
 
-### src/
-- `app/`: Next.js App Router (pages and API routes).
-- `components/`: React components grouped by domain.
-- `lib/`: Shared utilities, db clients, and domain-agnostic logic.
-- `sefaz/`: SEFAZ integration services and jobs.
-- `tax-engine/`: Core tax calculation logic.
-- `audit/`: High-level audit orchestration.
-- `audit-engine/`: Lower-level audit primitives and legacy scrapers.
-- `onboarding/`: Client setup and certificate validation.
-- `certificates/`: AES-256-GCM certificate management.
-- `xml-parser/`: XML to JSON conversion and bridge.
-- `store/`: Zustand state definitions.
-- `hooks/`: Custom React hooks.
-- `types/`: Shared TypeScript definitions.
+```
+contabilidade-cactos-sistema/
+├── prisma/             # Schema and Seed definitions
+├── public/             # Static assets
+├── src/
+│   ├── app/            # Next.js Routes and Pages
+│   ├── audit/          # Audit logic and engines
+│   ├── components/     # UI Component library (Atomic Design-ish)
+│   ├── lib/            # Shared utilities and services
+│   │   ├── auth/       # Authentication configuration
+│   │   ├── rbac/       # Access control logic
+│   │   ├── services/   # Business logic services
+│   │   └── utils/      # General helper functions
+│   ├── tax-engine/     # Fiscal calculation modules
+│   ├── sefaz/          # Government API integration
+│   ├── store/          # Global state (Zustand)
+│   └── types/          # TypeScript definitions
+└── .planning/          # GSD framework intelligence
+```
 
-### prisma/
-- `schema.prisma`: Core data model.
-- `migrations/`: SQL migration history.
-- `seed_v11.ts`: Data seeding for v11 environment.
+## Directory Purposes
 
-## Key Files
-- `src/tax-engine/pernambuco-tax-engine.ts`: Core fiscal logic.
-- `src/sefaz/SefazCaptureService.ts`: Main SEFAZ communication hub.
-- `src/lib/db/index.ts`: Database client initialization.
-- `src/lib/auth/index.ts`: Authentication configuration.
+**src/app:**
+- Purpose: Defines the application's routing structure using App Router.
+- Contains: `page.tsx` (views), `layout.tsx` (frames), `api/` (endpoints).
+
+**src/lib/services:**
+- Purpose: Domain-specific logic independent of UI.
+- Key files: `SectorService.ts`, `PortfolioService.ts`, `ClientService.ts`.
+
+**src/tax-engine:**
+- Purpose: Pure functions and classes for tax rules (ICMS, IPI, etc).
+- Key files: `pernambuco-tax-engine.ts`.
+
+## Key File Locations
+
+**Entry Points:**
+- `src/app/page.tsx`: Landing/Main Dashboard.
+- `src/app/login/page.tsx`: Auth Entry.
+
+**Configuration:**
+- `src/lib/auth/config.ts`: NextAuth parameters.
+- `src/lib/db/prisma.ts`: DB Client instance.
+
+**Core Logic:**
+- `src/types/rbac.ts`: Source of truth for permissions.
+- `prisma/schema.prisma`: Database source of truth.
+
+## Naming Conventions
+
+**Files:**
+- Components: PascalCase (`AuditDashboard.tsx`).
+- Services/Utilities: PascalCase or camelCase (`SectorService.ts`, `money.ts`).
+- Hooks: camelCase starting with "use" (`useAuthStore.ts`).
+
+**Directories:**
+- Feature-based: kebab-case (`tax-engine`, `xml-parser`).
+
+## Where to Add New Code
+
+**New Feature (Admin):**
+- UI: `src/app/(auth)/admin/[feature]/page.tsx`
+- Service: `src/lib/services/[Feature]Service.ts`
+
+**New UI Component:**
+- Implementation: `src/components/ui/` (shared) or `src/components/[feature]/` (specific).
+
+**New Utility:**
+- Shared helpers: `src/lib/utils/`
+
+---
+
+*Structure analysis: 2026-05-06*

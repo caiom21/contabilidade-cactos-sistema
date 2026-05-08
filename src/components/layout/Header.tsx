@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Bell, Menu, Moon, Sun, Settings } from "lucide-react";
+import { Menu, Moon, Sun, Settings } from "lucide-react";
 import { useTheme } from "next-themes";
 import { signOut, useSession } from "next-auth/react";
 import { Button } from "@/components/ui/button";
@@ -18,6 +18,7 @@ import { useUIStore } from "@/store/ui.store";
 import { getInitials } from "@/lib/utils/formatters";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
+import { NotificationDropdown } from "./NotificationDropdown";
 
 export function Header() {
   const { setTheme, resolvedTheme } = useTheme();
@@ -87,19 +88,7 @@ export function Header() {
 
       <div className="ml-auto flex items-center gap-1.5 pr-1">
         {/* Alerts */}
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label="Alertas e Notificações"
-          id="alerts-btn"
-          className="hover:bg-neutral-500/5 relative group"
-          render={
-            <Link href="/dashboard">
-              <Bell className="w-5 h-5 text-muted-foreground transition-colors group-hover:text-foreground" aria-hidden="true" />
-              <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-primary neon-glow ring-2 ring-background ring-offset-0" />
-            </Link>
-          }
-        />
+        <NotificationDropdown />
 
         {/* Theme toggle */}
         <Button

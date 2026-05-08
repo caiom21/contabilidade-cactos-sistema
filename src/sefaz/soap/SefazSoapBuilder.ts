@@ -39,7 +39,7 @@ export class SefazSoapBuilder {
   <soap12:Header/>
   <soap12:Body>
     <nfe:nfeDistDFeInteresse>
-      <nfeDadosMsg>
+      <nfe:nfeDadosMsg>
         <distDFeInt xmlns="http://www.portalfiscal.inf.br/nfe" versao="1.01">
           <tpAmb>${ambiente}</tpAmb>
           <cUFAutor>${cUF}</cUFAutor>
@@ -48,7 +48,7 @@ export class SefazSoapBuilder {
             <ultNSU>${nsuFmt}</ultNSU>
           </distNSU>
         </distDFeInt>
-      </nfeDadosMsg>
+      </nfe:nfeDadosMsg>
     </nfe:nfeDistDFeInteresse>
   </soap12:Body>
 </soap12:Envelope>`;
@@ -74,7 +74,7 @@ export class SefazSoapBuilder {
   <soap12:Header/>
   <soap12:Body>
     <nfe:nfeDistDFeInteresse>
-      <nfeDadosMsg>
+      <nfe:nfeDadosMsg>
         <distDFeInt xmlns="http://www.portalfiscal.inf.br/nfe" versao="1.01">
           <tpAmb>${ambiente}</tpAmb>
           <cUFAutor>${cUF}</cUFAutor>
@@ -83,7 +83,7 @@ export class SefazSoapBuilder {
             <chNFe>${chave.replace(/\D/g, '')}</chNFe>
           </consChNFe>
         </distDFeInt>
-      </nfeDadosMsg>
+      </nfe:nfeDadosMsg>
     </nfe:nfeDistDFeInteresse>
   </soap12:Body>
 </soap12:Envelope>`;

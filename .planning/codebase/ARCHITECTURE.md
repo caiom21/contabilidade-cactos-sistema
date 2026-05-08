@@ -1,32 +1,114 @@
+<!-- refreshed: 2026-05-06 -->
 # Architecture
 
-## High-Level Overview
-The system follows a **Monolithic App Router** architecture (Next.js 15) with a clear separation between the **UI Layer**, **Service Layer**, and **Database Layer**.
+**Analysis Date:** 2026-05-06
+
+## System Overview
+
+```text
+┌─────────────────────────────────────────────────────────────┐
+│                      Next.js App Router                      │
+│            (Pages, Layouts, Client Components)               │
+├──────────────────┬──────────────────┬───────────────────────┤
+│   Audit Dashboard│   Documents List │    User Management    │
+│  `src/app/audit` │`src/app/documentos`│ `src/app/usuarios`  │
+└────────┬─────────┴────────┬─────────┴──────────┬────────────┘
+         │                  │                     │
+         ▼                  ▼                     ▼
+┌─────────────────────────────────────────────────────────────┐
+│                    Business Logic Layer                      │
+│         (Services, RBAC, Tax Engine, Sefaz Capture)          │
+│   `src/lib/services`, `src/tax-engine`, `src/sefaz`          │
+└─────────────────────────────────────────────────────────────┘
+         │
+         ▼
+┌─────────────────────────────────────────────────────────────┐
+│                 Data Access & Infrastructure                 │
+│         (Prisma, Supabase, Storage, XML Parser)              │
+│   `src/lib/db`, `src/lib/storage`, `src/xml-parser`          │
+└─────────────────────────────────────────────────────────────┘
+```
+
+## Component Responsibilities
+
+| Component | Responsibility | File |
+|-----------|----------------|------|
+| SectorService | Management of sectors and access assignment. | `src/lib/services/SectorService.ts` |
+| TaxEngine | High-precision tax calculations for PE state. | `src/tax-engine/pernambuco-tax-engine.ts` |
+| AccessControl | Global RBAC enforcement (Manager, Collaborator, etc). | `src/lib/rbac/access-control.ts` |
+| SefazCapture | Automated document synchronization from government APIs. | `src/sefaz/SefazCaptureService.ts` |
+| PortfolioService | Portfolio multi-tenancy and client visibility. | `src/lib/services/PortfolioService.ts` |
+
+## Pattern Overview
+
+**Overall:** Layered Architecture with Service-Repository pattern (implemented via Prisma).
+
+**Key Characteristics:**
+- **Sector-based Multi-tenancy**: Access is partitioned by fiscal sectors.
+- **Prisma-first Data Access**: No raw SQL where standard ORM features suffice.
+- **Server Actions & API Routes**: Hybrid communication model.
 
 ## Layers
 
-### 1. Presentation Layer (src/app, src/components)
-- **App Router**: Handles routing, server-side data fetching, and layouts.
-- **Components**: Atomic and domain-specific components using Shadcn UI.
-- **Client State**: Zustand for global UI state and TanStack Query for server state.
+**UI Layer (Client):**
+- Purpose: Presentation and user interaction.
+- Location: `src/components/`, `src/app/`
+- Contains: React components, hooks, stores (Zustand).
 
-### 2. Service/Business Layer (src/lib, src/tax-engine, src/audit)
-- **Tax Engine**: Strategy-based calculation engine (`PernambucoTaxEngine`).
-- **Fiscal Services**: Handles SEFAZ communication and XML parsing.
-- **Onboarding**: Manages client setup and certificate encryption.
+**Service Layer (Server):**
+- Purpose: Core business rules and orchestrations.
+- Location: `src/lib/services/`, `src/tax-engine/`
+- Used by: Server Components and API Routes.
 
-### 3. Data Layer (prisma, src/lib/db)
-- **Prisma**: ORM for PostgreSQL.
-- **Multitenancy**: Enforced via `portfolio_id` and `clientId` filters in queries.
-- **Audit Logs**: Secure, hash-chained logs for traceability.
+**Data Layer:**
+- Purpose: Persistence and external data transformation.
+- Location: `src/lib/db/`, `src/xml-parser/`
 
-## Design Patterns
-- **Strategy Pattern**: Used in `FiscalParserFactory` and `CactosTaxEngine`.
-- **Adapter Pattern**: Used in `tax-engine/adapters` to transform DB models into engine inputs.
-- **Singleton**: Prisma client and some service instances.
-- **Job Orchestration**: Background jobs for SEFAZ capture.
+## Data Flow
 
-## Security Architecture
-- **Zero-Disk Policy**: A1 Certificates are never stored decrypted on disk; buffers are wiped in memory.
-- **Presigned URLs**: 15-minute TTL for all storage access.
-- **RBAC**: Role-Based Access Control integrated with NextAuth.
+### Primary Request Path (API)
+
+1. Entry Point: API Route (`src/app/api/admin/sectors/route.ts`)
+2. Processing: Auth Wrapper (`withAuth`) -> Service (`SectorService`) -> Database (`Prisma`)
+3. Response: JSON output back to client.
+
+### Fiscal Audit Flow
+
+1. Sefaz Sync: (`src/sefaz/SefazCaptureService.ts`)
+2. Parsing: (`src/xml-parser/`) -> Document Storage
+3. Audit: (`src/audit-engine/`) -> Tax Rule validation -> Divergence Report
+
+**State Management:**
+- **Zustand**: Client-side auth and UI state (`src/store/`).
+- **React Query**: API data fetching and caching.
+
+## Key Abstractions
+
+**withAuth:**
+- Purpose: Higher-order wrapper for API routes to enforce RBAC.
+- Location: `src/lib/auth/withAuth.ts`
+
+**Sector Hierarchy:**
+- Purpose: Organizational structure for partitioning client data.
+- Pattern: User -> UserSector -> Sector -> ClientPortfolio -> Client.
+
+## Architectural Constraints
+
+- **Single-threaded Node Loop**: Heavy fiscal parsing offloaded to jobs (XmlParseJob).
+- **TTL Constraint**: Storage access limited to 900s pre-signed URLs.
+- **RBAC Strictness**: All client queries MUST include portfolio/sector filters.
+
+## Anti-Patterns
+
+### Logic in Components
+**What happens:** Complex tax calculations or DB calls directly in `.tsx` files.
+**Why it's wrong:** Hard to test and breaks separation of concerns.
+**Do this instead:** Move logic to Services or TaxEngine.
+
+## Error Handling
+
+**Strategy:** Centralized Zod validation and Try-Catch blocks in Services.
+
+---
+
+*Architecture analysis: 2026-05-06*

@@ -1,24 +1,71 @@
-# Testing
+# Testing Patterns
 
-## Frameworks
-- **Unit/Integration**: Jest with `@jest/globals`.
-- **E2E**: Cypress (flow validation) and Playwright (scrapers).
+**Analysis Date:** 2026-05-06
 
-## Structure
-- Unit tests located in `tests/unit` or `**/__tests__`.
-- E2E tests in `cypress/e2e`.
+## Test Framework
 
-## Key Test Suites
-- **Tax Engine**: `tests/unit/tax-engine.test.ts` (Validates mathematical precision).
-- **SEFAZ Capture**: `src/sefaz/__tests__/SefazCaptureService.test.ts`.
-- **Auth**: `tests/unit/auth.test.ts`.
-- **Certificates**: `tests/unit/certificate.service.test.ts`.
+**Runner:**
+- Jest 30.x
+- Config: `jest.config.ts`
 
-## Environment
-- Isolated `tsconfig.json` for tests to prevent namespace collisions (Jest vs Cypress).
-- Database mocking or dedicated test database for integration tests.
+**Assertion Library:**
+- Jest Expect.
 
-## Running Tests
-- `npm run test`: Jest watch mode.
-- `npm run test:ci`: Jest CI mode with coverage.
-- `npm run test:e2e`: Playwright/Cypress execution.
+**Run Commands:**
+```bash
+npm test              # Run unit tests
+npm run test:ci       # Coverage and CI checks
+npm run test:e2e      # Playwright integration tests
+```
+
+## Test File Organization
+
+**Location:**
+- Co-located in `__tests__` directories near the implementation.
+
+**Naming:**
+- `*.test.ts` or `*.spec.ts`.
+
+## Test Structure
+
+**Suite Organization:**
+```typescript
+describe('SectorService', () => {
+  it('should create a sector when name is valid', async () => {
+    // Arrange
+    // Act
+    // Assert
+  });
+});
+```
+
+## Mocking
+
+**Framework:** Jest Mocks.
+
+**What to Mock:**
+- External APIs (Sefaz, Gemini).
+- Prisma Client (for unit tests).
+
+**What NOT to Mock:**
+- Pure logic (TaxEngine).
+- Helper utilities.
+
+## Coverage
+
+**Requirements:** High coverage expected for `tax-engine` and `rbac` logic.
+
+## Test Types
+
+**Unit Tests:**
+- Focus on business logic in `src/lib/services/` and `src/tax-engine/`.
+
+**Integration Tests:**
+- API routes and Prisma interactions.
+
+**E2E Tests:**
+- Critical flows (Login, Document Upload, Audit Run) using Playwright.
+
+---
+
+*Testing analysis: 2026-05-06*

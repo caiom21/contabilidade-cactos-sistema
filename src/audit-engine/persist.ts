@@ -8,7 +8,6 @@ export async function persistAuditResult(auditResult: AuditResult, selectedUf: s
       selectedUf,
       calculatedIcms: auditResult.icmsCalculado,
       divergenceValue: auditResult.divergenciaCentavos,
-      needsContestation: auditResult.needsContestation,
       auditStatus: auditResult.status,
     },
   });

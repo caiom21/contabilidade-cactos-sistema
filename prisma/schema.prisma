@@ -5,15 +5,17 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 model User {
   email                String                      @unique
   passwordHash         String                      @map("password_hash")
   name                 String
-  role                 Role                        @default(AUXILIARY)
+  role                 UserRole                    @default(COLLABORATOR)
+  status               UserStatus                  @default(OFFLINE)
   isActive             Boolean                     @default(true) @map("is_active")
   mfaEnabled           Boolean                     @default(false) @map("mfa_enabled")
   mfaSecret            String?                     @map("mfa_secret")
@@ -27,6 +29,8 @@ model User {
   portfolioAssignments ClientPortfolioAssignment[] @relation("AssignedByUser")
   ownedPortfolios      ClientPortfolio[]           @relation("PortfolioOwner")
   clients              Client[]
+  demandHistories      DemandHistory[]
+  requestedDemands     Demand[]                    @relation("DemandRequester")
   reviewedDocuments    Document[]                  @relation("DocumentReviewer")
   documents            Document[]
   grantedMembers       PortfolioMember[]           @relation("MemberGrantedBy")
@@ -35,6 +39,8 @@ model User {
   createdTaxRulesV11   TaxRule[]
   grantedPermissions   UserPermission[]            @relation("PermissionGrantedBy")
   permissions          UserPermission[]            @relation("PermissionUser")
+  sectors              UserSector[]
+  responsibleDemands   Demand[]                    @relation("DemandResponsibles")
 
   @@map("users")
 }
@@ -74,14 +80,13 @@ model Client {
   contribuinteIpi      Boolean                     @default(false) @map("contribuinte_ipi")
   regimePisCofins      String?                     @map("regime_pis_cofins") @db.VarChar(50)
   calculationSheets    CalculationSheet[]
+  configuration        ClientConfiguration?
   portfolioAssignments ClientPortfolioAssignment[]
+  taxBenefits          ClientTaxBenefit[]
   responsibleUser      User                        @relation(fields: [responsibleUserId], references: [id])
+  demands              Demand[]
   digitalCertificate   DigitalCertificate?
   documents            Document[]
-  /// @since v11.0 - Benefícios fiscais vinculados ao cliente
-  taxBenefits          ClientTaxBenefit[]
-  /// @since v11.0 - Configurações de automação e onboarding
-  configuration        ClientConfiguration?
 
   @@map("clients")
 }
@@ -109,15 +114,19 @@ model Document {
   id                  String                   @id @default(uuid()) @db.Uuid
   clientId            String                   @map("client_id") @db.Uuid
   uploadedById        String                   @map("uploaded_by_id") @db.Uuid
+  fiscalType          FiscalType               @default(NFE) @map("fiscal_type")
   accessKey           String?                  @unique @map("access_key")
   /// @since v6.0 - Anti-duplicidade de NFe
   nfeAccessKey        String?                  @unique @map("nfe_access_key") @db.VarChar(44)
+  /// @since v12.0 - Chave de Acesso Nacional da NFS-e (44 dígitos)
+  nfseAccessKey       String?                  @unique @map("nfse_access_key") @db.VarChar(44)
+  /// @since v11.3 - ID da DPS (NFS-e)
+  dpsId               String?                  @map("dps_id") @db.VarChar(50)
   /// @since v6.0 - Status da extração automática
   parseStatus         String?                  @map("parse_status") @db.VarChar(30)
   auditStatus         String                   @default("pending") @map("audit_status") @db.VarChar(20)
   calculatedIcms      BigInt?                  @map("calculated_icms_centavos")
   divergenceValue     BigInt?                  @map("divergence_value_centavos")
-  needsContestation   Boolean                  @default(false) @map("needs_contestation")
   /// @since v8.0 - Auditoria Externa e Contestação
   selectedUf          String?                  @map("selected_uf") @db.VarChar(2)
   supplierId          String?                  @map("supplier_id") @db.Uuid
@@ -132,31 +141,41 @@ model Document {
   reviewedByUserId    String?                  @map("reviewed_by_user_id") @db.Uuid
   sourceType          String                   @default("MANUAL_UPLOAD") @map("source_type") @db.VarChar(30)
   /// @since v11.0 - Armazenamento do XML bruto para reprocessamento
-  rawXml              String?                  @map("raw_xml") @db.Text
+  rawXml              String?                  @map("raw_xml")
   /// @since v11.0 - CactosTaxEngine — oportunidade de recuperação de crédito
   recoveryOpportunity Boolean                  @default(false) @map("recovery_opportunity")
   /// @since v11.0 - Decreto/fundamentação aplicada pelo motor
   decretoAplicado     String?                  @map("decreto_aplicado") @db.VarChar(100)
-
   /// @since v11.0 - Colunas de precisão monetária (BigInt centavos) extraídas de extraMetadata
-  totalValue BigInt? @map("total_value_centavos")
-  bcIcms     BigInt? @map("bc_icms_centavos")
-  vIcms      BigInt? @map("v_icms_centavos")
-  vIcmsSt    BigInt? @map("v_icms_st_centavos")
-  vIpi       BigInt? @map("v_ipi_centavos")
-  vOutro     BigInt? @map("v_outro_centavos")
-
-  auditJobs          AuditJob[]
-  contestationDrafts ContestationDraft[]
-  category           DocumentCategory?   @relation(fields: [categoryId], references: [id])
-  client             Client              @relation(fields: [clientId], references: [id])
-  reviewedBy         User?               @relation("DocumentReviewer", fields: [reviewedByUserId], references: [id])
-  supplier           Supplier?           @relation(fields: [supplierId], references: [id])
-  uploadedBy         User                @relation(fields: [uploadedById], references: [id])
-  versionOfDoc       Document?           @relation("DocumentVersions", fields: [versionOf], references: [id])
-  versions           Document[]          @relation("DocumentVersions")
-  systaxQueryLogs    SystaxQueryLog[]
-  parseJobs          XmlParseJob[]
+  totalValue          BigInt?                  @map("total_value_centavos")
+  bcIcms              BigInt?                  @map("bc_icms_centavos")
+  vIcms               BigInt?                  @map("v_icms_centavos")
+  vIcmsSt             BigInt?                  @map("v_icms_st_centavos")
+  vIpi                BigInt?                  @map("v_ipi_centavos")
+  vOutro              BigInt?                  @map("v_outro_centavos")
+  issAliquota         BigInt?                  @map("iss_aliquota_bps")
+  vIss                BigInt?                  @map("v_iss_centavos")
+  vIssRetido          BigInt?                  @map("v_iss_retido_centavos")
+  vPisRetido          BigInt?                  @map("v_pis_retido_centavos")
+  vCofinsRetido       BigInt?                  @map("v_cofins_retido_centavos")
+  vCsllRetido         BigInt?                  @map("v_csll_retido_centavos")
+  vIrRetido           BigInt?                  @map("v_ir_retido_centavos")
+  vInssRetido         BigInt?                  @map("v_inss_retido_centavos")
+  tpNF                Int?                     @map("tp_nf")
+  servicoCodigo       String?                  @map("servico_codigo") @db.VarChar(20)
+  municipioNome       String?                  @map("municipio_nome") @db.VarChar(100)
+  municipioIbge       String?                  @map("municipio_ibge") @db.VarChar(7)
+  auditJobs           AuditJob[]
+  linkedDemands       DemandDocument[]
+  category            DocumentCategory?        @relation(fields: [categoryId], references: [id])
+  client              Client                   @relation(fields: [clientId], references: [id])
+  reviewedBy          User?                    @relation("DocumentReviewer", fields: [reviewedByUserId], references: [id])
+  supplier            Supplier?                @relation(fields: [supplierId], references: [id])
+  uploadedBy          User                     @relation(fields: [uploadedById], references: [id])
+  versionOfDoc        Document?                @relation("DocumentVersions", fields: [versionOf], references: [id])
+  versions            Document[]               @relation("DocumentVersions")
+  systaxQueryLogs     SystaxQueryLog[]
+  parseJobs           XmlParseJob[]
 
   @@index([versionOf])
   @@index([categoryId])
@@ -173,11 +192,38 @@ model ClientPortfolio {
   updatedAt   DateTime                    @updatedAt @map("updated_at")
   id          String                      @id @default(uuid()) @db.Uuid
   ownerUserId String                      @map("owner_user_id") @db.Uuid
+  sectorId    String?                     @map("sector_id") @db.Uuid
   clients     ClientPortfolioAssignment[]
   owner       User                        @relation("PortfolioOwner", fields: [ownerUserId], references: [id])
+  sector      Sector?                     @relation(fields: [sectorId], references: [id])
   members     PortfolioMember[]
 
   @@map("client_portfolios")
+}
+
+model Sector {
+  id          String            @id @default(uuid()) @db.Uuid
+  name        String            @db.VarChar(100)
+  description String?
+  createdAt   DateTime          @default(now()) @map("created_at")
+  updatedAt   DateTime          @updatedAt @map("updated_at")
+  portfolios  ClientPortfolio[]
+  demands     Demand[]
+  users       UserSector[]
+
+  @@map("sectors")
+}
+
+model UserSector {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  sectorId  String   @map("sector_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at")
+  sector    Sector   @relation(fields: [sectorId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, sectorId])
+  @@map("user_sectors")
 }
 
 model PortfolioMember {
@@ -318,25 +364,6 @@ model AuditJob {
   @@map("audit_jobs")
 }
 
-/// @since v8.0 - Rascunhos de Contestação
-model ContestationDraft {
-  id              String   @id @default(uuid()) @db.Uuid
-  documentId      String   @map("document_id") @db.Uuid
-  clientId        String   @map("client_id") @db.Uuid
-  icmsDestacado   BigInt   @map("icms_destacado_centavos")
-  icmsCorreto     BigInt   @map("icms_correto_centavos")
-  divergencia     BigInt   @map("divergencia_centavos")
-  fundamentoLegal String   @map("fundamento_legal")
-  textoRascunho   String   @map("texto_rascunho")
-  status          String   @default("draft") @db.VarChar(20)
-  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
-  document        Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
-
-  @@index([clientId, status], map: "idx_contestation_by_client")
-  @@map("contestation_drafts")
-}
-
 /// @since v9.0 - Systax Logs
 model SystaxQueryLog {
   id             String    @id @default(uuid()) @db.Uuid
@@ -436,8 +463,6 @@ model CaptureJob {
   @@map("capture_jobs")
 }
 
-// ─── v11.0 — Motor de Cálculo Proprietário ────────────────────────────────────
-
 /// @since v11.0 - Regra tributária por NCM (RICMS-PE).
 /// Alimentada manualmente pelo contador quando há mudanças no RICMS-PE.
 /// Hierarquia de busca (8 → 4 → modal) implementada no TaxRuleRepository.
@@ -450,7 +475,7 @@ model TaxRule {
   /// Código CEST, se produto sujeito à ST
   cest            String?   @db.VarChar(7)
   /// Descrição do produto/segmento
-  description     String?   @db.Text
+  description     String?
   /// UF da regra (padrão PE)
   state           String    @default("PE") @db.VarChar(2)
   /// Alíquotas em basis points (10000 = 100%)
@@ -460,6 +485,8 @@ model TaxRule {
   aliquotaFcp     Int       @default(0) @map("aliquota_fcp")
   /// MVA Original em bps (ex: 5000 = 50%)
   mvaOriginal     Int?      @map("mva_original")
+  /// Se true, pula o ajuste de MVA interestadual (conforme Cenário 4 de PE)
+  mvaNaoAjustada  Boolean   @default(false) @map("mva_nao_ajustada")
   /// Produto sujeito à Substituição Tributária
   isSubstTrib     Boolean   @default(false) @map("is_subst_trib")
   /// Percentual de redução de base em bps
@@ -468,7 +495,7 @@ model TaxRule {
   beneficioTipo   String?   @map("beneficio_tipo") @db.VarChar(30)
   /// Decreto/fundamentação legal
   decretoNumero   String?   @map("decreto_numero") @db.VarChar(50)
-  decretoUrl      String?   @map("decreto_url") @db.Text
+  decretoUrl      String?   @map("decreto_url")
   /// Vigência — crítica para auditoria retroativa
   validFrom       DateTime  @map("valid_from") @db.Timestamptz(6)
   /// null = vigente
@@ -492,7 +519,7 @@ model TaxBenefit {
   tipo           String             @db.VarChar(30)
   /// Ex: "PRODEPE — Mesorregião Agreste"
   nome           String             @db.VarChar(100)
-  descricao      String?            @db.Text
+  descricao      String?
   /// Percentual do benefício em bps
   /// PRODEPE: crédito presumido (ex: 7500 = 75% do saldo devedor)
   /// CESTA_BASICA: redução de base (ex: 3333 = 33,33%)
@@ -515,9 +542,9 @@ model ClientTaxBenefit {
   activatedAt DateTime   @default(now()) @map("activated_at") @db.Timestamptz(6)
   expiresAt   DateTime?  @map("expires_at") @db.Timestamptz(6)
   /// Observações do contador
-  notes       String?    @db.Text
-  client      Client     @relation(fields: [clientId], references: [id])
+  notes       String?
   benefit     TaxBenefit @relation(fields: [benefitId], references: [id])
+  client      Client     @relation(fields: [clientId], references: [id])
 
   @@unique([clientId, benefitId], name: "uq_client_benefit")
   @@map("client_tax_benefits")
@@ -534,10 +561,14 @@ model ClientConfiguration {
   lastCaptureAt         DateTime? @map("last_capture_at") @db.Timestamptz(6)
   /// Último NSU consultado no SEFAZ
   nsuLast               String?   @map("nsu_last") @db.VarChar(20)
+  /// Último NSU consultado no Ambiente Nacional (NFS-e)
+  nsuLastNfse           String?   @map("nsu_last_nfse") @db.VarChar(20)
   /// Regime tributário: SIMPLES_NACIONAL | NORMAL | MEI
   regimeTributario      String    @default("NORMAL") @map("regime_tributario") @db.VarChar(20)
   /// Hipótese Simples Nacional: 1 | 2 | 3
   hipoteseSimples       Int?      @map("hipotese_simples") @db.SmallInt
+  /// Alíquota Aplicável Simples Nacional em bps (ex: 486 = 4,86%)
+  aliquotaSimplesBps    BigInt?   @map("aliquota_simples_bps")
   ufPrincipal           String    @default("PE") @map("uf_principal") @db.VarChar(2)
   /// Onboarding — step 1=Dados | 2=Certificado | 3=Validação | 4=Carga Histórica | 5=Concluído
   onboardingStep        Int       @default(1) @map("onboarding_step") @db.SmallInt
@@ -549,10 +580,90 @@ model ClientConfiguration {
   @@map("client_configurations")
 }
 
-enum Role {
+model Demand {
+  id                   String             @id @default(uuid()) @db.Uuid
+  code                 Int                @default(autoincrement())
+  description          String
+  status               DemandStatus       @default(NOVA)
+  deadline             DateTime           @db.Timestamptz(6)
+  scheduledConclusion  DateTime?          @map("scheduled_conclusion") @db.Timestamptz(6)
+  finishedAt           DateTime?          @map("finished_at") @db.Timestamptz(6)
+  observations         String?
+  internalObservations String?            @map("internal_observations")
+  createdAt            DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+  requesterId          String             @map("requester_id") @db.Uuid
+  clientId             String             @map("client_id") @db.Uuid
+  sectorId             String             @map("sector_id") @db.Uuid
+  completionNotes      String?            @map("completion_notes")
+  attachments          DemandAttachment[]
+  linkedDocuments      DemandDocument[]
+  history              DemandHistory[]
+  client               Client             @relation(fields: [clientId], references: [id])
+  requester            User               @relation("DemandRequester", fields: [requesterId], references: [id])
+  sector               Sector             @relation(fields: [sectorId], references: [id])
+  responsibles         User[]             @relation("DemandResponsibles")
+
+  @@index([status])
+  @@index([sectorId])
+  @@index([clientId])
+  @@map("demands")
+}
+
+model DemandDocument {
+  id         String   @id @default(uuid()) @db.Uuid
+  demandId   String   @map("demand_id") @db.Uuid
+  documentId String   @map("document_id") @db.Uuid
+  linkedById String   @map("linked_by_id") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  demand     Demand   @relation(fields: [demandId], references: [id], onDelete: Cascade)
+  document   Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@unique([demandId, documentId])
+  @@map("demand_documents")
+}
+
+model DemandHistory {
+  id          String   @id @default(uuid()) @db.Uuid
+  demandId    String   @map("demand_id") @db.Uuid
+  userId      String   @map("user_id") @db.Uuid
+  actionType  String   @map("action_type") @db.VarChar(30)
+  changes     Json?
+  description String?
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  demand      Demand   @relation(fields: [demandId], references: [id], onDelete: Cascade)
+  user        User     @relation(fields: [userId], references: [id])
+
+  @@index([demandId])
+  @@map("demand_history")
+}
+
+model DemandAttachment {
+  id           String   @id @default(uuid()) @db.Uuid
+  demandId     String   @map("demand_id") @db.Uuid
+  fileName     String   @map("file_name")
+  fileSize     Int      @map("file_size")
+  mimeType     String   @map("mime_type")
+  storagePath  String   @map("storage_path")
+  uploadedById String   @map("uploaded_by_id") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  demand       Demand   @relation(fields: [demandId], references: [id], onDelete: Cascade)
+
+  @@map("demand_attachments")
+}
+
+enum UserRole {
   ADMIN
-  ACCOUNTANT
-  AUXILIARY
+  MANAGER
+  COLLABORATOR
+  REQUESTER
+}
+
+enum UserStatus {
+  AVAILABLE
+  BUSY
+  AWAY
+  OFFLINE
 }
 
 enum DocumentType {
@@ -589,4 +700,18 @@ enum CalculationStatus {
   DRAFT
   APPROVED
   CANCELLED
+}
+
+enum FiscalType {
+  NFE
+  NFSE
+}
+
+enum DemandStatus {
+  NOVA
+  EM_ANDAMENTO
+  AGUARDANDO
+  FINALIZADA
+  ATRASADA
+  CANCELADA
 }

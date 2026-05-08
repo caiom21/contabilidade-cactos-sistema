@@ -1,14 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
+import { withAuth } from "@/lib/auth/withAuth";
 import { prisma } from "@/lib/db";
+import { userIsLeadForClient } from "@/lib/rbac/portfolio";
 
-export async function GET(req: NextRequest) {
+export const GET = withAuth("READ", "DOCUMENT", async (req, _ctx, session) => {
   try {
-    const session = await auth();
-    if (!session?.user) {
-      return NextResponse.json({ error: "Não autorizado" }, { status: 401 });
-    }
-
     const { searchParams } = new URL(req.url);
     const clientId = searchParams.get("clientId");
 
@@ -19,7 +15,10 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    // Look for client configurations
+    // 1. Verificar permissão do usuário (ADMIN ou LEAD do cliente)
+    const isLead = await userIsLeadForClient(session.user.id, clientId);
+
+    // 2. Buscar configurações do cliente
     const config = await prisma.clientConfiguration.findUnique({
       where: { clientId },
     });
@@ -27,26 +26,39 @@ export async function GET(req: NextRequest) {
     if (!config || !config.autoCaptureSefaz) {
       return NextResponse.json({
         status: "pending",
-        message: "Captura não configurada para este cliente.",
+        message: "Captura não configurada.",
+        canSync: isLead,
       });
     }
 
-    // Check certificate validity
+    // 3. Verificar validade do certificado
     const cert = await prisma.digitalCertificate.findUnique({
       where: { clientId },
     });
 
-    if (!cert || cert.expiryDate < new Date()) {
+    if (!cert) {
       return NextResponse.json({
         status: "error",
-        message: "Certificado A1 Expirado ou Inválido",
+        message: "Certificado A1 Ausente",
+        canSync: isLead,
+      });
+    }
+
+    if (cert.expiryDate < new Date()) {
+      return NextResponse.json({
+        status: "error",
+        message: "Certificado A1 Expirado",
+        canSync: isLead,
+        expiryDate: cert.expiryDate,
       });
     }
 
     return NextResponse.json({
       status: "connected",
       message: "Operante e Conectado",
+      canSync: isLead,
       validUntil: cert.expiryDate,
+      lastCaptureAt: config.lastCaptureAt,
     });
   } catch (error: any) {
     console.error("[SefazStatusError]", error);
@@ -55,4 +67,4 @@ export async function GET(req: NextRequest) {
       { status: 500 }
     );
   }
-}
+});

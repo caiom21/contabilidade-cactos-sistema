@@ -37,6 +37,8 @@ export class NFeV4Strategy implements IFiscalParserStrategy {
       docNumber: ide.nNF?.toString() || "",
       dhEmi: ide.dhEmi || ide.dEmi || "",
       type: "NFe",
+      modelo: ide.mod?.toString(),
+      tpNF: ide.tpNF ? parseInt(ide.tpNF.toString()) : undefined,
       emitente: {
         cnpj: (emit.CNPJ || emit.CPF)?.toString() || "",
         name: emit.xNome || "",
@@ -55,12 +57,18 @@ export class NFeV4Strategy implements IFiscalParserStrategy {
         vIss:        0n,
         vIpi:        toCents(icmsTot?.vIPI || "0"),
         vOutro:      toCents(icmsTot?.vOutro || "0"),
+        vSeg:        toCents(icmsTot?.vSeg || "0"),
+        vFrete:      toCents(icmsTot?.vFrete || "0"),
+        vDesc:       toCents(icmsTot?.vDesc || "0"),
         bcIcms:      toCents(icmsTot?.vBC || "0"),
+        bcIcmsSt:    toCents(icmsTot?.vBCST || "0"),
         aliqIcmsRef: aliqRef
       },
       items: detArray.map((d: any) => {
         const itemIcms = d.imposto?.ICMS;
         const type = itemIcms ? Object.keys(itemIcms).find(k => k.startsWith("ICMS")) : null;
+        const icmsData = type ? itemIcms[type] : {};
+
         return {
           description: d.prod?.xProd || "",
           quantity: parseFloat(d.prod?.qCom || "0"),
@@ -68,9 +76,12 @@ export class NFeV4Strategy implements IFiscalParserStrategy {
           vProd: toCents(d.prod?.vProd || "0"),
           cfop: d.prod?.CFOP?.toString(),
           ncm: d.prod?.NCM?.toString(),
-          vBc: toCents((type && itemIcms[type]?.vBC) ? itemIcms[type].vBC : "0"),
-          vIcms: toCents((type && itemIcms[type]?.vICMS) ? itemIcms[type].vICMS : "0"),
-          pIcms: (type && itemIcms[type]?.pICMS) ? parseFloat(itemIcms[type].pICMS) : 0
+          cest: d.prod?.CEST?.toString(),
+          cst: icmsData.CST?.toString(),
+          csosn: icmsData.CSOSN?.toString(),
+          vBc: toCents(icmsData.vBC || "0"),
+          vIcms: toCents(icmsData.vICMS || "0"),
+          pIcms: icmsData.pICMS ? parseFloat(icmsData.pICMS) : 0
         };
       }),
       rawJson: jsonObj

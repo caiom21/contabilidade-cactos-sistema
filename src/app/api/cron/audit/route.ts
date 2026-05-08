@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
-import { buildAuditResult } from '@/audit-engine/orchestrator';
+import { runCactosAudit } from '@/audit/run-cactos-audit';
 
-export const maxDuration = 300; // 5 minutos (Vercel Pro) - scraping pode demorar
+export const maxDuration = 300; // 5 minutos (Vercel Pro)
 
 export async function POST(request: Request) {
   // Segurança básica: verificar se a chamada vem do cron scheduler
@@ -30,16 +30,22 @@ export async function POST(request: Request) {
 
     for (const job of pendingJobs) {
       try {
-        // Obter UF de referência. Opcionalmente, pode estar salva no Document
+        // Obter UF e ClientId
         const document = await prisma.document.findUnique({
           where: { id: job.documentId },
-          select: { selectedUf: true }
+          select: { selectedUf: true, clientId: true }
         });
         
-        const uf = document?.selectedUf || 'PE';
+        if (!document) throw new Error('Document not found');
         
-        const result = await buildAuditResult(job.documentId, uf);
-        results.push({ documentId: job.documentId, status: result.status });
+        const uf = document.selectedUf || 'PE';
+        
+        // v11.0 — Utiliza o motor proprietário sem dependência de scraping
+        const result = await runCactosAudit(job.documentId, document.clientId, {
+          ufDestino: uf
+        });
+
+        results.push({ documentId: job.documentId, status: result.auditStatus });
       } catch (error: any) {
         // Se falhar o job atual, marca como error e incrementa attempt
         await prisma.auditJob.update({

@@ -27,10 +27,11 @@ export class NFSeAbrasfStrategy implements IFiscalParserStrategy {
       docNumber: infNfse.Numero?.toString() || "",
       dhEmi: infNfse.DataEmissao || "",
       type: "NFSe",
+      tpNF: 1, // NFSe emitted is Output
       emitente: {
         cnpj: (prestador?.Cnpj || prestador?.IdentificacaoPrestador?.Cnpj)?.toString() || "",
         name: prestador?.RazaoSocial || "",
-        uf: "" // NFSe ABRASF nem sempre traz UF na tag básica
+        uf: "" 
       },
       destinatario: {
         cnpj: (tomador?.Cnpj || tomador?.IdentificacaoTomador?.Cnpj)?.toString() || "",
@@ -45,8 +46,19 @@ export class NFSeAbrasfStrategy implements IFiscalParserStrategy {
         vIss: toCents(valores?.ValorIss || "0"),
         vIpi: 0n,
         vOutro: 0n,
+        vSeg: 0n,
+        vFrete: 0n,
+        vDesc: 0n,
         bcIcms: 0n,
-        aliqIcmsRef: 0
+        bcIcmsSt: 0n,
+        aliqIcmsRef: valores?.Aliquota ? parseFloat(valores.Aliquota) : 0,
+        // Retentions
+        vIssRetido: toCents(valores?.ValorIssRetido || "0"),
+        vPisRetido: toCents(valores?.ValorPis || "0"),
+        vCofinsRetido: toCents(valores?.ValorCofins || "0"),
+        vCsllRetido: toCents(valores?.ValorCsll || "0"),
+        vIrRetido: toCents(valores?.ValorIr || "0"),
+        vInssRetido: toCents(valores?.ValorInss || "0"),
       },
       items: [{
         description: servico?.Discriminacao || "Serviço Prestado (NFSe)",

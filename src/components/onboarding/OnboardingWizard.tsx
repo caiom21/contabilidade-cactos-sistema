@@ -1,130 +1,195 @@
-
-
 'use client';
 
-import { useState, useRef } from 'react';
+import { useState, useRef, memo, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import {
     Building2,
     FileKey,
-    CheckCircle,
     Rocket,
-    ChevronRight,
-    ChevronLeft,
     Eye,
     EyeOff,
     Upload,
-    AlertCircle,
     Check,
     Loader2,
-    FileWarning,
+    Paperclip,
+    ArrowRight,
+    ArrowLeft,
+    ShieldCheck
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
+import { cn } from '@/lib/utils';
 
 // ============================================================================
-// Utility Functions
+// Utility Components (Premium Standard)
 // ============================================================================
 
-function formatCNPJ(value: string): string {
-    const digits = value.replace(/\D/g, '');
-    if (digits.length <= 2) return digits;
-    if (digits.length <= 5) return `${digits.slice(0, 2)}.${digits.slice(2)}`;
-    if (digits.length <= 8)
-        return `${digits.slice(0, 2)}.${digits.slice(2, 5)}.${digits.slice(5)}`;
-    if (digits.length <= 12)
-        return `${digits.slice(0, 2)}.${digits.slice(2, 5)}.${digits.slice(5, 8)}/${digits.slice(8)}`;
-    return `${digits.slice(0, 2)}.${digits.slice(2, 5)}.${digits.slice(5, 8)}/${digits.slice(8, 12)}-${digits.slice(12, 14)}`;
-}
+const SectionHeader = memo(({ icon: Icon, title, subtitle }: { icon: any, title: string, subtitle?: string }) => (
+  <div className="text-center space-y-3 mb-10">
+    <div className="w-20 h-20 bg-accent/10 border border-accent/20 rounded-[2rem] flex items-center justify-center mx-auto shadow-2xl shadow-accent/10 group-hover:scale-105 transition-transform duration-500">
+        <Icon className="w-10 h-10 text-accent" />
+    </div>
+    <div className="space-y-1">
+        <h2 className="text-2xl font-black tracking-tight text-foreground">{title}</h2>
+        {subtitle && <p className="text-[11px] font-black uppercase tracking-[0.2em] text-muted-foreground/60">{subtitle}</p>}
+    </div>
+  </div>
+));
+SectionHeader.displayName = "SectionHeader";
+
+const FormLabel = memo(({ children }: { children: React.ReactNode }) => (
+  <label className="text-[10px] font-black uppercase tracking-[0.15em] text-muted-foreground/70 mb-2 block ml-1">
+    {children}
+  </label>
+));
+FormLabel.displayName = "FormLabel";
 
 // ============================================================================
-// Step Components (A1-First Flow)
+// Step 1: A1 Upload
 // ============================================================================
 
 function StepA1Upload({ onExtracted, isLoading }: { onExtracted: (data: any, file: File, pass: string) => void, isLoading: boolean }) {
     const [file, setFile] = useState<File | null>(null);
     const [password, setPassword] = useState('');
     const [showPassword, setShowPassword] = useState(false);
+    const [extracting, setExtracting] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
 
     const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
         const selected = e.target.files?.[0];
-        if (selected && selected.name.endsWith('.pfx')) setFile(selected);
+        if (selected && (selected.name.endsWith('.pfx') || selected.name.endsWith('.p12'))) {
+            setFile(selected);
+        } else if (selected) {
+            toast.error("Por favor, selecione um arquivo .pfx ou .p12");
+        }
     };
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!file || !password) return;
 
+        setExtracting(true);
         const formData = new FormData();
         formData.append('certificate', file);
         formData.append('password', password);
 
         try {
             const res = await fetch('/api/onboarding/extract', { method: 'POST', body: formData });
-            if (!res.ok) throw new Error((await res.json()).error);
             const result = await res.json();
+            
+            if (!res.ok) throw new Error(result.error || 'Erro na extração');
+            
             onExtracted(result, file, password);
             toast.success('Metadados extraídos com sucesso!');
         } catch (err: any) {
             toast.error(err.message);
+        } finally {
+            setExtracting(false);
         }
     };
 
     return (
-        <form onSubmit={handleSubmit} className="space-y-6">
-            <div className="text-center space-y-2 mb-8">
-                <div className="w-16 h-16 bg-emerald-100 dark:bg-emerald-900/30 rounded-full flex items-center justify-center mx-auto">
-                    <FileKey className="w-8 h-8 text-emerald-600" />
+        <form onSubmit={handleSubmit} className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+            <SectionHeader 
+                icon={FileKey} 
+                title="One-Click Onboarding" 
+                subtitle="Inicie com seu Certificado Digital A1" 
+            />
+
+            <div className="space-y-6">
+                {/* Dropzone */}
+                <div className="group">
+                    <FormLabel>Certificado Digital (.pfx / .p12)</FormLabel>
+                    <div
+                        onClick={() => fileInputRef.current?.click()}
+                        className={cn(
+                            "relative overflow-hidden border-2 border-dashed rounded-[2rem] p-12 text-center cursor-pointer transition-all duration-500",
+                            file 
+                                ? "border-accent/40 bg-accent/5" 
+                                : "border-white/10 bg-white/[0.02] hover:border-accent/30 hover:bg-white/[0.04]"
+                        )}
+                    >
+                        <input ref={fileInputRef} type="file" accept=".pfx,.p12" onChange={handleFileSelect} className="hidden" />
+                        
+                        {file ? (
+                            <div className="flex flex-col items-center gap-4">
+                                <div className="w-14 h-14 rounded-2xl bg-accent/20 flex items-center justify-center">
+                                    <Check className="w-7 h-7 text-accent" />
+                                </div>
+                                <div className="space-y-1">
+                                    <p className="font-bold text-sm text-foreground">{file.name}</p>
+                                    <p className="text-[10px] font-black uppercase tracking-widest text-accent/60">Arquivo Selecionado</p>
+                                </div>
+                            </div>
+                        ) : (
+                            <div className="space-y-4">
+                                <div className="w-16 h-16 bg-white/5 border border-white/10 rounded-2xl flex items-center justify-center mx-auto group-hover:scale-110 group-hover:rotate-3 transition-all duration-500">
+                                    <Upload className="w-7 h-7 text-muted-foreground/50 group-hover:text-accent transition-colors" />
+                                </div>
+                                <div className="space-y-1">
+                                    <p className="text-sm font-bold text-muted-foreground/80">Clique ou arraste o arquivo</p>
+                                    <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground/40">Tamanho máximo: 10MB</p>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* Scanline decoration */}
+                        <div className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-accent/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity animate-scan" />
+                    </div>
                 </div>
-                <h2 className="text-xl font-bold text-gray-900 dark:text-white">One-Click Onboarding</h2>
-                <p className="text-gray-600 dark:text-gray-400">Suba o certificado A1 para preencher os dados automaticamente.</p>
+
+                {/* Password */}
+                <div className="space-y-2">
+                    <FormLabel>Senha do Certificado</FormLabel>
+                    <div className="relative group">
+                        <input
+                            type={showPassword ? 'text' : 'password'}
+                            value={password}
+                            onChange={e => setPassword(e.target.value)}
+                            className="w-full h-14 px-5 bg-white/[0.03] border border-white/10 rounded-2xl focus:border-accent/40 focus:ring-4 focus:ring-accent/5 outline-none transition-all font-medium text-sm pr-12"
+                            placeholder="Sua senha secreta"
+                            required
+                        />
+                        <button 
+                            type="button" 
+                            onClick={() => setShowPassword(!showPassword)} 
+                            className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground/50 hover:text-accent transition-colors"
+                        >
+                            {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                        </button>
+                    </div>
+                </div>
             </div>
 
-            <div className="space-y-2">
-                <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Certificado A1 (.pfx)</label>
-                <div
-                    onClick={() => fileInputRef.current?.click()}
-                    className={`border-2 border-dashed rounded-xl p-10 text-center cursor-pointer transition-all ${file ? 'border-emerald-500 bg-emerald-50/50' : 'border-gray-300 hover:border-emerald-400'}`}
-                >
-                    <input ref={fileInputRef} type="file" accept=".pfx" onChange={handleFileSelect} className="hidden" />
-                    {file ? (
-                        <div className="flex items-center justify-center gap-3">
-                            <CheckCircle className="w-8 h-8 text-emerald-600" />
-                            <span className="font-medium">{file.name}</span>
-                        </div>
-                    ) : (
-                        <div className="space-y-2">
-                            <Upload className="w-10 h-10 text-gray-400 mx-auto" />
-                            <p className="text-sm font-medium">Clique ou arraste o arquivo .pfx</p>
-                        </div>
-                    )}
-                </div>
-            </div>
-
-            <div className="space-y-2">
-                <label className="text-sm font-medium">Senha do Certificado</label>
-                <div className="relative">
-                    <input
-                        type={showPassword ? 'text' : 'password'}
-                        value={password}
-                        onChange={e => setPassword(e.target.value)}
-                        className="w-full px-4 py-3 rounded-lg border focus:ring-2 focus:ring-emerald-500 outline-none"
-                        placeholder="Digite a senha"
-                        required
-                    />
-                    <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400">
-                        {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
-                    </button>
-                </div>
-            </div>
-
-            <Button type="submit" disabled={isLoading || !file || !password} className="w-full bg-emerald-600 py-6 text-lg font-bold">
-                {isLoading ? <Loader2 className="animate-spin" /> : "Iniciar Extração"}
+            <Button 
+                type="submit" 
+                disabled={extracting || !file || !password} 
+                className="w-full h-16 bg-accent text-accent-foreground hover:bg-accent/90 rounded-[1.5rem] text-sm font-black uppercase tracking-[0.2em] shadow-2xl shadow-accent/20 transition-all active:scale-95 group"
+            >
+                {extracting ? (
+                    <div className="flex items-center gap-3">
+                        <Loader2 className="w-5 h-5 animate-spin" />
+                        <span>Extraindo Dados...</span>
+                    </div>
+                ) : (
+                    <div className="flex items-center gap-3">
+                        <span>Iniciar Extração</span>
+                        <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-1" />
+                    </div>
+                )}
             </Button>
+
+            <div className="flex items-center justify-center gap-2 text-[10px] font-black uppercase tracking-widest text-muted-foreground/40">
+                <ShieldCheck className="w-3.5 h-3.5" />
+                Seus dados são criptografados de ponta a ponta
+            </div>
         </form>
     );
 }
+
+// ============================================================================
+// Step 2: Confirm Data
+// ============================================================================
 
 function StepConfirmData({ extracted, file, password, onComplete, onBack }: { extracted: any, file: File, password: string, onComplete: (data: any) => void, onBack: () => void }) {
     const [data, setData] = useState({
@@ -168,8 +233,8 @@ function StepConfirmData({ extracted, file, password, onComplete, onBack }: { ex
 
         try {
             const res = await fetch('/api/onboarding/complete', { method: 'POST', body: formData });
-            if (!res.ok) throw new Error((await res.json()).error);
             const result = await res.json();
+            if (!res.ok) throw new Error(result.error);
             onComplete(result);
             toast.success('Cliente cadastrado com sucesso!');
         } catch (err: any) {
@@ -178,29 +243,58 @@ function StepConfirmData({ extracted, file, password, onComplete, onBack }: { ex
     };
 
     return (
-        <div className="space-y-6">
-            <div className="flex justify-between items-center border-b pb-4">
-                <h3 className="text-lg font-bold">Confirmar Dados da Empresa</h3>
-                {isLookupLoading && <Loader2 className="animate-spin text-emerald-600" size={20} />}
-            </div>
+        <div className="space-y-8 animate-in fade-in slide-in-from-right-4 duration-500">
+            <SectionHeader 
+                icon={Building2} 
+                title="Configuração Final" 
+                subtitle="Validamos os dados da sua empresa" 
+            />
 
-            <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                    <label className="text-xs font-bold uppercase text-gray-500">CNPJ (Extraído)</label>
-                    <div className="px-4 py-3 bg-gray-50 rounded-lg font-mono text-emerald-700">{formatCNPJ(data.cnpj)}</div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                <div className="space-y-2 col-span-full">
+                   <div className="bg-accent/5 border border-accent/20 rounded-2xl p-4 flex items-center justify-between">
+                        <div className="flex flex-col">
+                            <span className="text-[10px] font-black uppercase tracking-widest text-accent/60">CNPJ Identificado</span>
+                            <span className="font-mono text-lg font-black text-accent tracking-tighter">{extracted.cnpj}</span>
+                        </div>
+                        <div className="w-10 h-10 rounded-full bg-accent/10 flex items-center justify-center">
+                            <Check className="w-5 h-5 text-accent" />
+                        </div>
+                   </div>
                 </div>
+
                 <div className="space-y-2">
-                    <label className="text-xs font-bold uppercase text-gray-500">Razão Social</label>
-                    <input value={data.razaoSocial} onChange={e => setData({ ...data, razaoSocial: e.target.value })} className="w-full px-4 py-3 border rounded-lg" />
+                    <FormLabel>Razão Social</FormLabel>
+                    <input 
+                        value={data.razaoSocial} 
+                        onChange={e => setData({ ...data, razaoSocial: e.target.value })} 
+                        className="w-full h-12 px-4 bg-white/[0.03] border border-white/10 rounded-xl focus:border-accent/40 outline-none transition-all text-sm font-medium" 
+                    />
                 </div>
-                <div className="space-y-2 col-span-2">
-                    <label className="text-xs font-bold uppercase text-gray-500">Regime Tributário</label>
-                    <div className="flex gap-4">
+
+                <div className="space-y-2">
+                    <FormLabel>Nome Fantasia</FormLabel>
+                    <input 
+                        value={data.nomeFantasia} 
+                        onChange={e => setData({ ...data, nomeFantasia: e.target.value })} 
+                        className="w-full h-12 px-4 bg-white/[0.03] border border-white/10 rounded-xl focus:border-accent/40 outline-none transition-all text-sm font-medium" 
+                        placeholder="Ex: Cactos Contabilidade"
+                    />
+                </div>
+
+                <div className="space-y-2 col-span-full">
+                    <FormLabel>Regime Tributário</FormLabel>
+                    <div className="grid grid-cols-3 gap-3">
                         {['SIMPLES_NACIONAL', 'NORMAL', 'MEI'].map(r => (
                             <button
                                 key={r}
                                 onClick={() => setData({ ...data, regimeTributario: r as any })}
-                                className={`flex-1 py-3 border-2 rounded-lg font-medium transition-all ${data.regimeTributario === r ? 'border-emerald-600 bg-emerald-50 text-emerald-700' : 'border-gray-200'}`}
+                                className={cn(
+                                    "py-3 border-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all",
+                                    data.regimeTributario === r 
+                                        ? "border-accent bg-accent/10 text-accent shadow-lg shadow-accent/5" 
+                                        : "border-white/5 bg-white/[0.02] text-muted-foreground/60 hover:bg-white/[0.04]"
+                                )}
                             >
                                 {r.replace('_', ' ')}
                             </button>
@@ -210,14 +304,36 @@ function StepConfirmData({ extracted, file, password, onComplete, onBack }: { ex
             </div>
 
             <div className="flex gap-4 pt-6">
-                <Button variant="outline" onClick={onBack} className="flex-1">Voltar</Button>
-                <Button onClick={handleSave} disabled={isSaving} className="flex-1 bg-emerald-600">
-                    {isSaving ? <Loader2 className="animate-spin" /> : "Salvar e Continuar"}
+                <Button 
+                    variant="ghost" 
+                    onClick={onBack} 
+                    className="h-14 px-8 text-[10px] font-black uppercase tracking-widest text-muted-foreground/60 hover:bg-white/5 rounded-2xl transition-all"
+                >
+                    <ArrowLeft className="w-4 h-4 mr-2" />
+                    Voltar
+                </Button>
+                <Button 
+                    onClick={handleSave} 
+                    disabled={isSaving} 
+                    className="flex-1 h-14 bg-accent text-accent-foreground hover:bg-accent/90 rounded-2xl text-[10px] font-black uppercase tracking-widest shadow-xl shadow-accent/10 transition-all group"
+                >
+                    {isSaving ? (
+                        <Loader2 className="w-5 h-5 animate-spin" />
+                    ) : (
+                        <div className="flex items-center gap-2">
+                            <span>Confirmar e Cadastrar</span>
+                            <Check className="w-4 h-4 transition-transform group-hover:scale-125" />
+                        </div>
+                    )}
                 </Button>
             </div>
         </div>
     );
 }
+
+// ============================================================================
+// Step 3: Activation
+// ============================================================================
 
 function StepActivation({ clientId, onDone }: { clientId: string, onDone: () => void }) {
     const [isActivating, setIsActivating] = useState(false);
@@ -238,23 +354,51 @@ function StepActivation({ clientId, onDone }: { clientId: string, onDone: () => 
     };
 
     return (
-        <div className="text-center space-y-6 py-8">
-            <div className="w-20 h-20 bg-emerald-100 rounded-full flex items-center justify-center mx-auto text-emerald-600">
-                <Rocket size={40} />
+        <div className="text-center space-y-10 py-10 animate-in zoom-in-95 fade-in duration-700">
+            <SectionHeader 
+                icon={Rocket} 
+                title="Lançamento Autorizado" 
+                subtitle="Tudo pronto para iniciarmos" 
+            />
+
+            <div className="max-w-sm mx-auto space-y-4">
+                <p className="text-sm font-medium text-muted-foreground leading-relaxed">
+                    A estrutura está pronta. Agora, ative a <span className="text-accent font-black">Captura Automática</span> para sincronizar seus documentos fiscais em tempo real.
+                </p>
             </div>
-            <div className="space-y-2">
-                <h2 className="text-2xl font-bold">Tudo Pronto!</h2>
-                <p className="text-gray-600">Agora só falta ativar a captura automática de documentos do SEFAZ.</p>
+
+            <div className="space-y-4">
+                <Button 
+                    onClick={handleActivate} 
+                    disabled={isActivating} 
+                    className="w-full h-20 bg-accent text-accent-foreground hover:bg-accent/90 rounded-[2rem] text-lg font-black uppercase tracking-[0.2em] shadow-[0_20px_50px_rgba(16,185,129,0.2)] transition-all active:scale-95 group overflow-hidden relative"
+                >
+                    <div className="relative z-10 flex items-center justify-center gap-4">
+                        {isActivating ? <Loader2 className="w-7 h-7 animate-spin" /> : (
+                            <>
+                                <span>Ativar Captura Automática</span>
+                                <Rocket className="w-7 h-7 transition-transform group-hover:translate-x-2 group-hover:-translate-y-2" />
+                            </>
+                        )}
+                    </div>
+                    {/* Animated background flare */}
+                    <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000" />
+                </Button>
+
+                <Button 
+                    variant="ghost" 
+                    onClick={onDone} 
+                    className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground/40 hover:text-muted-foreground/60 transition-colors"
+                >
+                    Configurar Depois
+                </Button>
             </div>
-            <Button onClick={handleActivate} disabled={isActivating} className="w-full bg-emerald-600 py-8 text-xl font-bold shadow-lg shadow-emerald-200">
-                {isActivating ? <Loader2 className="animate-spin" /> : "Ativar Captura Automática"}
-            </Button>
         </div>
     );
 }
 
 // ============================================================================
-// Main OnboardingWizard Component
+// Main OnboardingWizard
 // ============================================================================
 
 const steps = [
@@ -266,60 +410,71 @@ const steps = [
 export function OnboardingWizard({ onSuccess }: { onSuccess?: () => void }) {
     const router = useRouter();
     const [currentStep, setCurrentStep] = useState<number>(1);
-    const [isLoading, setIsLoading] = useState(false);
     const [clientId, setClientId] = useState<string | null>(null);
 
-    // Temp storage for A1 until completion
+    // Storage for extraction results
     const [extracted, setExtracted] = useState<any>(null);
     const [pfxFile, setPfxFile] = useState<File | null>(null);
     const [pfxPass, setPfxPass] = useState('');
 
-    const handleExtracted = (data: any, file: File, pass: string) => {
+    const handleExtracted = useCallback((data: any, file: File, pass: string) => {
         setExtracted(data);
         setPfxFile(file);
         setPfxPass(pass);
         setCurrentStep(2);
-    };
+    }, []);
 
-    const handleComplete = (result: any) => {
+    const handleComplete = useCallback((result: any) => {
         setClientId(result.clientId);
         setCurrentStep(3);
-    };
+    }, []);
 
-    const handleDone = () => {
+    const handleDone = useCallback(() => {
         if (onSuccess) {
             onSuccess();
         } else {
             router.push(`/clientes/${clientId}`);
         }
-    };
+    }, [onSuccess, router, clientId]);
 
     return (
-        <div className="max-w-2xl mx-auto">
-            {/* Stepper Bar */}
-            <div className="mb-12">
-                <div className="flex items-center justify-between relative">
-                    <div className="absolute top-1/2 left-0 w-full h-0.5 bg-gray-100 dark:bg-gray-800 -translate-y-1/2 -z-10" />
+        <div className="max-w-2xl mx-auto p-1">
+            {/* Stepper Bar - Premium Version */}
+            <div className="mb-12 relative px-4">
+                <div className="absolute top-[22px] left-12 right-12 h-[2px] bg-white/[0.05] -z-10" />
+                <div className="flex items-center justify-between">
                     {steps.map((step) => {
                         const Icon = step.icon;
                         const isActive = currentStep === step.id;
                         const isDone = currentStep > step.id;
                         return (
-                            <div key={step.id} className="flex flex-col items-center gap-2 bg-white dark:bg-gray-900 px-4">
-                                <div className={`w-12 h-12 rounded-full flex items-center justify-center transition-all ${isDone ? 'bg-emerald-600 text-white' : isActive ? 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 ring-4 ring-emerald-50 dark:ring-emerald-900/20' : 'bg-gray-50 dark:bg-gray-800 text-gray-400'}`}>
-                                    {isDone ? <Check size={24} /> : <Icon size={24} />}
+                            <div key={step.id} className="flex flex-col items-center gap-3">
+                                <div className={cn(
+                                    "w-11 h-11 rounded-2xl flex items-center justify-center transition-all duration-500 border-2 z-10",
+                                    isDone 
+                                        ? "bg-accent border-accent text-accent-foreground shadow-lg shadow-accent/20" 
+                                        : isActive 
+                                            ? "bg-accent/10 border-accent/40 text-accent ring-8 ring-accent/5 scale-110" 
+                                            : "bg-background border-white/10 text-muted-foreground/30"
+                                )}>
+                                    {isDone ? <Check size={20} className="stroke-[3]" /> : <Icon size={20} />}
                                 </div>
-                                <span className={`text-xs font-bold uppercase tracking-wider ${isActive ? 'text-emerald-700 dark:text-emerald-400' : 'text-gray-400'}`}>{step.title}</span>
+                                <span className={cn(
+                                    "text-[9px] font-black uppercase tracking-[0.2em] transition-colors duration-500",
+                                    isActive ? "text-accent" : "text-muted-foreground/30"
+                                )}>
+                                    {step.title}
+                                </span>
                             </div>
                         );
                     })}
                 </div>
             </div>
 
-            {/* Step Content */}
-            <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-xl shadow-gray-200/50 dark:shadow-none border border-gray-100 dark:border-gray-800 p-8">
+            {/* Step Content Card */}
+            <div className="bg-card/40 backdrop-blur-3xl rounded-[2.5rem] border border-white/10 p-8 sm:p-12 shadow-2xl shadow-black/20">
                 {currentStep === 1 && (
-                    <StepA1Upload onExtracted={handleExtracted} isLoading={isLoading} />
+                    <StepA1Upload onExtracted={handleExtracted} isLoading={false} />
                 )}
                 {currentStep === 2 && (extracted && pfxFile) && (
                     <StepConfirmData
@@ -335,9 +490,11 @@ export function OnboardingWizard({ onSuccess }: { onSuccess?: () => void }) {
                 )}
             </div>
 
-            {/* Help text */}
-            <div className="mt-8 text-center">
-                <p className="text-sm text-gray-500">Precisa de ajuda? <a href="#" className="text-emerald-600 font-medium underline">Consulte nossa central</a></p>
+            {/* Support Link */}
+            <div className="mt-8 text-center animate-in fade-in duration-1000">
+                <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/30">
+                    Precisa de ajuda com o certificado? <a href="#" className="text-accent/60 hover:text-accent transition-colors underline decoration-accent/20">Acesse o tutorial</a>
+                </p>
             </div>
         </div>
     );

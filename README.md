@@ -1,15 +1,15 @@
-# Contabilidade Cactos v11.1 — Fiscal Automation & Technical Contestation
+# Contabilidade Cactos v11.4 — Fiscal Automation & NFS-e Integration
 
-Sistema de gestão contábil inteligente com motor de cálculo tributário proprietário (**CactosTaxEngine**), onboarding automatizado com Certificado A1 e módulo de contestação técnica em lote.
+Sistema de gestão contábil inteligente com motor de cálculo tributário híbrido (**CactosTaxEngine**), onboarding automatizado com Certificado A1, gestão multitenant baseada em Setores e captura nacional de NFS-e.
 
-## 🚀 Versão Atual: v11.1 (Staging)
+## 🚀 Versão Atual: v11.4 (Staging)
 
-Esta versão consolida a autonomia tributária do sistema, eliminando dependências externas (Systax/Econet) e introduzindo a composição de documentos em memória.
+Esta versão consolida a autonomia tributária do sistema com operações híbridas (NF-e/NFS-e) e introduz o ambiente nacional de captura de notas de serviço.
 
-### Destaques da v11.1:
-- **CactosTaxEngine**: Motor local especializado em RICMS-PE (BigInt/Centavos).
-- **Contestação em Lote**: Geração de PDFs agregados em memória RAM (Zero-Disk Policy).
-- **Onboarding A1**: Fluxo guiado para captura automática de XMLs via mTLS SEFAZ.
+### Destaques da v11.4:
+- **CactosTaxEngine Híbrido**: Motor local especializado em RICMS-PE e ISS (BigInt/Centavos).
+- **Integração NFS-e Nacional**: Captura automática via ADN (mTLS) e ABRASF DPS parsing.
+- **Gestão por Setores (RBAC)**: Distribuição de demandas e isolamento multitenant avançado.
 - **Next.js 15 Ready**: Infraestrutura compatível com Turbopack e Route Handlers assíncronos.
 
 ## 🛠 Guia de Instalação e Build
@@ -34,12 +34,12 @@ npx prisma db push
 npm run build
 ```
 
-## 📂 Documentação Técnica (Obsidian)
+## 📂 Documentação Técnica (Obsidian e Docs)
 
-A documentação detalhada da arquitetura e fluxos de negócio reside no diretório `Obsidian Vault/`. Principais referências:
-- [[SDD_Contabilidade_Cactos_v11]]: Visão geral da autonomia tributária.
-- [[v11_1_Contestacao_Lote_PDF]]: Detalhamento do módulo de composição em lote.
-- [[ContestationPdfComposer]]: Especificação técnica da geração de PDF.
+A documentação detalhada da arquitetura e fluxos de negócio reside no diretório `Obsidian Vault/` e na pasta `docs/`. Principais referências:
+- `docs/ARCHITECTURE.md`: Visão geral da autonomia tributária e arquitetura do sistema.
+- `docs/API.md`: Documentação das rotas de integração e endpoints.
+- `Obsidian Vault/Projeto_Cactos/Atomos/NfseCaptureService.md`: Detalhamento da captura via Ambiente de Dados Nacional.
 
 ---
 

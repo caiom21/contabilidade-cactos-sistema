@@ -1,19 +1,18 @@
 import { create } from "zustand";
-import { Role } from "@prisma/client";
+import { UserRole } from "@prisma/client";
 
 interface AuthState {
   userId: string | null;
-  role: Role | null;
+  role: UserRole | null;
   isAuthenticated: boolean;
-  setAuth: (userId: string, role: Role) => void;
-  clearAuth: () => void;
+  setAuth: (userId: string, role: UserRole) => void;
+  logout: () => void;
 }
 
 export const useAuthStore = create<AuthState>((set) => ({
   userId: null,
   role: null,
   isAuthenticated: false,
-
   setAuth: (userId, role) => set({ userId, role, isAuthenticated: true }),
-  clearAuth: () => set({ userId: null, role: null, isAuthenticated: false }),
+  logout: () => set({ userId: null, role: null, isAuthenticated: false }),
 }));

@@ -2,7 +2,7 @@ import { NextAuthConfig, CredentialsSignin } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import { verifyPassword } from "@/lib/auth/password";
 import { loginSchema } from "@/lib/validators/auth";
-import { Role } from "@prisma/client";
+import { UserRole } from "@prisma/client";
 import { prisma } from "@/lib/db/index";
 import { verifyTOTP } from "@/lib/auth/mfa";
 
@@ -117,7 +117,7 @@ export const authConfig: NextAuthConfig = {
     async session({ session, token }) {
       if (token) {
         session.user.id = token.id as string;
-        session.user.role = token.role as Role;
+        session.user.role = token.role as UserRole;
         session.user.mfaEnabled = token.mfaEnabled as boolean;
       }
       return session;

@@ -7,6 +7,7 @@ import { z } from "zod";
 const CreatePortfolioSchema = z.object({
   name: z.string().min(3).max(100),
   description: z.string().optional(),
+  sectorId: z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i).optional(),
 });
 
 // GET /api/portfolios
@@ -40,6 +41,7 @@ export const POST = withAuth("CREATE", "PORTFOLIO", async (req, _ctx, session) =
       data: {
         name: validation.data.name,
         description: validation.data.description,
+        sectorId: validation.data.sectorId,
         ownerUserId: session.user.id,
         members: {
           create: {

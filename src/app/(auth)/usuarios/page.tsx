@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
-import type { Role } from "@prisma/client";
+import type { UserRole } from "@prisma/client";
 import { PageContainer } from "@/components/layout/PageContainer";
 import {
   Table,
@@ -28,9 +28,17 @@ import { toast } from "sonner";
 import { Loader2, UserPlus, Shield, UserX, UserCheck, Key, Eye, EyeOff, RefreshCw, Copy } from "lucide-react";
 
 const ROLE_LABELS: Record<string, string> = {
-  ADMIN: "Admin",
-  ACCOUNTANT: "Contador",
-  AUXILIARY: "Auxiliar",
+  ADMIN: "Administrador",
+  MANAGER: "Gerente",
+  COLLABORATOR: "Colaborador",
+  REQUESTER: "Solicitante",
+};
+
+const STATUS_LABELS: Record<string, string> = {
+  AVAILABLE: "Disponível",
+  BUSY: "Ocupado",
+  AWAY: "Ausente",
+  OFFLINE: "Offline",
 };
 
 export default function UsuariosPage() {
@@ -132,7 +140,7 @@ export default function UsuariosPage() {
             <TableRow className="hover:bg-transparent border-border/50">
               <TableHead>Usuário</TableHead>
               <TableHead>Papel</TableHead>
-              <TableHead>MFA</TableHead>
+              <TableHead>Setores</TableHead>
               <TableHead>Status</TableHead>
               <TableHead>Último acesso</TableHead>
               <TableHead className="text-right">Ações</TableHead>
@@ -154,45 +162,22 @@ export default function UsuariosPage() {
                   </Badge>
                 </TableCell>
                 <TableCell>
-                  <div className="flex items-center gap-2">
-                    <Badge variant={u.mfaEnabled ? "success" : "warning"} className="variant-glow">
-                      {u.mfaEnabled ? "Ativo" : "Inativo"}
-                    </Badge>
-                    {u.mfaSecret && (
-                      <div className="flex items-center gap-1 group">
-                        <span className="text-[10px] font-mono text-muted-foreground bg-black/40 px-2 py-0.5 rounded border border-white/5">
-                          {revealedSecrets[u.id] ? u.mfaSecret : "••••••••"}
-                        </span>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="w-7 h-7 hover:bg-accent/20 text-accent/70 hover:text-accent"
-                          onClick={() => setRevealedSecrets(prev => ({ ...prev, [u.id]: !prev[u.id] }))}
-                          title={revealedSecrets[u.id] ? "Ocultar segredo" : "Mostrar segredo"}
-                        >
-                          {revealedSecrets[u.id] ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                        </Button>
-                        {revealedSecrets[u.id] && (
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="w-7 h-7 hover:bg-accent/20 text-accent/70 hover:text-accent animate-in fade-in zoom-in duration-200"
-                            onClick={() => {
-                              navigator.clipboard.writeText(u.mfaSecret);
-                              toast.success("Segredo copiado!");
-                            }}
-                            title="Copiar segredo"
-                          >
-                            <Copy className="w-3.5 h-3.5" />
-                          </Button>
-                        )}
-                      </div>
+                  <div className="flex flex-wrap gap-1">
+                    {u.sectors?.length > 0 ? (
+                      u.sectors.map((s: any) => (
+                        <Badge key={s.sectorId} variant="outline" className="text-[10px] py-0">
+                          {s.sector.name}
+                        </Badge>
+                      ))
+                    ) : (
+                      <span className="text-xs text-muted-foreground">Sem setor</span>
                     )}
                   </div>
                 </TableCell>
                 <TableCell>
-                  <Badge variant={u.isActive ? "success" : "outline"}>
-                    {u.isActive ? "Ativo" : "Desativado"}
+                  <Badge variant={u.isActive ? "success" : "outline"} className="gap-1">
+                    <span className={`w-1.5 h-1.5 rounded-full ${u.status === 'AVAILABLE' ? 'bg-success' : 'bg-muted-foreground'}`} />
+                    {STATUS_LABELS[u.status] || u.status}
                   </Badge>
                 </TableCell>
                 <TableCell className="text-sm text-muted-foreground">

@@ -64,6 +64,10 @@ function makeTaxRule(overrides: Partial<{
 
 function makeInput(overrides: Partial<TaxEngineInput> = {}): TaxEngineInput {
   return {
+    clientId:         '00000000-0000-0000-0000-000000000001',
+    documentId:       '00000000-0000-0000-0000-000000000002',
+    fiscalType:       'NFE' as const,
+    dataEmissao:      new Date('2026-01-15'),
     valorMercadoria:  10000n, // R$ 100,00
     valorIpi:         0n,
     icmsXml:          2050n,  // R$ 20,50
@@ -72,11 +76,9 @@ function makeInput(overrides: Partial<TaxEngineInput> = {}): TaxEngineInput {
     cstOrigem:        '0',
     ufOrigem:         'SP',
     ufDestino:        'PE',
-    cfop:             '6102',
-    dataEmissao:      new Date('2026-01-15'),
-    regimeTributario: 'NORMAL',
-    clientId:         'client-uuid',
-    documentId:       'doc-uuid',
+    cfop:             '2102',
+    regimeTributario: 'REGIME_NORMAL' as const,
+    finalidadeCompra: 'REVENDA' as const,
     ...overrides,
   };
 }
@@ -177,8 +179,8 @@ describe('PernambucoTaxEngine.calculate — ICMS Normal', () => {
     }));
 
     expect(result.divergenciaFavoravel).toBe(true);
-    expect(result.divergencia).toBe(2950n); // 5000-2050
-    expect(result.recoveryOpportunity).toBe(result.divergencia > RECOVERY_THRESHOLD);
+    expect(result.divergencia).toBe(-2950n); // 2050-5000
+    expect(result.recoveryOpportunity).toBe(result.divergenciaAbsoluta > RECOVERY_THRESHOLD);
   });
 });
 
@@ -270,5 +272,34 @@ describe('PernambucoTaxEngine.calculate — ICMS-ST', () => {
     expect(result.mvaAplicada!).toBeGreaterThan(5000n);
     // Base ST = 10000 * (1 + mvaAjustada/10000)
     expect(result.novaBaseCalculo).toBeGreaterThan(10_000n);
+  });
+
+  it('calculates ICMS-ST including valorOutro and valorSeguro in base', async () => {
+    (mockDb.taxRule.findFirst as jest.Mock).mockResolvedValue(
+      makeTaxRule({
+        isSubstTrib:     true,
+        mvaOriginal:     0,    // 0% MVA for simplicity
+        aliquotaInterna: 2050, // 20.5%
+      })
+    );
+
+    const result = await PernambucoTaxEngine.calculate(makeInput({
+      valorMercadoria: 10_000n, // R$100
+      valorIpi:        1000n,  // R$10
+      freteValor:      500n,   // R$5
+      valorSeguro:     200n,   // R$2
+      valorOutro:      300n,   // R$3
+      icmsXml:         0n,
+      ufOrigem:        'SP',
+    }));
+
+    // valorComIpi = 10000 + 1000 + 500 + 200 + 300 = 12000
+    // MVA original 0% -> MVA Ajustada SP->PE (7->20.5)
+    // MVA_Ajustada = [(1+0) * (1-0.07) / (1-0.205)] - 1 = [0.93 / 0.795] - 1 = 1.1698... - 1 = 0.1698... (1698 bps)
+    expect(result.baseCalculo).toBe(12_000n);
+    expect(result.mvaAplicada).toBe(1698n); // Math.round( (0.93/0.795 - 1) * 10000 ) = 1698
+    
+    // novaBaseCalculo = 12000 * (1 + 0.1698) = 12000 * 1.1698 = 14037.6 -> 14038
+    expect(result.novaBaseCalculo).toBe(14038n);
   });
 });

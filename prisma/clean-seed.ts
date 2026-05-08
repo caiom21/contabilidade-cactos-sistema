@@ -1,5 +1,5 @@
 import "dotenv/config";
-import { PrismaClient, Role, PortfolioPermissionLevel, CalculationStatus, DocumentStatus, DocumentType } from "@prisma/client";
+import { PrismaClient, UserRole, PortfolioPermissionLevel, CalculationStatus, DocumentStatus, DocumentType } from "@prisma/client";
 
 const prisma = new PrismaClient();
 
@@ -15,9 +15,11 @@ async function main() {
   await prisma.portfolioMember.deleteMany();
   await prisma.clientPortfolio.deleteMany();
   await prisma.taxRuleVersion.deleteMany();
+  await prisma.userSector.deleteMany();
+  await prisma.sector.deleteMany();
   await prisma.user.deleteMany();
 
-  console.log("🌱 Semeando dados oficiais da documentação...");
+  console.log("🌱 Semeando dados oficiais da documentação (v11.2)...");
 
   // 1. USUÁRIOS (Normalizando MFA para FALSE para facilitar o acesso inicial)
   const users = [
@@ -26,7 +28,7 @@ async function main() {
       email: "admin@cactos.com.br",
       name: "Administrador Cactos",
       passwordHash: "$2a$10$r9m0L.m8GzM08i3D9M6YMe6oD.ZqR/7.V9zG.e1.V9k7.v1.V9k7.", // admin123
-      role: Role.ADMIN,
+      role: UserRole.ADMIN,
       mfaEnabled: false, 
     },
     {
@@ -34,15 +36,15 @@ async function main() {
       email: "carlos.admin@cactos.com.br",
       name: "Carlos Admin",
       passwordHash: "$2a$10$r9m0L.m8GzM08i3D9M6YMe6oD.ZqR/7.V9zG.e1.V9k7.v1.V9k7.", // admin123
-      role: Role.ADMIN,
+      role: UserRole.ADMIN,
       mfaEnabled: false,
     },
     {
       id: "00000000-0000-4000-a000-000000000003",
       email: "contador@cactos.com.br",
-      name: "Contador Teste",
+      name: "Gerente Teste",
       passwordHash: "$2a$10$r9m0L.m8GzM08i3D9M6YMe6oD.ZqR/7.V9zG.e1.V9k7.v1.V9k7.", // admin123
-      role: Role.ACCOUNTANT,
+      role: UserRole.MANAGER,
       mfaEnabled: false,
     }
   ];
@@ -52,7 +54,6 @@ async function main() {
   }
 
   console.log("✅ Usuários semeados e MFA normalizado.");
-  console.log("🚀 Sincronizando com o GitHub...");
 }
 
 main()

@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, Download, Calculator } from "lucide-react";
+import { Plus, Download, Calculator, FileText, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { DocumentList } from "@/components/documents/DocumentList";
@@ -112,62 +112,65 @@ export default function DocumentosPage() {
   return (
     <PageContainer
       title="Documentos"
-      description={pagination ? `${pagination.total} documentos` : undefined}
+      description="Central de inteligência fiscal e auditoria"
       actions={
         <Button
           onClick={() => setUploadOpen(true)}
-          className="bg-primary text-primary-foreground hover:bg-primary/90 glow-sm"
+          className="h-11 px-6 bg-accent text-accent-foreground hover:bg-accent/90 rounded-xl text-[10px] font-black uppercase tracking-widest shadow-lg shadow-accent/10 group transition-all"
           id="new-upload-btn"
         >
-          <Plus className="w-4 h-4 mr-2" aria-hidden="true" />
+          <Plus className="w-4 h-4 mr-2 transition-transform group-hover:scale-110" aria-hidden="true" />
           Novo Upload
         </Button>
       }
     >
       <DocumentsHeader />
 
-      {/* Floating Selection Toolbar (Variant A) */}
+      {/* Floating Selection Toolbar (Premium Edition) */}
       <div className={cn(
-        "fixed bottom-8 left-1/2 -translate-x-1/2 z-50 transition-all duration-500 ease-out",
+        "fixed bottom-10 left-1/2 -translate-x-1/2 z-50 transition-all duration-700 ease-[cubic-bezier(0.23,1,0.32,1)]",
         selected.length > 0 ? "translate-y-0 opacity-100" : "translate-y-20 opacity-0 pointer-events-none"
       )}>
-        <div className="glass rounded-2xl py-3 px-6 flex items-center gap-6 shadow-2xl border-primary/20 bg-background/80">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-primary-foreground font-black text-xs glow-sm">
+        <div className="bg-background/80 backdrop-blur-3xl rounded-3xl py-4 px-8 flex items-center gap-8 shadow-[0_30px_60px_-15px_rgba(16,185,129,0.3)] border border-accent/30">
+          <div className="flex items-center gap-4">
+            <div className="w-10 h-10 rounded-2xl bg-accent flex items-center justify-center text-accent-foreground font-black text-sm shadow-lg shadow-accent/20 animate-in zoom-in-50 duration-300">
               {selected.length}
             </div>
-            <span className="text-sm font-bold tracking-tight">
-              Item{selected.length > 1 ? "s" : ""} selecionado{selected.length > 1 ? "s" : ""}
-            </span>
+            <div className="flex flex-col">
+              <span className="text-xs font-black uppercase tracking-widest text-accent">Selecionado{selected.length > 1 ? "s" : ""}</span>
+              <span className="text-[10px] font-bold text-muted-foreground/60 tracking-tight">Pronto para operação em lote</span>
+            </div>
           </div>
           
-          <div className="h-8 w-px bg-border" />
+          <div className="h-10 w-px bg-white/10" />
           
-          <div className="flex items-center gap-2">
-            <Button asChild className="bg-primary text-primary-foreground h-9 px-4 rounded-xl font-bold text-xs glow-sm hover:brightness-110 transition-all">
-              <Link href={`/documentos/calculos?ids=${selected.join(",")}`} className="flex items-center gap-2">
-                <Calculator className="w-4 h-4" />
-                <span>Configurar Cálculo</span>
-              </Link>
+          <div className="flex items-center gap-3">
+            <Button 
+              render={<Link href={`/documentos/calculos?ids=${selected.join(",")}`} className="flex items-center gap-2" />}
+              className="bg-accent text-accent-foreground h-11 px-6 rounded-2xl font-black text-[10px] uppercase tracking-widest shadow-lg shadow-accent/5 hover:scale-105 transition-all"
+            >
+              <Calculator className="w-4 h-4" />
+              <span>Configurar Cálculo</span>
             </Button>
             
             <Button 
               variant="outline" 
               size="sm" 
-              className="h-9 rounded-xl border-border/50 bg-background/50 hover:bg-accent/10 hover:text-accent font-bold text-xs transition-all"
+              className="h-11 px-6 rounded-2xl border-white/10 bg-white/5 hover:bg-accent/10 hover:text-accent font-black text-[10px] uppercase tracking-widest transition-all"
               onClick={handleBatchDownload}
             >
-              <Download className="w-4 h-4 mr-1.5" />
+              <Download className="w-4 h-4 mr-2" />
               ZIP
             </Button>
 
             <Button 
               variant="ghost" 
               size="sm" 
-              className="text-muted-foreground hover:text-destructive font-bold text-xs"
+              className="h-11 px-4 rounded-2xl text-muted-foreground/40 hover:text-destructive font-black text-[10px] uppercase tracking-widest transition-all"
               onClick={() => setSelected([])}
             >
-              Cancelar
+              <X className="w-4 h-4 mr-1.5" />
+              Limpar
             </Button>
           </div>
         </div>
@@ -182,29 +185,37 @@ export default function DocumentosPage() {
         onDelete={canDelete ? (id) => setDeleteId(id) : undefined}
       />
 
-      {/* Pagination */}
+      {/* Premium Pagination */}
       {pagination && pagination.totalPages > 1 && (
-        <div className="flex items-center justify-center gap-2">
+        <div className="flex items-center justify-center gap-6 mt-12 mb-8 animate-in fade-in slide-in-from-bottom-2 duration-1000">
           <Button
-            variant="outline"
-            size="sm"
+            variant="ghost"
+            size="icon"
             disabled={filters.page <= 1}
             onClick={() => setPage(filters.page - 1)}
-            id="prev-page-btn"
+            className="h-12 w-12 rounded-2xl border border-white/5 hover:bg-white/5 disabled:opacity-20 transition-all"
           >
-            ←
+            <ChevronLeft className="w-5 h-5" />
           </Button>
-          <span className="text-sm text-muted-foreground">
-            Página {filters.page} de {pagination.totalPages}
-          </span>
+          
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-accent/10 border border-accent/20 flex items-center justify-center text-accent font-black text-xs">
+              {filters.page}
+            </div>
+            <span className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground/30">de</span>
+            <div className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-muted-foreground font-black text-xs">
+              {pagination.totalPages}
+            </div>
+          </div>
+
           <Button
-            variant="outline"
-            size="sm"
+            variant="ghost"
+            size="icon"
             disabled={filters.page >= pagination.totalPages}
             onClick={() => setPage(filters.page + 1)}
-            id="next-page-btn"
+            className="h-12 w-12 rounded-2xl border border-white/5 hover:bg-white/5 disabled:opacity-20 transition-all"
           >
-            →
+            <ChevronRight className="w-5 h-5" />
           </Button>
         </div>
       )}
@@ -215,8 +226,8 @@ export default function DocumentosPage() {
         open={!!deleteId}
         onOpenChange={() => setDeleteId(null)}
         title="Excluir documento"
-        description="Esta ação não pode ser desfeita. O documento será excluído permanentemente."
-        confirmLabel="Excluir"
+        description="Esta ação não pode ser desfeita. O documento será excluído permanentemente da base fiscal."
+        confirmLabel="Excluir Permanentemente"
         onConfirm={() => { if (deleteId) deleteMutation.mutate(deleteId); }}
         isLoading={deleteMutation.isPending}
       />

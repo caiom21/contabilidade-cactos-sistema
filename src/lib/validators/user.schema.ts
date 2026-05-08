@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { Role } from "@prisma/client";
+import { UserRole } from "@prisma/client";
 
 export const CreateUserSchema = z.object({
   name: z.string().min(3, "Nome deve ter ao menos 3 caracteres"),
@@ -10,13 +10,15 @@ export const CreateUserSchema = z.object({
     .regex(/[A-Z]/, "Deve conter ao menos uma letra maiúscula")
     .regex(/[0-9]/, "Deve conter ao menos um número")
     .regex(/[^A-Za-z0-9]/, "Deve conter ao menos um caractere especial"),
-  role: z.nativeEnum(Role).default(Role.AUXILIARY),
+  role: z.nativeEnum(UserRole).default(UserRole.COLLABORATOR),
+  sectorIds: z.array(z.string()).optional(),
 });
 
 export const UpdateUserSchema = z.object({
   name: z.string().min(3).optional(),
-  role: z.nativeEnum(Role).optional(),
+  role: z.nativeEnum(UserRole).optional(),
   isActive: z.boolean().optional(),
+  sectorIds: z.array(z.string()).optional(),
 });
 
 export const UpdateProfileSchema = z.object({

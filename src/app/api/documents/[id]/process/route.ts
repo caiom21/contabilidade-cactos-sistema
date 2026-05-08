@@ -50,32 +50,31 @@ export const POST = withAuth("UPDATE", "DOCUMENT", async (req, ctx, session) => 
       try {
         const buffer = await downloadDocument(currentStoragePath, "quarantine");
         const content = buffer.toString("utf-8");
-        const extracted = xmlParser.parse(content);
+        
+        // Use the consolidated bridge function
+        const { parseNFeXML } = await import("@/xml-parser/parseNFeXML");
+        await parseNFeXML(content, doc.id, doc.clientId);
 
-        // Fiscal Lock: Validar se o documento pertence ao CNPJ do cliente
-        const clientCnpj = doc.client.cnpj.replace(/\D/g, "");
-        const emitCnpj = extracted.emitente.cnpj.replace(/\D/g, "");
-        const destCnpj = extracted.destinatario.cnpj.replace(/\D/g, "");
-
-        if (emitCnpj !== clientCnpj && destCnpj !== clientCnpj) {
-          return NextResponse.json({
-            error: "Fiscal Lock: O CNPJ deste XML não corresponde ao cliente vinculado.",
-            details: { xml: emitCnpj === clientCnpj ? destCnpj : emitCnpj, expected: clientCnpj }
-          }, { status: 403 });
+        // Fetch the updated document to get the metadata for audit
+        const updatedDoc = await prisma.document.findUnique({
+          where: { id: doc.id }
+        });
+        
+        if (updatedDoc) {
+          extraMetadata = updatedDoc.extraMetadata;
+          accessKey = updatedDoc.accessKey;
         }
 
-        // Auto-populate
-        accessKey = extracted.accessKey;
-        extraMetadata = {
-          ...extraMetadata,
-          financials: extracted.financials,
-          itemsCount: extracted.items.length,
-          emitente: extracted.emitente.name,
-          destinatario: extracted.destinatario.name,
-          scanDate: new Date().toISOString()
-        };
-      } catch (parseError) {
-        console.warn("Scan warning: XML parsing failed, moving file without metadata.", parseError);
+        // Run Audit
+        const { runCactosAudit } = await import("@/audit/run-cactos-audit");
+        await runCactosAudit(doc.id, doc.clientId);
+
+      } catch (parseError: any) {
+        console.error("Scan error: XML processing failed.", parseError);
+        return NextResponse.json({
+          error: "Falha no processamento fiscal do documento",
+          details: parseError.message
+        }, { status: 500 });
       }
     }
 

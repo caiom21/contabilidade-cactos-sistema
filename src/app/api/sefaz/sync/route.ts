@@ -1,26 +1,33 @@
 import { NextRequest, NextResponse } from "next/server";
+import { withAuth } from "@/lib/auth/withAuth";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { uploadDocument } from "@/lib/storage";
+import { SefazCaptureService } from "@/sefaz/SefazCaptureService";
+import { userCanAccessClient } from "@/lib/rbac/access-control";
+import { createAuditLog as logAudit } from "@/lib/db/audit";
 
-export async function POST(req: NextRequest) {
+export const POST = withAuth("UPDATE", "DOCUMENT", async (req, _ctx, session) => {
   try {
-    const session = await auth();
-    if (!session?.user) {
-      return NextResponse.json({ error: "Não autorizado" }, { status: 401 });
-    }
-
     const body = await req.json();
     const { clientId, targetDate } = body;
 
-    if (!clientId || !targetDate) {
+    if (!clientId) {
       return NextResponse.json(
-        { error: "clientId e targetDate são obrigatórios" },
+        { error: "clientId é obrigatório" },
         { status: 400 }
       );
     }
 
-    // Check if client has autoCaptureSefaz and a valid certificate
+    // 1. RBAC Adicional: Verificar se o usuário tem acesso ao cliente específico
+    const hasAccess = await userCanAccessClient(session.user.id, clientId);
+    if (!hasAccess) {
+      return NextResponse.json(
+        { error: "Você não tem permissão para acessar este cliente." },
+        { status: 403 }
+      );
+    }
+
+    // 2. Config: Verificar se captura SEFAZ está ativa
     const config = await prisma.clientConfiguration.findUnique({
       where: { clientId },
     });
@@ -32,122 +39,45 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // ─── Delta Sync Mock Logic ───
-    const documentsSynced = 17;
-    
-    // Improved NFe XML Template with randomized values for realistic testing
-    const dummyXmlTemplate = (id: string, cnpj: string, date: string) => {
-      const vProd = (Math.floor(Math.random() * 500000) + 10000) / 100; // R$ 100.00 to R$ 5100.00
-      const vIcms = vProd * 0.18;
-      const ufList = ["SP", "RJ", "MG", "RS", "PR", "SC", "GO", "DF"];
-      const ufEmit = ufList[Math.floor(Math.random() * ufList.length)];
-      
-      return `
-<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe" versao="4.00">
-  <NFe>
-    <infNFe Id="NFe${id.padEnd(44, "0")}" versao="4.00">
-      <ide>
-        <nNF>${Math.floor(Math.random() * 999999)}</nNF>
-        <dhEmi>${date}T15:00:00-03:00</dhEmi>
-      </ide>
-      <emit>
-        <CNPJ>${Math.random().toString().slice(2, 16)}</CNPJ>
-        <xNome>Fornecedor ${ufEmit} Ltda</xNome>
-        <enderEmit><UF>${ufEmit}</UF></enderEmit>
-      </emit>
-      <dest>
-        <CNPJ>${cnpj}</CNPJ>
-        <xNome>Cactos Cliente PE</xNome>
-        <enderDest><UF>PE</UF></enderDest>
-      </dest>
-      <total>
-        <ICMSTot>
-          <vBC>${vProd.toFixed(2)}</vBC>
-          <vICMS>${vIcms.toFixed(2)}</vICMS>
-          <vProd>${vProd.toFixed(2)}</vProd>
-          <vNF>${vProd.toFixed(2)}</vNF>
-          <vIPI>0.00</vIPI>
-        </ICMSTot>
-      </total>
-      <det nItem="1">
-        <prod>
-          <xProd>Produto Fiscal Tipo ${Math.floor(Math.random() * 999)}</xProd>
-          <qCom>1.0000</qCom>
-          <vUnCom>${vProd.toFixed(4)}</vUnCom>
-          <vProd>${vProd.toFixed(2)}</vProd>
-          <CFOP>${ufEmit === "PE" ? "1102" : "2102"}</CFOP>
-          <NCM>${Math.floor(Math.random() * 89999999) + 10000000}</NCM>
-        </prod>
-        <imposto>
-          <ICMS>
-            <ICMS00>
-              <orig>0</orig>
-              <CST>00</CST>
-              <vBC>${vProd.toFixed(2)}</vBC>
-              <pICMS>18.00</pICMS>
-              <vICMS>${vIcms.toFixed(2)}</vICMS>
-            </ICMS00>
-          </ICMS>
-        </imposto>
-      </det>
-    </infNFe>
-  </NFe>
-</nfeProc>
-`.trim();
-    };
+    // 3. Execution: Sincronização real usando o serviço legado/robusto
+    const sefazService = new SefazCaptureService();
+    const result = await sefazService.captureForClient(clientId);
 
-    const mockDocs = [];
-    const client = await prisma.client.findUnique({ where: { id: clientId } });
-    const cnpj = client?.cnpj || "00000000000000";
-
-    for (let i = 0; i < documentsSynced; i++) {
-      const timestamp = Date.now();
-      const fileName = `NF-e_${clientId.slice(0, 4)}_${timestamp}_${i}.xml`;
-      const storagePath = `sefaz/mock/${clientId}/${timestamp}_${i}.xml`;
-      const accessKey = `352405${cnpj}${Math.random().toString().slice(2, 16)}`;
-      
-      const xmlContent = dummyXmlTemplate(accessKey, cnpj, targetDate.split("T")[0]);
-      
-      // Upload to storage so it can be viewed and parsed
-      await uploadDocument(storagePath, Buffer.from(xmlContent), "documents", "application/xml");
-
-      mockDocs.push({
-        fileName,
-        fileSize: xmlContent.length,
-        mimeType: "application/xml",
-        storagePath,
-        accessKey,
-        documentType: "NF" as const,
-        status: "CONCLUIDO" as const,
-        clientId,
-        uploadedById: session.user.id,
-        parseStatus: "success",
-        auditStatus: "pending",
-        competencia: new Date(targetDate),
-      });
-    }
-
-    await prisma.document.create({
-      data: mockDocs[0] as any, // Just one for now or loop? createMany is better but needs careful typing
-    });
-    
-    // Using a loop for prisma.document.create to avoid createMany typing issues with JSON fields if any
-    // but here we can use createMany for speed
-    await prisma.document.createMany({
-      data: mockDocs.slice(1),
+    // 4. Audit (withAuth already logs a base READ/UPDATE, but we log specific details)
+    await logAudit({
+      userId: session.user.id,
+      action: "UPDATE",
+      resource: "SEFAZ_CAPTURE",
+      details: {
+        targetDate,
+        ...result
+      },
+      ipAddress: req.headers.get("x-forwarded-for"),
+      userAgent: req.headers.get("user-agent"),
     });
 
     return NextResponse.json({
       success: true,
-      message: "Sincronização Delta concluída com sucesso.",
-      documentsSynced,
+      message: "Sincronização SEFAZ concluída.",
+      ...result,
       targetDate,
     });
   } catch (error: any) {
     console.error("[SefazSyncError]", error);
+    
+    // Debug: Write error to a file for investigation
+    try {
+      const fs = require('node:fs');
+      fs.appendFileSync('sync-error.log', `\n[${new Date().toISOString()}] ${error.stack}\n`);
+    } catch (e) {}
+
+    const message = error.message?.includes("expirado") 
+      ? "Certificado A1 expirado. Atualize o certificado para continuar."
+      : "Erro ao comunicar com o SEFAZ. Verifique o certificado e a disponibilidade do serviço.";
+
     return NextResponse.json(
-      { error: "Erro interno ao processar sincronização." },
+      { error: message, details: error.message, stack: error.stack },
       { status: 500 }
     );
   }
-}
+});

@@ -8,7 +8,6 @@ import { Badge } from "@/components/ui/badge";
 import { formatMoney } from "@/lib/utils/money";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
-import { ContestationDraftModal } from "./ContestationDraftModal";
 import { AdaptiveText } from "@/components/ui/AdaptiveText";
 
 export interface ExtractedData {
@@ -41,7 +40,6 @@ interface ExtractionReviewModalProps {
     status: 'pending' | 'running' | 'ok' | 'divergent' | 'error' | 'scrape_failed';
     icmsCalculado: number;
     divergencia: number;
-    needsContestation: boolean;
     econetData?: {
       ncm: string;
       uf: string;
@@ -65,7 +63,6 @@ export function ExtractionReviewModal({
 }: ExtractionReviewModalProps) {
   const [activeTab, setActiveTab] = useState<"dados" | "auditoria">("dados");
   const [selectedUf, setSelectedUf] = useState("PE");
-  const [showContestation, setShowContestation] = useState(false);
 
   if (!data) return null;
 
@@ -257,12 +254,9 @@ export function ExtractionReviewModal({
                       <div className="flex items-center gap-2 text-orange-500 font-bold mb-2">
                         <AlertTriangle className="w-4 h-4" /> DIVERGÊNCIA IDENTIFICADA
                       </div>
-                      <p className="text-sm text-orange-500/80 mb-4">
-                        O valor calculado difere em {formatMoney(auditData.divergencia / 100)} do valor na NF. Recomendamos iniciar contestação.
+                      <p className="text-sm text-orange-500/80">
+                        O valor calculado difere em {formatMoney(auditData.divergencia / 100)} do valor na NF.
                       </p>
-                      <Button onClick={() => setShowContestation(true)} variant="outline" className="border-orange-500 text-orange-500">
-                        Ver Rascunho
-                      </Button>
                     </div>
                   )}
 
@@ -318,11 +312,10 @@ export function ExtractionReviewModal({
                   </Button>
                 ) : (
                   <Button 
-                    onClick={() => setShowContestation(true)} 
+                    onClick={() => onOpenChange(false)}
                     className="bg-accent text-[#1A1A1A] hover:bg-accent-dim"
-                    disabled={!auditData?.needsContestation}
                   >
-                    Iniciar Contestação
+                    Fechar Auditoria
                   </Button>
                 )}
               </div>
@@ -331,18 +324,6 @@ export function ExtractionReviewModal({
         </DialogContent>
       </Dialog>
 
-      {/* Rascunho Modal */}
-      {showContestation && auditData?.draftText && (
-        <ContestationDraftModal 
-          open={showContestation} 
-          onOpenChange={setShowContestation} 
-          draftText={auditData.draftText}
-          onSend={(text) => {
-            console.log("Enviando...", text);
-            // Integração com envio de email/pdf
-          }}
-        />
-      )}
     </>
   );
 }

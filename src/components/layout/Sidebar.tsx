@@ -14,6 +14,7 @@ import {
   Calculator,
   Briefcase,
   Shield,
+  Layers,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CactusIcon } from "@/components/shared/CactusIcon";
@@ -26,30 +27,30 @@ const navItems = [
     label: "Dashboard",
     href: "/dashboard",
     icon: LayoutDashboard,
-    roles: ["ADMIN", "ACCOUNTANT", "AUXILIARY"],
+    roles: ["ADMIN", "MANAGER", "COLLABORATOR"],
   },
   {
     label: "Documentos",
     href: "/documentos",
     icon: FileText,
-    roles: ["ADMIN", "ACCOUNTANT", "AUXILIARY"],
+    roles: ["ADMIN", "MANAGER", "COLLABORATOR"],
   },
   {
     label: "Clientes",
     href: "/clientes",
     icon: Users,
-    roles: ["ADMIN", "ACCOUNTANT", "AUXILIARY"],
+    roles: ["ADMIN", "MANAGER", "COLLABORATOR"],
   },
   {
-    label: "Carteiras",
-    href: "/carteiras",
-    icon: Briefcase,
-    roles: ["ADMIN"],
+    label: "Demandas",
+    href: "/demandas",
+    icon: ClipboardList,
+    roles: ["ADMIN", "MANAGER", "COLLABORATOR"],
   },
   {
-    label: "Permissões",
-    href: "/permissoes",
-    icon: Shield,
+    label: "Setores",
+    href: "/setores",
+    icon: Layers,
     roles: ["ADMIN"],
   },
   {
@@ -66,7 +67,7 @@ export function Sidebar() {
   const { sidebarCollapsed, sidebarMobileOpen, toggleSidebar, closeMobileSidebar } =
     useUIStore();
 
-  const role = session?.user?.role ?? "AUXILIARY";
+  const role = session?.user?.role ?? "COLLABORATOR";
   const allowedNav = navItems.filter((n) => n.roles.includes(role));
 
   return (
@@ -201,7 +202,7 @@ export function Sidebar() {
                   <div className="min-w-0 flex-1 leading-tight">
                     <p className="text-sm font-semibold truncate text-foreground">{session.user.name}</p>
                     <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-bold mt-0.5">
-                      {role === "ADMIN" ? "Administrador" : role === "ACCOUNTANT" ? "Contador" : "Auxiliar"}
+                      {role === "ADMIN" ? "Administrador" : role === "MANAGER" ? "Gerente" : role === "COLLABORATOR" ? "Colaborador" : "Solicitante"}
                     </p>
                   </div>
                 )}

@@ -2,6 +2,7 @@ import { XMLParser } from "fast-xml-parser";
 import { FiscalDocumentData, IFiscalParserStrategy } from "./types";
 import { NFeV4Strategy } from "./strategies/nfe-v4";
 import { NFSeAbrasfStrategy } from "./strategies/nfse-abrasf";
+import { NfseNationalStrategy } from "./strategies/nfse-national";
 
 class FiscalParserFactory {
   private parser: XMLParser;
@@ -11,7 +12,7 @@ class FiscalParserFactory {
     this.parser = new XMLParser({
       ignoreAttributes: false,
       attributeNamePrefix: "@_",
-      isArray: (name) => ["det", "CNPJ", "NCM"].includes(name),
+      isArray: (name) => ["det"].includes(name),
       parseTagValue: true,
       trimValues: true,
       removeNSPrefix: true,
@@ -19,6 +20,7 @@ class FiscalParserFactory {
 
     this.strategies = [
       new NFeV4Strategy(),
+      new NfseNationalStrategy(),
       new NFSeAbrasfStrategy()
     ];
   }

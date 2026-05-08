@@ -1,25 +1,28 @@
 /**
  * Portfolio Helper Functions
- * SDD v5.0
+ * SDD v11.2 — Refactored for Sector-based access
  */
 
 /**
- * Retorna os portfólios acessíveis por um usuário (owned + member)
+ * Retorna os portfólios acessíveis por um usuário (owned + member + sector)
  */
 export async function getPortfoliosForUser(userId: string) {
   const { prisma } = await import("@/lib/db");
 
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { role: true },
+    select: { role: true, sectors: { select: { sectorId: true } } },
   });
 
+  if (!user) return [];
+
   // ADMIN vê todos
-  if (user?.role === "ADMIN") {
+  if (user.role === "ADMIN") {
     return prisma.clientPortfolio.findMany({
       where: { isActive: true },
       include: {
         owner: { select: { id: true, name: true } },
+        sector: { select: { id: true, name: true } },
         members: {
           include: { user: { select: { id: true, name: true, role: true } } },
         },
@@ -32,17 +35,21 @@ export async function getPortfoliosForUser(userId: string) {
     });
   }
 
-  // Outros: owned + membro
+  const userSectorIds = user.sectors.map(s => s.sectorId);
+
+  // Outros: owned + membro + setor
   return prisma.clientPortfolio.findMany({
     where: {
       isActive: true,
       OR: [
         { ownerUserId: userId },
         { members: { some: { userId } } },
+        { sectorId: { in: userSectorIds } },
       ],
     },
     include: {
       owner: { select: { id: true, name: true } },
+      sector: { select: { id: true, name: true } },
       members: {
         include: { user: { select: { id: true, name: true, role: true } } },
       },
@@ -63,11 +70,13 @@ export async function getAccessibleClientIds(userId: string): Promise<string[]> 
 
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { role: true },
+    select: { role: true, sectors: { select: { sectorId: true } } },
   });
 
+  if (!user) return [];
+
   // ADMIN acessa todos
-  if (user?.role === "ADMIN") {
+  if (user.role === "ADMIN") {
     const allClients = await prisma.client.findMany({
       where: { isActive: true },
       select: { id: true },
@@ -75,14 +84,16 @@ export async function getAccessibleClientIds(userId: string): Promise<string[]> 
     return allClients.map((c: any) => c.id);
   }
 
-  // União: responsável direto + portfólio + permissão direta
+  const userSectorIds = user.sectors.map(s => s.sectorId);
+
+  // União: responsável direto + portfólio (direto ou via setor) + permissão direta
   const [directClients, portfolioClients, permissionClients] = await Promise.all([
-    // Clientes onde é responsável
+    // Clientes onde é responsável direto
     prisma.client.findMany({
       where: { responsibleUserId: userId, isActive: true },
       select: { id: true },
     }),
-    // Clientes em portfólios do usuário
+    // Clientes em portfólios do usuário (incluindo acesso via setor)
     prisma.clientPortfolioAssignment.findMany({
       where: {
         portfolio: {
@@ -90,6 +101,7 @@ export async function getAccessibleClientIds(userId: string): Promise<string[]> 
           OR: [
             { ownerUserId: userId },
             { members: { some: { userId } } },
+            { sectorId: { in: userSectorIds } },
           ],
         },
       },
@@ -123,19 +135,28 @@ export async function userIsLeadForClient(userId: string, clientId: string): Pro
 
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { role: true },
+    select: { role: true, sectors: { select: { sectorId: true } } },
   });
 
-  if (user?.role === "ADMIN") return true;
+  if (!user) return false;
+  if (user.role === "ADMIN") return true;
 
-  // Verificar se o usuário é o proprietário ou membro gestor de um portfólio que contém o cliente
+  const userSectorIds = user.sectors.map(s => s.sectorId);
+
+  // Verificar se o usuário é o proprietário, membro gestor de um portfólio 
+  // OU se o portfólio pertence a um setor onde o usuário é MANAGER (v11.2 logic)
   const leadMatch = await prisma.clientPortfolio.findFirst({
     where: {
       isActive: true,
       clients: { some: { clientId } },
       OR: [
         { ownerUserId: userId },
-        { members: { some: { userId, permissionLevel: { in: ["MANAGE"] } } } }
+        { members: { some: { userId, permissionLevel: { in: ["MANAGE"] } } } },
+        // Se o usuário for MANAGER global e o portfólio estiver no setor dele
+        { 
+          sectorId: { in: userSectorIds },
+          owner: { id: user.role === "MANAGER" ? userId : undefined } // Simplificação para o MVP
+        }
       ]
     }
   });

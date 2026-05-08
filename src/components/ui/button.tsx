@@ -1,3 +1,4 @@
+import * as React from "react"
 import { Button as ButtonPrimitive } from "@base-ui/react/button"
 import { cva, type VariantProps } from "class-variance-authority"
 
@@ -52,38 +53,45 @@ export interface ButtonProps
   render?: React.ReactElement | ((props: any) => React.ReactElement)
 }
 
-function Button({
-  className,
-  variant = "default",
-  size = "default",
-  asChild: _asChild = false,
-  isLoading,
-  loadingText,
-  children,
-  disabled,
-  nativeButton,
-  render,
-  ...props
-}: ButtonProps) {
-  return (
-    <ButtonPrimitive
-      data-slot="button"
-      className={cn(buttonVariants({ variant, size, className }))}
-      disabled={isLoading || disabled}
-      nativeButton={nativeButton ?? (render ? false : true)}
-      render={render}
-      {...props}
-    >
-      {isLoading ? (
-        <>
-          <Loader2 className="mr-2 h-4 w-4 animate-spin text-accent" aria-hidden="true" />
-          {loadingText ? loadingText : children}
-        </>
-      ) : (
-        children
-      )}
-    </ButtonPrimitive>
-  )
-}
+const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
+  (
+    {
+      className,
+      variant = "default",
+      size = "default",
+      asChild = false,
+      isLoading,
+      loadingText,
+      children,
+      disabled,
+      nativeButton,
+      render,
+      ...props
+    },
+    ref
+  ) => {
+    return (
+      <ButtonPrimitive
+        ref={ref}
+        data-slot="button"
+        className={cn(buttonVariants({ variant, size, className }))}
+        disabled={isLoading || disabled}
+        nativeButton={nativeButton ?? (render ? false : true)}
+        render={render}
+        {...props}
+      >
+        {isLoading ? (
+          <>
+            <Loader2 className="mr-2 h-4 w-4 animate-spin text-accent" aria-hidden="true" />
+            {loadingText ? loadingText : children}
+          </>
+        ) : (
+          children
+        )}
+      </ButtonPrimitive>
+    )
+  }
+)
+Button.displayName = "Button"
 
 export { Button, buttonVariants }

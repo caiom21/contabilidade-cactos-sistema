@@ -96,6 +96,7 @@ function mapToResolved(row: TaxRuleRow, source: TaxRuleSource): TaxRuleResolved 
     aliquotaInterna: BigInt(row.aliquotaInterna),
     aliquotaFcp:     BigInt(row.aliquotaFcp),
     mvaOriginal:     row.mvaOriginal != null ? BigInt(row.mvaOriginal) : undefined,
+    mvaNaoAjustada:  row.mvaNaoAjustada,
     isSubstTrib:     row.isSubstTrib,
     reducaoBase:     BigInt(row.reducaoBase),
     beneficioTipo:   row.beneficioTipo ?? undefined,
