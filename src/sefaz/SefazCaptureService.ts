@@ -100,40 +100,46 @@ export class SefazCaptureService extends BaseCaptureEngine {
       let nsuAtual = ultimoNsu;
       let continuar = true;
 
-      while (continuar) {
-        const soapBody = SefazSoapBuilder.buildDistDFe({
-          cnpj:      client.cnpj,
-          uf:        uf,
-          nsuUltimo: nsuAtual,
-          ambiente:  this.ambiente,
-        });
+      try {
+        while (continuar) {
+          const soapBody = SefazSoapBuilder.buildDistDFe({
+            cnpj:      client.cnpj,
+            uf:        uf,
+            nsuUltimo: nsuAtual,
+            ambiente:  this.ambiente,
+          });
 
-        const retorno = await this.callSefazWebService(endpoint, soapBody, dispatcher);
+          const retorno = await this.callSefazWebService(endpoint, soapBody, dispatcher);
 
-        if (retorno.cStat === SEFAZ_STATUS.SEM_DOCUMENTOS) {
-          continuar = false;
-          break;
-        }
-
-        if (retorno.cStat !== SEFAZ_STATUS.DOCUMENTOS_ENCONTRADOS) {
-          throw new Error(
-            `SEFAZ retornou status inesperado: ${retorno.cStat} — ${retorno.xMotivo}`
-          );
-        }
-
-        for (const doc of retorno.docs) {
-          try {
-            const ctx = { clientId, certificateId, httpsAgent, dispatcher, pfxBuffer, pfxPassword };
-            await this.processDocument(doc, ctx, result, uploadedById);
-          } catch (docErr) {
-            console.error('[SefazCapture] Erro ao processar documento:', docErr);
-            result.errors++;
+          if (retorno.cStat === SEFAZ_STATUS.SEM_DOCUMENTOS) {
+            continuar = false;
+            break;
           }
-        }
 
-        nsuAtual  = retorno.ultNSU;
-        continuar = retorno.ultNSU !== retorno.maxNSU && retorno.docs.length > 0;
-        await nsuTracker.updateLastNsu(clientId, retorno.ultNSU);
+          if (retorno.cStat !== SEFAZ_STATUS.DOCUMENTOS_ENCONTRADOS) {
+            throw new Error(
+              `SEFAZ retornou status inesperado: ${retorno.cStat} — ${retorno.xMotivo}`
+            );
+          }
+
+          for (const doc of retorno.docs) {
+            try {
+              const ctx = { clientId, certificateId, httpsAgent, dispatcher, pfxBuffer, pfxPassword };
+              await this.processDocument(doc, ctx, result, uploadedById);
+            } catch (docErr) {
+              console.error('[SefazCapture] Erro ao processar documento:', docErr);
+              result.errors++;
+            }
+          }
+
+          nsuAtual  = retorno.ultNSU;
+          continuar = retorno.ultNSU !== retorno.maxNSU && retorno.docs.length > 0;
+          await nsuTracker.updateLastNsu(clientId, retorno.ultNSU);
+        }
+      } catch (mainErr: any) {
+        console.error('[SefazCapture] Erro fatal no loop:', mainErr);
+        (result as any).errorMessage = mainErr.message;
+        result.errors++;
       }
 
       result.lastNsu = nsuAtual;

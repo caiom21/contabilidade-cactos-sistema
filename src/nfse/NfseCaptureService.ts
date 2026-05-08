@@ -81,6 +81,7 @@ export class NfseCaptureService extends BaseCaptureEngine {
 
       } catch (error: any) {
         console.error('[NfseCapture] Error:', error);
+        (result as any).errorMessage = error.message;
         result.errors++;
       }
 
