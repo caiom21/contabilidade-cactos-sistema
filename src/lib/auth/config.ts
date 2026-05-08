@@ -67,11 +67,15 @@ export const authConfig: NextAuthConfig = {
           throw new CustomAuthError("INVALID_TOTP_CODE");
         }
 
-        // Atualizar último login
-        await prisma.user.update({
-          where: { id: user.id },
-          data: { lastLoginAt: new Date() },
-        });
+        // Atualizar último login (Não-crítico, não deve bloquear o login)
+        try {
+          await prisma.user.update({
+            where: { id: user.id },
+            data: { lastLoginAt: new Date() },
+          });
+        } catch (e) {
+          console.error("[AUTH] Falha ao atualizar lastLoginAt:", e);
+        }
 
         return {
           id: user.id,
@@ -126,15 +130,19 @@ export const authConfig: NextAuthConfig = {
 
   events: {
     async signIn({ user, isNewUser }) {
-      // Log de auditoria usando Hashing Encadeado
-      if (user?.id) {
-        const { createAuditLog } = await import("@/lib/db/audit");
-        await createAuditLog({
-          userId: user.id,
-          action: "LOGIN",
-          resource: "AUTH",
-          details: { isNewUser },
-        });
+      // Log de auditoria usando Hashing Encadeado (Envolvido em try/catch para resiliência)
+      try {
+        if (user?.id) {
+          const { createAuditLog } = await import("@/lib/db/audit");
+          await createAuditLog({
+            userId: user.id,
+            action: "LOGIN",
+            resource: "AUTH",
+            details: { isNewUser },
+          });
+        }
+      } catch (e) {
+        console.error("[AUTH] Erro ao registrar log de auditoria de login:", e);
       }
     },
   },

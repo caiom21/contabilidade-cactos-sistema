@@ -33,10 +33,6 @@ export async function createAuditLog(params: AuditParams) {
   const { prisma } = await import("@/lib/db");
   
   return await prisma.$transaction(async (tx) => {
-    // v5.0: Lock de Transação Exclusivo para Auditoria (Advisory Lock)
-    // 123456789 é um ID arbitrário para o lock de auditoria
-    await tx.$executeRaw`SELECT pg_advisory_xact_lock(123456789)`;
-
     // Buscar último log criado para obter o previous_hash
     const lastLog = await tx.auditLog.findFirst({
       orderBy: { createdAt: "desc" },

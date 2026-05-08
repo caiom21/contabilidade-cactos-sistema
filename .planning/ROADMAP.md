@@ -112,6 +112,12 @@
 - [x] Optimize mTLS dispatcher lifecycle and caching.
 - [x] Implement Gzip decompression for ADN JSON payloads.
 
+### Phase 3.3: Authentication & DB Stabilization (Completed)
+- [x] Refactor Password Engine to BcryptJS for Netlify compatibility.
+- [x] Remove Advisory Locks for PgBouncer compatibility.
+- [x] Implement resilient error handling in Auth callbacks.
+- [x] Verify legacy hash migration path.
+
 ### Phase 4: Advanced Intelligence & OCR (Upcoming)
 - [ ] Implement Gemini 1.5 Flash for PDF DANFE OCR parsing.
 - [ ] Automated historical data migration for legacy records.

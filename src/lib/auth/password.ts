@@ -1,38 +1,39 @@
-import * as argon2 from "argon2";
-import { compare } from "bcryptjs";
-
-const ARGON_OPTIONS = {
-  type: argon2.argon2id,
-  memoryCost: 65536, // 64 MB
-  timeCost: 3,
-  parallelism: 4,
-};
+import { hash, compare } from "bcryptjs";
 
 /**
- * Hash de senha usando Argon2id (Padrão OWASP)
+ * Hash de senha usando BcryptJS (Seguro e compatível com Netlify/Serverless)
  */
 export async function hashPassword(password: string): Promise<string> {
-  return await argon2.hash(password, ARGON_OPTIONS);
+  return await hash(password, 12);
 }
 
 /**
- * Verificar senha (com suporte a fallback para Bcrypt e sinalização de re-hash)
+ * Verificar senha (com suporte a fallback para Argon2 e Bcrypt)
  */
 export async function verifyPassword(
   hashString: string,
   password: string
 ): Promise<{ valid: boolean; needsRehash: boolean }> {
   try {
+    // Se o hash for Argon2, tentamos usar o módulo argon2 (dinâmico para não quebrar no Netlify)
     if (hashString.startsWith("$argon2")) {
-      const valid = await argon2.verify(hashString, password);
-      // Opcional: verificar se precisa de re-hash por mudança de parâmetros do Argon
-      const needsRehash = valid && argon2.needsRehash(hashString, ARGON_OPTIONS);
-      return { valid, needsRehash };
-    } else {
-      // Fallback para Bcrypt
-      const valid = await compare(password, hashString);
-      return { valid, needsRehash: valid }; // Se for bcrypt e validou, exige re-hash
+      try {
+        const argon2 = await import("argon2");
+        const valid = await argon2.verify(hashString, password);
+        return { valid, needsRehash: true }; // Sempre migrar Argon2 para Bcrypt no Netlify
+      } catch (e) {
+        console.warn("[AUTH] Argon2 não disponível no ambiente. Falhando verificação de hash legado.");
+        return { valid: false, needsRehash: false };
+      }
     }
+
+    // Padrão: Bcrypt
+    const valid = await compare(password, hashString);
+    
+    // Verificar se é um hash antigo do bcrypt ($2a$) que precisa de re-hash para o padrão atual se necessário
+    // Mas por enquanto, se validou com bcryptjs, estamos seguros.
+    return { valid, needsRehash: false };
+    
   } catch (error) {
     console.error("[verifyPassword] Erro na verificação:", error);
     return { valid: false, needsRehash: false };
