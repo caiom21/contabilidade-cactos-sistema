@@ -63,7 +63,8 @@
     "undici": "^8.2.0",
     "xml-crypto": "^6.1.2",
     "zod": "^4.3.6",
-    "zustand": "^5.0.12"
+    "zustand": "^5.0.12",
+    "prisma": "^5.22.0"
   },
   "devDependencies": {
     "@commitlint/config-conventional": "^20.5.0",
@@ -86,7 +87,6 @@
     "jest": "^30.3.0",
     "jest-environment-jsdom": "^30.3.0",
     "node-mocks-http": "^1.17.2",
-    "prisma": "^5.22.0",
     "storybook": "^8.6.18",
     "tailwindcss": "^4",
     "ts-node": "^10.9.2",
