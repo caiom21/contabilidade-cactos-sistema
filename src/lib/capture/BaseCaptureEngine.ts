@@ -102,6 +102,7 @@ export abstract class BaseCaptureEngine {
       connect: {
         pfx,
         passphrase,
+        extraCA: [],
         rejectUnauthorized: false,
       },
       // Pool settings
@@ -113,6 +114,17 @@ export abstract class BaseCaptureEngine {
 
     BaseCaptureEngine.dispatchers.set(clientId, dispatcher);
     return dispatcher;
+  }
+
+  /**
+   * Forces removal of a cached dispatcher. Call this when certificate changes.
+   */
+  public static async forceClearDispatcher(clientId: string) {
+    const dispatcher = this.dispatchers.get(clientId);
+    if (dispatcher) {
+      await dispatcher.destroy();
+      this.dispatchers.delete(clientId);
+    }
   }
 
   /**

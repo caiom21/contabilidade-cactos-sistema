@@ -61,6 +61,10 @@ export const POST = withAuth('CREATE', 'CLIENT', async (req: NextRequest, _ctx, 
       session.user.id,
     );
 
+    // Force clear stale dispatcher cache to ensure the new certificate is used immediately
+    const { BaseCaptureEngine } = await import('@/lib/capture/BaseCaptureEngine');
+    await BaseCaptureEngine.forceClearDispatcher(clientId);
+
     return NextResponse.json(result, { status: 200 });
 
   } catch (error: unknown) {
