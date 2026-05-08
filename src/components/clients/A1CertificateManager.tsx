@@ -18,6 +18,7 @@ export function A1CertificateManager({ clientId, certificate }: A1CertificateMan
   const [file, setFile] = useState<File | null>(null);
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [isReplacing, setIsReplacing] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const isExpired = certificate && new Date(certificate.expiryDate) < new Date();
@@ -46,6 +47,7 @@ export function A1CertificateManager({ clientId, certificate }: A1CertificateMan
       toast.success("Certificado A1 vinculado com sucesso!");
       setFile(null);
       setPassword("");
+      setIsReplacing(false);
       router.refresh();
     } catch (err: any) {
       toast.error(err.message);
@@ -73,7 +75,7 @@ export function A1CertificateManager({ clientId, certificate }: A1CertificateMan
       </div>
 
       <div className="p-5">
-        {certificate ? (
+        {certificate && !isReplacing ? (
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div>
@@ -93,21 +95,23 @@ export function A1CertificateManager({ clientId, certificate }: A1CertificateMan
               </div>
             )}
             <div className="pt-2">
-              <Button variant="outline" size="sm" onClick={() => fileInputRef.current?.click()}>
+              <Button variant="outline" size="sm" onClick={() => setIsReplacing(true)}>
                 <FileKey className="w-4 h-4 mr-2" />
                 Substituir Certificado
               </Button>
             </div>
           </div>
         ) : (
-          <div className="bg-amber-500/10 text-amber-600 dark:text-amber-400 text-sm p-3 rounded-md mb-4 flex items-start gap-2">
-            <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
-            <p><strong>Atenção:</strong> Nenhum certificado A1 registrado. A sincronização automática de documentos e auditoria não funcionarão até que o certificado seja anexado.</p>
-          </div>
+          (!certificate || isReplacing) && (
+            <div className="bg-amber-500/10 text-amber-600 dark:text-amber-400 text-sm p-3 rounded-md mb-4 flex items-start gap-2">
+              <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
+              <p><strong>Atenção:</strong> {isReplacing ? "Você está substituindo o certificado atual." : "Nenhum certificado A1 registrado."} A sincronização automática de documentos e auditoria não funcionarão até que o certificado seja anexado.</p>
+            </div>
+          )
         )}
 
-        {/* Upload Area (Shown if no certificate, or if user clicked replace and selected a file) */}
-        {(!certificate || file) && (
+        {/* Upload Area (Shown if no certificate, or if user clicked replace) */}
+        {(!certificate || isReplacing) && (
           <form onSubmit={handleUpload} className="space-y-4 mt-4">
             {!file ? (
               <div
