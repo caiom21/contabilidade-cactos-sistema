@@ -225,31 +225,33 @@ export function CreateDemandModal({ isOpen, onClose, onSuccess, sectors }: Creat
             {/* Top Grid: Cliente & Setor */}
             {/* Top Grid: Cliente, Setor & Prazo */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className="space-y-1">
+              <div className="space-y-1 overflow-hidden">
                 <FormLabel required icon={Briefcase}>Cliente</FormLabel>
-                <Select onValueChange={(v: any) => handleFieldChange("clientId", v || "")}>
-                  <SelectTrigger className="bg-white/[0.03] border-white/10 h-11 text-xs font-bold rounded-xl focus:ring-accent/20 transition-all">
-                    <SelectValue placeholder="Selecione o cliente" />
+                <Select value={formData.clientId} onValueChange={(v: any) => handleFieldChange("clientId", v || "")}>
+                  <SelectTrigger className="bg-white/[0.03] border-white/10 h-11 text-xs font-bold rounded-xl focus:ring-accent/20 transition-all w-full truncate">
+                    <div className="truncate text-left w-[calc(100%-1.5rem)]"><SelectValue placeholder="Selecione o cliente" /></div>
                   </SelectTrigger>
-                  <SelectContent className="bg-card/95 backdrop-blur-lg border-white/10 rounded-xl">
+                  <SelectContent className="bg-card/95 backdrop-blur-lg border-white/10 rounded-xl max-w-[90vw] md:max-w-[400px]">
                     {clients.map(c => (
-                      <SelectItem key={c.id} value={c.id} className="text-xs font-medium focus:bg-accent focus:text-accent-foreground py-2.5">
-                        <span className="truncate max-w-[200px] block">{c.nomeRazaoSocial}</span>
+                      <SelectItem key={c.id} value={c.id} className="text-xs font-medium focus:bg-accent focus:text-accent-foreground py-2.5 cursor-pointer">
+                        <span className="truncate block max-w-full" title={c.nomeRazaoSocial}>{c.nomeRazaoSocial}</span>
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               </div>
 
-              <div className="space-y-1">
+              <div className="space-y-1 overflow-hidden">
                 <FormLabel required icon={Layers}>Setor Operacional</FormLabel>
-                <Select onValueChange={(v: any) => handleFieldChange("sectorId", v || "")}>
-                  <SelectTrigger className="bg-white/[0.03] border-white/10 h-11 text-xs font-bold rounded-xl focus:ring-accent/20 transition-all">
-                    <SelectValue placeholder="Selecione o setor" />
+                <Select value={formData.sectorId} onValueChange={(v: any) => handleFieldChange("sectorId", v || "")}>
+                  <SelectTrigger className="bg-white/[0.03] border-white/10 h-11 text-xs font-bold rounded-xl focus:ring-accent/20 transition-all w-full truncate">
+                    <div className="truncate text-left w-[calc(100%-1.5rem)]"><SelectValue placeholder="Selecione o setor" /></div>
                   </SelectTrigger>
-                  <SelectContent className="bg-card/95 backdrop-blur-lg border-white/10 rounded-xl">
+                  <SelectContent className="bg-card/95 backdrop-blur-lg border-white/10 rounded-xl max-w-[90vw] md:max-w-[300px]">
                     {sectors.map(s => (
-                      <SelectItem key={s.id} value={s.id} className="text-xs font-medium focus:bg-accent focus:text-accent-foreground py-2.5">{s.name}</SelectItem>
+                      <SelectItem key={s.id} value={s.id} className="text-xs font-medium focus:bg-accent focus:text-accent-foreground py-2.5 cursor-pointer">
+                        <span className="truncate block max-w-full" title={s.name}>{s.name}</span>
+                      </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -264,6 +266,92 @@ export function CreateDemandModal({ isOpen, onClose, onSuccess, sectors }: Creat
                   value={formData.deadline}
                   onChange={(e) => handleFieldChange("deadline", e.target.value)}
                 />
+              </div>
+            </div>
+
+            {/* Assignment Section (Moved Up for Prominence) */}
+            <div className="space-y-4 p-6 rounded-[2rem] bg-accent/5 border border-accent/20 shadow-[0_0_15px_rgba(var(--accent),0.1)] mt-2 mb-4 relative overflow-hidden">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-accent/10 rounded-bl-full blur-3xl" />
+              <Label className="flex items-center gap-2.5 text-accent font-black text-[12px] uppercase tracking-[0.2em] mb-4">
+                <Users className="w-4 h-4" />
+                Atribuição de Responsáveis
+              </Label>
+              
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-8 relative z-10">
+                {/* Specific Users */}
+                <div className="space-y-3">
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-2 flex items-center gap-2">
+                    Usuários Específicos
+                  </Label>
+                  <ResponsibleUserList 
+                    users={users} 
+                    selectedIds={formData.responsibleIds} 
+                    onToggle={handleToggleUser} 
+                  />
+                </div>
+
+                {/* Broadcast */}
+                <div className="space-y-3 border-t md:border-t-0 md:border-l border-white/5 pt-6 md:pt-0 md:pl-8">
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-2 flex items-center gap-2">
+                    <RadioTower className="w-3.5 h-3.5 text-accent" />
+                    Distribuição em Massa (Opcional)
+                  </Label>
+                  
+                  <div className="space-y-4 mt-2">
+                    <div className="space-y-2">
+                       <Select 
+                          value={formData.broadcastType === "PORTFOLIO" ? formData.targetId : "none"}
+                          onValueChange={(v) => {
+                             if (v === "none") {
+                                setFormData(prev => ({...prev, broadcastType: "", targetId: ""}))
+                             } else {
+                                setFormData(prev => ({...prev, broadcastType: "PORTFOLIO", targetId: v}))
+                             }
+                          }}
+                          disabled={!formData.clientId || portfolios.length === 0}
+                       >
+                         <SelectTrigger className="bg-white/5 border-accent/20 text-xs font-bold h-10 rounded-xl transition-all hover:bg-white/10 w-full truncate">
+                            <div className="truncate text-left w-[calc(100%-1.5rem)]"><SelectValue placeholder={!formData.clientId ? "Selecione um cliente primeiro" : portfolios.length === 0 ? "Sem carteiras disponíveis" : "Atribuir à Carteira..."} /></div>
+                         </SelectTrigger>
+                         <SelectContent className="bg-card/95 backdrop-blur-lg border-white/10 rounded-xl">
+                            <SelectItem value="none" className="text-xs font-medium py-2 text-muted-foreground cursor-pointer">Não atribuir por carteira</SelectItem>
+                            {portfolios.map(p => <SelectItem key={p.id} value={p.id} className="text-xs font-medium py-2 cursor-pointer">
+                               <span className="truncate block max-w-full" title={p.name}>{p.name}</span>
+                            </SelectItem>)}
+                         </SelectContent>
+                       </Select>
+                    </div>
+
+                    <div className="space-y-2">
+                       <Select 
+                          value={formData.broadcastType === "SECTOR" ? formData.targetId : "none"}
+                          onValueChange={(v) => {
+                             if (v === "none") {
+                                setFormData(prev => ({...prev, broadcastType: "", targetId: ""}))
+                             } else {
+                                setFormData(prev => ({...prev, broadcastType: "SECTOR", targetId: v}))
+                             }
+                          }}
+                       >
+                         <SelectTrigger className="bg-white/5 border-accent/20 text-xs font-bold h-10 rounded-xl transition-all hover:bg-white/10 w-full truncate">
+                            <div className="truncate text-left w-[calc(100%-1.5rem)]"><SelectValue placeholder="Atribuir a um Setor Inteiro..." /></div>
+                         </SelectTrigger>
+                         <SelectContent className="bg-card/95 backdrop-blur-lg border-white/10 rounded-xl">
+                            <SelectItem value="none" className="text-xs font-medium py-2 text-muted-foreground cursor-pointer">Não atribuir por setor</SelectItem>
+                            {sectors.map(s => <SelectItem key={s.id} value={s.id} className="text-xs font-medium py-2 cursor-pointer">
+                               <span className="truncate block max-w-full" title={s.name}>{s.name}</span>
+                            </SelectItem>)}
+                         </SelectContent>
+                       </Select>
+                    </div>
+                    
+                    {(formData.broadcastType === "PORTFOLIO" || formData.broadcastType === "SECTOR") && (
+                      <p className="text-[10px] text-accent/80 font-bold leading-relaxed bg-accent/10 p-3 rounded-xl border border-accent/20 animate-in fade-in zoom-in-95 mt-2 shadow-inner">
+                        A demanda será enviada automaticamente para todos os membros {formData.broadcastType === "PORTFOLIO" ? "desta carteira" : "deste setor"} em conjunto com os usuários selecionados ao lado.
+                      </p>
+                    )}
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -320,7 +408,7 @@ export function CreateDemandModal({ isOpen, onClose, onSuccess, sectors }: Creat
                             <Paperclip className="w-3.5 h-3.5 text-accent" />
                           </div>
                           <div className="flex flex-col min-w-0">
-                            <span className="text-[11px] font-bold truncate tracking-tight">{file.name}</span>
+                            <span className="text-[11px] font-bold truncate tracking-tight" title={file.name}>{file.name}</span>
                             <span className="text-[9px] text-muted-foreground/70 font-black tracking-widest uppercase mt-0.5">{(file.size / 1024).toFixed(1)} KB</span>
                           </div>
                         </div>
@@ -337,87 +425,6 @@ export function CreateDemandModal({ isOpen, onClose, onSuccess, sectors }: Creat
                     ))}
                   </div>
                 )}
-              </div>
-            </div>
-
-            {/* Assignment Section */}
-            <div className="space-y-4 p-6 rounded-[2rem] bg-accent/5 border border-accent/10 shadow-inner mt-4">
-              <Label className="flex items-center gap-2.5 text-accent font-black text-[12px] uppercase tracking-[0.2em] mb-4">
-                <Users className="w-4 h-4" />
-                Atribuição de Responsáveis
-              </Label>
-              
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                {/* Specific Users */}
-                <div className="space-y-3">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-2 flex items-center gap-2">
-                    Usuários Específicos
-                  </Label>
-                  <ResponsibleUserList 
-                    users={users} 
-                    selectedIds={formData.responsibleIds} 
-                    onToggle={handleToggleUser} 
-                  />
-                </div>
-
-                {/* Broadcast */}
-                <div className="space-y-3 border-t md:border-t-0 md:border-l border-white/5 pt-6 md:pt-0 md:pl-8">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-2 flex items-center gap-2">
-                    <RadioTower className="w-3.5 h-3.5 text-accent" />
-                    Distribuição em Massa (Opcional)
-                  </Label>
-                  
-                  <div className="space-y-4 mt-2">
-                    <div className="space-y-2">
-                       <Select 
-                          value={formData.broadcastType === "PORTFOLIO" ? formData.targetId : "none"}
-                          onValueChange={(v) => {
-                             if (v === "none") {
-                                setFormData(prev => ({...prev, broadcastType: "", targetId: ""}))
-                             } else {
-                                setFormData(prev => ({...prev, broadcastType: "PORTFOLIO", targetId: v}))
-                             }
-                          }}
-                          disabled={!formData.clientId || portfolios.length === 0}
-                       >
-                         <SelectTrigger className="bg-white/5 border-accent/20 text-xs font-bold h-10 rounded-xl transition-all hover:bg-white/10">
-                            <SelectValue placeholder={!formData.clientId ? "Selecione um cliente primeiro" : portfolios.length === 0 ? "Sem carteiras disponíveis" : "Atribuir à Carteira..."} />
-                         </SelectTrigger>
-                         <SelectContent className="bg-card/95 backdrop-blur-lg border-white/10 rounded-xl">
-                            <SelectItem value="none" className="text-xs font-medium py-2 text-muted-foreground">Não atribuir por carteira</SelectItem>
-                            {portfolios.map(p => <SelectItem key={p.id} value={p.id} className="text-xs font-medium py-2">{p.name}</SelectItem>)}
-                         </SelectContent>
-                       </Select>
-                    </div>
-
-                    <div className="space-y-2">
-                       <Select 
-                          value={formData.broadcastType === "SECTOR" ? formData.targetId : "none"}
-                          onValueChange={(v) => {
-                             if (v === "none") {
-                                setFormData(prev => ({...prev, broadcastType: "", targetId: ""}))
-                             } else {
-                                setFormData(prev => ({...prev, broadcastType: "SECTOR", targetId: v}))
-                             }
-                          }}
-                       >
-                         <SelectTrigger className="bg-white/5 border-accent/20 text-xs font-bold h-10 rounded-xl transition-all hover:bg-white/10">
-                            <SelectValue placeholder="Atribuir a um Setor Inteiro..." />
-                         </SelectTrigger>
-                         <SelectContent className="bg-card/95 backdrop-blur-lg border-white/10 rounded-xl">
-                            <SelectItem value="none" className="text-xs font-medium py-2 text-muted-foreground">Não atribuir por setor</SelectItem>
-                            {sectors.map(s => <SelectItem key={s.id} value={s.id} className="text-xs font-medium py-2">{s.name}</SelectItem>)}
-                         </SelectContent>
-                       </Select>
-                    </div>
-                    
-                    {(formData.broadcastType === "PORTFOLIO" || formData.broadcastType === "SECTOR") && (
-                      <p className="text-[10px] text-accent/80 font-bold leading-relaxed bg-accent/10 p-3 rounded-xl border border-accent/20 animate-in fade-in zoom-in-95 mt-2">
-                        A demanda será enviada automaticamente para todos os membros {formData.broadcastType === "PORTFOLIO" ? "desta carteira" : "deste setor"} em conjunto com os usuários selecionados ao lado.
-                      </p>
-                    )}
-                  </div>
-                </div>
               </div>
             </div>
           </div>

@@ -36,8 +36,11 @@ export const authConfig: NextAuthConfig = {
 
           const { email, password, totpCode } = validated.data;
 
+          // Garantir instância do Prisma (específico para serverless)
+          const { prisma: db } = await import("@/lib/db/index");
+          
           // Buscar usuário
-          const user = await prisma.user.findUnique({
+          const user = await db.user.findUnique({
             where: { email: email.toLowerCase() },
           });
 

@@ -149,7 +149,8 @@ export class SefazCaptureService extends BaseCaptureEngine {
         certificateId,
         clientId,
         action: 'SEFAZ_CAPTURE_COMPLETED',
-        performedBy: 'SYSTEM', success: true,
+        performedBy: 'SYSTEM',
+        success: result.errors === 0,
         details: result as unknown as Record<string, unknown>,
       });
 
