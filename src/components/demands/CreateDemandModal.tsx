@@ -223,7 +223,8 @@ export function CreateDemandModal({ isOpen, onClose, onSuccess, sectors }: Creat
         <form onSubmit={handleSubmit} className="flex flex-col max-h-[85vh]">
           <div className="flex-1 overflow-y-auto px-8 py-6 space-y-8 custom-scrollbar">
             {/* Top Grid: Cliente & Setor */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {/* Top Grid: Cliente, Setor & Prazo */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <div className="space-y-1">
                 <FormLabel required icon={Briefcase}>Cliente</FormLabel>
                 <Select onValueChange={(v: any) => handleFieldChange("clientId", v || "")}>
@@ -241,7 +242,7 @@ export function CreateDemandModal({ isOpen, onClose, onSuccess, sectors }: Creat
               </div>
 
               <div className="space-y-1">
-                <FormLabel required icon={Layers}>Setor</FormLabel>
+                <FormLabel required icon={Layers}>Setor Operacional</FormLabel>
                 <Select onValueChange={(v: any) => handleFieldChange("sectorId", v || "")}>
                   <SelectTrigger className="bg-white/[0.03] border-white/10 h-11 text-xs font-bold rounded-xl focus:ring-accent/20 transition-all">
                     <SelectValue placeholder="Selecione o setor" />
@@ -253,105 +254,47 @@ export function CreateDemandModal({ isOpen, onClose, onSuccess, sectors }: Creat
                   </SelectContent>
                 </Select>
               </div>
+
+              <div className="space-y-1">
+                <FormLabel required icon={Calendar}>Prazo Final</FormLabel>
+                <Input
+                  id="deadline"
+                  type="date"
+                  className="bg-white/[0.03] border-white/10 h-11 text-xs font-bold rounded-xl focus:ring-accent/20 transition-all"
+                  value={formData.deadline}
+                  onChange={(e) => handleFieldChange("deadline", e.target.value)}
+                />
+              </div>
             </div>
 
-            {/* Deadline Field */}
-            <div className="space-y-1">
-              <FormLabel required icon={Calendar}>Prazo Final</FormLabel>
-              <Input
-                id="deadline"
-                type="date"
-                className="bg-white/[0.03] border-white/10 h-11 text-xs font-bold rounded-xl focus:ring-accent/20 transition-all"
-                value={formData.deadline}
-                onChange={(e) => handleFieldChange("deadline", e.target.value)}
+            {/* Description Area */}
+            <div className="space-y-2 pt-2">
+              <FormLabel required icon={MessageSquare}>Escopo da Demanda</FormLabel>
+              <Textarea
+                id="description"
+                placeholder="Descreva detalhadamente o objetivo desta demanda..."
+                className="bg-white/[0.03] border-white/10 min-h-[120px] text-sm font-medium resize-none focus-visible:ring-accent/30 rounded-[1.5rem] p-5 shadow-inner"
+                value={formData.description}
+                onChange={(e) => handleFieldChange("description", e.target.value)}
               />
             </div>
 
-            {/* Distribution Mode Section */}
-            <div className="space-y-4 p-6 rounded-[2rem] bg-accent/5 border border-accent/10 shadow-inner">
-              <Label className="flex items-center gap-2.5 text-accent font-black text-[10px] uppercase tracking-[0.2em] mb-4">
-                <RadioTower className="w-4 h-4" />
-                Modo de Distribuição
-              </Label>
-              <Tabs 
-                defaultValue="individual" 
-                className="w-full"
-                onValueChange={(v) => {
-                  const type = v === "sector" ? "SECTOR" : v === "portfolio" ? "PORTFOLIO" : "";
-                  setFormData(prev => ({ ...prev, broadcastType: type as any, targetId: "" }));
-                }}
-              >
-                <TabsList className="grid w-full grid-cols-3 bg-white/[0.03] h-11 p-1 rounded-2xl border border-white/5">
-                  <TabsTrigger value="individual" className="text-[10px] font-black uppercase tracking-widest py-2 rounded-xl data-[state=active]:bg-accent data-[state=active]:text-accent-foreground data-[state=active]:shadow-lg transition-all">
-                    <Users className="w-3.5 h-3.5 mr-2" /> Individual
-                  </TabsTrigger>
-                  <TabsTrigger value="portfolio" className="text-[10px] font-black uppercase tracking-widest py-2 rounded-xl data-[state=active]:bg-accent data-[state=active]:text-accent-foreground data-[state=active]:shadow-lg transition-all">
-                    <Briefcase className="w-3.5 h-3.5 mr-2" /> Carteira
-                  </TabsTrigger>
-                  <TabsTrigger value="sector" className="text-[10px] font-black uppercase tracking-widest py-2 rounded-xl data-[state=active]:bg-accent data-[state=active]:text-accent-foreground data-[state=active]:shadow-lg transition-all">
-                    <Layers className="w-3.5 h-3.5 mr-2" /> Setor
-                  </TabsTrigger>
-                </TabsList>
-              </Tabs>
-
-              <div className="mt-4">
-                {formData.broadcastType === "SECTOR" && (
-                  <div className="animate-in fade-in slide-in-from-top-2 duration-300">
-                    <FormLabel icon={Layers}>Setor Destino</FormLabel>
-                    <Select onValueChange={(v) => handleFieldChange("targetId", v)}>
-                      <SelectTrigger className="bg-white/5 border-accent/20 text-xs font-bold h-10 rounded-xl">
-                        <SelectValue placeholder="Escolha um setor operacional..." />
-                      </SelectTrigger>
-                      <SelectContent className="bg-card/95 backdrop-blur-lg border-white/10 rounded-xl">
-                        {sectors.map(s => <SelectItem key={s.id} value={s.id} className="text-xs font-medium py-2">{s.name}</SelectItem>)}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                )}
-
-                {formData.broadcastType === "PORTFOLIO" && (
-                  <div className="animate-in fade-in slide-in-from-top-2 duration-300">
-                    <FormLabel icon={Briefcase}>Carteira Destino</FormLabel>
-                    <Select onValueChange={(v) => handleFieldChange("targetId", v)}>
-                      <SelectTrigger className="bg-white/5 border-accent/20 text-xs font-bold h-10 rounded-xl">
-                        <SelectValue placeholder={portfolios.length > 0 ? "Escolha uma carteira estratégica..." : "Sem carteiras para este cliente"} />
-                      </SelectTrigger>
-                      <SelectContent className="bg-card/95 backdrop-blur-lg border-white/10 rounded-xl">
-                        {portfolios.map(p => <SelectItem key={p.id} value={p.id} className="text-xs font-medium py-2">{p.name}</SelectItem>)}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                )}
-
-                {!formData.broadcastType && (
-                  <div className="space-y-3 animate-in fade-in slide-in-from-top-2 duration-300">
-                    <FormLabel icon={Users}>Equipe Responsável</FormLabel>
-                    <ResponsibleUserList 
-                      users={users} 
-                      selectedIds={formData.responsibleIds} 
-                      onToggle={handleToggleUser} 
-                    />
-                  </div>
-                )}
-              </div>
-            </div>
-            
             {/* Attachments Section */}
             <div className="space-y-4 pt-2">
               <FormLabel icon={Paperclip}>Arquivos de Apoio (Opcional)</FormLabel>
               
               <div className="space-y-4">
                 <div className="relative group">
-                  <div className="border-2 border-dashed border-white/5 rounded-[2.5rem] p-10 flex flex-col items-center justify-center gap-4 hover:border-accent/30 hover:bg-accent/5 transition-all duration-700 cursor-pointer shadow-2xl shadow-inner group/area overflow-hidden">
+                  <div className="border-2 border-dashed border-white/5 rounded-[2.5rem] p-8 flex flex-col items-center justify-center gap-4 hover:border-accent/30 hover:bg-accent/5 transition-all duration-700 cursor-pointer shadow-2xl shadow-inner group/area overflow-hidden">
                     <div className="relative">
-                      <div className="p-5 rounded-2xl bg-accent/10 border border-accent/20 group-hover/area:scale-110 group-hover/area:rotate-3 transition-all duration-700 z-10 relative">
-                        <Upload className="w-7 h-7 text-accent" />
+                      <div className="p-4 rounded-2xl bg-accent/10 border border-accent/20 group-hover/area:scale-110 group-hover/area:rotate-3 transition-all duration-700 z-10 relative">
+                        <Upload className="w-6 h-6 text-accent" />
                       </div>
                       <div className="absolute inset-0 bg-accent/20 blur-2xl rounded-full scale-0 group-hover/area:scale-100 transition-transform duration-700 opacity-50" />
                     </div>
                     <div className="text-center space-y-1 z-10">
-                      <p className="text-[15px] font-black tracking-tight text-foreground/90">Arraste ou clique para anexar</p>
-                      <p className="text-[10px] text-muted-foreground/50 font-black uppercase tracking-[0.2em]">Formatos aceitos: PDF, DOC, IMG, XML, ZIP e outros</p>
+                      <p className="text-[14px] font-black tracking-tight text-foreground/90">Arraste ou clique para anexar</p>
+                      <p className="text-[10px] text-muted-foreground/50 font-black uppercase tracking-[0.2em]">Formatos aceitos: PDF, DOC, IMG, XML, ZIP</p>
                     </div>
                     {/* Background decorative elements */}
                     <div className="absolute -right-8 -bottom-8 w-32 h-32 bg-accent/5 rounded-full blur-3xl group-hover/area:bg-accent/10 transition-colors" />
@@ -371,21 +314,21 @@ export function CreateDemandModal({ isOpen, onClose, onSuccess, sectors }: Creat
                 {selectedFiles.length > 0 && (
                   <div className="grid grid-cols-1 gap-2 max-h-[160px] overflow-y-auto pr-2 custom-scrollbar">
                     {selectedFiles.map((file, idx) => (
-                      <div key={`${file.name}-${idx}`} className="flex items-center justify-between p-4 rounded-2xl bg-white/[0.03] border border-white/10 hover:border-accent/30 transition-all duration-300 animate-in slide-in-from-left-4">
+                      <div key={`${file.name}-${idx}`} className="flex items-center justify-between p-3 rounded-2xl bg-white/[0.03] border border-white/10 hover:border-accent/30 transition-all duration-300 animate-in slide-in-from-left-4">
                         <div className="flex items-center gap-3 min-w-0">
-                          <div className="w-9 h-9 rounded-xl bg-accent/20 flex items-center justify-center">
-                            <Paperclip className="w-4 h-4 text-accent" />
+                          <div className="w-8 h-8 rounded-xl bg-accent/20 flex items-center justify-center">
+                            <Paperclip className="w-3.5 h-3.5 text-accent" />
                           </div>
                           <div className="flex flex-col min-w-0">
-                            <span className="text-xs font-bold truncate tracking-tight">{file.name}</span>
-                            <span className="text-[10px] text-muted-foreground/70 font-black tracking-widest uppercase mt-0.5">{(file.size / 1024).toFixed(1)} KB</span>
+                            <span className="text-[11px] font-bold truncate tracking-tight">{file.name}</span>
+                            <span className="text-[9px] text-muted-foreground/70 font-black tracking-widest uppercase mt-0.5">{(file.size / 1024).toFixed(1)} KB</span>
                           </div>
                         </div>
                         <Button 
                           type="button" 
                           variant="ghost" 
                           size="icon" 
-                          className="h-9 w-9 rounded-xl text-muted-foreground hover:text-red-500 hover:bg-red-500/10 transition-colors"
+                          className="h-8 w-8 rounded-xl text-muted-foreground hover:text-red-500 hover:bg-red-500/10 transition-colors"
                           onClick={() => setSelectedFiles(prev => prev.filter((_, i) => i !== idx))}
                         >
                           <X className="w-4 h-4" />
@@ -397,16 +340,85 @@ export function CreateDemandModal({ isOpen, onClose, onSuccess, sectors }: Creat
               </div>
             </div>
 
-            {/* Description Area */}
-            <div className="space-y-2 pt-2">
-              <FormLabel required icon={MessageSquare}>Escopo da Demanda</FormLabel>
-              <Textarea
-                id="description"
-                placeholder="Descreva detalhadamente o objetivo desta demanda..."
-                className="bg-white/[0.03] border-white/10 min-h-[140px] text-sm font-medium resize-none focus-visible:ring-accent/30 rounded-[1.5rem] p-5 shadow-inner"
-                value={formData.description}
-                onChange={(e) => handleFieldChange("description", e.target.value)}
-              />
+            {/* Assignment Section */}
+            <div className="space-y-4 p-6 rounded-[2rem] bg-accent/5 border border-accent/10 shadow-inner mt-4">
+              <Label className="flex items-center gap-2.5 text-accent font-black text-[12px] uppercase tracking-[0.2em] mb-4">
+                <Users className="w-4 h-4" />
+                Atribuição de Responsáveis
+              </Label>
+              
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                {/* Specific Users */}
+                <div className="space-y-3">
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-2 flex items-center gap-2">
+                    Usuários Específicos
+                  </Label>
+                  <ResponsibleUserList 
+                    users={users} 
+                    selectedIds={formData.responsibleIds} 
+                    onToggle={handleToggleUser} 
+                  />
+                </div>
+
+                {/* Broadcast */}
+                <div className="space-y-3 border-t md:border-t-0 md:border-l border-white/5 pt-6 md:pt-0 md:pl-8">
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-2 flex items-center gap-2">
+                    <RadioTower className="w-3.5 h-3.5 text-accent" />
+                    Distribuição em Massa (Opcional)
+                  </Label>
+                  
+                  <div className="space-y-4 mt-2">
+                    <div className="space-y-2">
+                       <Select 
+                          value={formData.broadcastType === "PORTFOLIO" ? formData.targetId : "none"}
+                          onValueChange={(v) => {
+                             if (v === "none") {
+                                setFormData(prev => ({...prev, broadcastType: "", targetId: ""}))
+                             } else {
+                                setFormData(prev => ({...prev, broadcastType: "PORTFOLIO", targetId: v}))
+                             }
+                          }}
+                          disabled={!formData.clientId || portfolios.length === 0}
+                       >
+                         <SelectTrigger className="bg-white/5 border-accent/20 text-xs font-bold h-10 rounded-xl transition-all hover:bg-white/10">
+                            <SelectValue placeholder={!formData.clientId ? "Selecione um cliente primeiro" : portfolios.length === 0 ? "Sem carteiras disponíveis" : "Atribuir à Carteira..."} />
+                         </SelectTrigger>
+                         <SelectContent className="bg-card/95 backdrop-blur-lg border-white/10 rounded-xl">
+                            <SelectItem value="none" className="text-xs font-medium py-2 text-muted-foreground">Não atribuir por carteira</SelectItem>
+                            {portfolios.map(p => <SelectItem key={p.id} value={p.id} className="text-xs font-medium py-2">{p.name}</SelectItem>)}
+                         </SelectContent>
+                       </Select>
+                    </div>
+
+                    <div className="space-y-2">
+                       <Select 
+                          value={formData.broadcastType === "SECTOR" ? formData.targetId : "none"}
+                          onValueChange={(v) => {
+                             if (v === "none") {
+                                setFormData(prev => ({...prev, broadcastType: "", targetId: ""}))
+                             } else {
+                                setFormData(prev => ({...prev, broadcastType: "SECTOR", targetId: v}))
+                             }
+                          }}
+                       >
+                         <SelectTrigger className="bg-white/5 border-accent/20 text-xs font-bold h-10 rounded-xl transition-all hover:bg-white/10">
+                            <SelectValue placeholder="Atribuir a um Setor Inteiro..." />
+                         </SelectTrigger>
+                         <SelectContent className="bg-card/95 backdrop-blur-lg border-white/10 rounded-xl">
+                            <SelectItem value="none" className="text-xs font-medium py-2 text-muted-foreground">Não atribuir por setor</SelectItem>
+                            {sectors.map(s => <SelectItem key={s.id} value={s.id} className="text-xs font-medium py-2">{s.name}</SelectItem>)}
+                         </SelectContent>
+                       </Select>
+                    </div>
+                    
+                    {(formData.broadcastType === "PORTFOLIO" || formData.broadcastType === "SECTOR") && (
+                      <p className="text-[10px] text-accent/80 font-bold leading-relaxed bg-accent/10 p-3 rounded-xl border border-accent/20 animate-in fade-in zoom-in-95 mt-2">
+                        A demanda será enviada automaticamente para todos os membros {formData.broadcastType === "PORTFOLIO" ? "desta carteira" : "deste setor"} em conjunto com os usuários selecionados ao lado.
+                      </p>
+                    )}
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 

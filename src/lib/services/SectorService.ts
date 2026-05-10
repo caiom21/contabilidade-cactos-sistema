@@ -203,6 +203,10 @@ export class SectorService {
       });
       return members.map(m => m.userId);
     } else {
+      const portfolio = await prisma.clientPortfolio.findUnique({
+        where: { id },
+        select: { ownerUserId: true }
+      });
       const members = await prisma.portfolioMember.findMany({
         where: { 
           portfolioId: id,
@@ -210,7 +214,11 @@ export class SectorService {
         },
         select: { userId: true }
       });
-      return members.map(m => m.userId);
+      const userIds = members.map(m => m.userId);
+      if (portfolio?.ownerUserId) {
+        userIds.push(portfolio.ownerUserId);
+      }
+      return Array.from(new Set(userIds));
     }
   }
 }
