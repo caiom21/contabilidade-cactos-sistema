@@ -68,7 +68,7 @@ export function DocumentList({
       <div className="border border-border/40 rounded-2xl overflow-hidden bg-card/30 backdrop-blur-md">
         <div className="p-8 space-y-4">
           {[1, 2, 3, 4, 5].map((i) => (
-            <Skeleton key={i} className="h-20 w-full rounded-xl bg-white/5" />
+            <Skeleton key={i} className="h-20 w-full rounded-xl bg-muted/50" />
           ))}
         </div>
       </div>
@@ -79,13 +79,13 @@ export function DocumentList({
     <div className="space-y-4">
       <div className="border border-border/40 rounded-[2rem] overflow-hidden bg-card/30 backdrop-blur-md shadow-2xl shadow-black/5 animate-in fade-in duration-500">
         <Table>
-          <TableHeader className="bg-white/[0.02]">
+          <TableHeader className="bg-muted/10">
             <TableRow className="hover:bg-transparent border-border/40 h-14">
               <TableHead className="w-10 pl-6">
                 <Checkbox
                   checked={allSelected}
                   onCheckedChange={() => onToggleAll()}
-                  className="border-white/20 data-[state=checked]:bg-accent data-[state=checked]:border-accent"
+                  className="border-border/60 data-[state=checked]:bg-accent data-[state=checked]:border-accent"
                 />
               </TableHead>
               <TableHead className="font-black text-[10px] uppercase tracking-[0.15em] text-muted-foreground/70">Documento</TableHead>

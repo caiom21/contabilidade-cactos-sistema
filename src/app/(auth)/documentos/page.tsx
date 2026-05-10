@@ -142,7 +142,7 @@ export default function DocumentosPage() {
             </div>
           </div>
           
-          <div className="h-10 w-px bg-white/10" />
+          <div className="h-10 w-px bg-border/40" />
           
           <div className="flex items-center gap-3">
             <Button 
@@ -156,7 +156,7 @@ export default function DocumentosPage() {
             <Button 
               variant="outline" 
               size="sm" 
-              className="h-11 px-6 rounded-2xl border-white/10 bg-white/5 hover:bg-accent/10 hover:text-accent font-black text-[10px] uppercase tracking-widest transition-all"
+              className="h-11 px-6 rounded-2xl border-border/40 bg-background/50 hover:bg-accent/10 hover:text-accent font-black text-[10px] uppercase tracking-widest transition-all"
               onClick={handleBatchDownload}
             >
               <Download className="w-4 h-4 mr-2" />
@@ -193,7 +193,7 @@ export default function DocumentosPage() {
             size="icon"
             disabled={filters.page <= 1}
             onClick={() => setPage(filters.page - 1)}
-            className="h-12 w-12 rounded-2xl border border-white/5 hover:bg-white/5 disabled:opacity-20 transition-all"
+            className="h-12 w-12 rounded-2xl border border-border/40 hover:bg-accent/5 disabled:opacity-20 transition-all text-foreground"
           >
             <ChevronLeft className="w-5 h-5" />
           </Button>
@@ -203,7 +203,7 @@ export default function DocumentosPage() {
               {filters.page}
             </div>
             <span className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground/30">de</span>
-            <div className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-muted-foreground font-black text-xs">
+            <div className="w-10 h-10 rounded-xl bg-background/50 border border-border/40 flex items-center justify-center text-muted-foreground font-black text-xs">
               {pagination.totalPages}
             </div>
           </div>
@@ -213,7 +213,7 @@ export default function DocumentosPage() {
             size="icon"
             disabled={filters.page >= pagination.totalPages}
             onClick={() => setPage(filters.page + 1)}
-            className="h-12 w-12 rounded-2xl border border-white/5 hover:bg-white/5 disabled:opacity-20 transition-all"
+            className="h-12 w-12 rounded-2xl border border-border/40 hover:bg-accent/5 disabled:opacity-20 transition-all text-foreground"
           >
             <ChevronRight className="w-5 h-5" />
           </Button>
