@@ -228,10 +228,10 @@ export function CreateDemandModal({ isOpen, onClose, onSuccess, sectors }: Creat
               <div className="space-y-1 overflow-hidden">
                 <FormLabel required icon={Briefcase}>Cliente</FormLabel>
                 <Select value={formData.clientId} onValueChange={(v: any) => handleFieldChange("clientId", v || "")}>
-                  <SelectTrigger className="bg-white/[0.03] border-white/10 h-11 text-xs font-bold rounded-xl focus:ring-accent/20 transition-all w-full truncate">
+                  <SelectTrigger className="bg-background border border-input h-11 text-xs font-bold rounded-xl focus:ring-accent/20 transition-all w-full truncate shadow-sm">
                     <div className="truncate text-left w-[calc(100%-1.5rem)]"><SelectValue placeholder="Selecione o cliente" /></div>
                   </SelectTrigger>
-                  <SelectContent className="bg-card/95 backdrop-blur-lg border-white/10 rounded-xl max-w-[90vw] md:max-w-[400px]">
+                  <SelectContent className="bg-card/95 backdrop-blur-lg border-border/40 rounded-xl max-w-[90vw] md:max-w-[400px]">
                     {clients.map(c => (
                       <SelectItem key={c.id} value={c.id} className="text-xs font-medium focus:bg-accent focus:text-accent-foreground py-2.5 cursor-pointer">
                         <span className="truncate block max-w-full" title={c.nomeRazaoSocial}>{c.nomeRazaoSocial}</span>
@@ -244,10 +244,10 @@ export function CreateDemandModal({ isOpen, onClose, onSuccess, sectors }: Creat
               <div className="space-y-1 overflow-hidden">
                 <FormLabel required icon={Layers}>Setor Operacional</FormLabel>
                 <Select value={formData.sectorId} onValueChange={(v: any) => handleFieldChange("sectorId", v || "")}>
-                  <SelectTrigger className="bg-white/[0.03] border-white/10 h-11 text-xs font-bold rounded-xl focus:ring-accent/20 transition-all w-full truncate">
+                  <SelectTrigger className="bg-background border border-input h-11 text-xs font-bold rounded-xl focus:ring-accent/20 transition-all w-full truncate shadow-sm">
                     <div className="truncate text-left w-[calc(100%-1.5rem)]"><SelectValue placeholder="Selecione o setor" /></div>
                   </SelectTrigger>
-                  <SelectContent className="bg-card/95 backdrop-blur-lg border-white/10 rounded-xl max-w-[90vw] md:max-w-[300px]">
+                  <SelectContent className="bg-card/95 backdrop-blur-lg border-border/40 rounded-xl max-w-[90vw] md:max-w-[300px]">
                     {sectors.map(s => (
                       <SelectItem key={s.id} value={s.id} className="text-xs font-medium focus:bg-accent focus:text-accent-foreground py-2.5 cursor-pointer">
                         <span className="truncate block max-w-full" title={s.name}>{s.name}</span>
@@ -305,17 +305,17 @@ export function CreateDemandModal({ isOpen, onClose, onSuccess, sectors }: Creat
                              if (v === "none") {
                                 setFormData(prev => ({...prev, broadcastType: "", targetId: ""}))
                              } else {
-                                setFormData(prev => ({...prev, broadcastType: "PORTFOLIO", targetId: v}))
+                                setFormData(prev => ({...prev, broadcastType: "PORTFOLIO", targetId: v || ""}))
                              }
                           }}
                           disabled={!formData.clientId || portfolios.length === 0}
                        >
-                         <SelectTrigger className="bg-white/5 border-accent/20 text-xs font-bold h-10 rounded-xl transition-all hover:bg-white/10 w-full truncate">
+                         <SelectTrigger className="bg-background border border-accent/20 text-xs font-bold h-10 rounded-xl transition-all hover:bg-accent/5 w-full truncate shadow-sm">
                             <div className="truncate text-left w-[calc(100%-1.5rem)]"><SelectValue placeholder={!formData.clientId ? "Selecione um cliente primeiro" : portfolios.length === 0 ? "Sem carteiras disponíveis" : "Atribuir à Carteira..."} /></div>
                          </SelectTrigger>
-                         <SelectContent className="bg-card/95 backdrop-blur-lg border-white/10 rounded-xl">
+                         <SelectContent className="bg-card/95 backdrop-blur-lg border-border/40 rounded-xl">
                             <SelectItem value="none" className="text-xs font-medium py-2 text-muted-foreground cursor-pointer">Não atribuir por carteira</SelectItem>
-                            {portfolios.map(p => <SelectItem key={p.id} value={p.id} className="text-xs font-medium py-2 cursor-pointer">
+                            {portfolios.map(p => <SelectItem key={p.id} value={p.id} className="text-xs font-medium py-2 cursor-pointer focus:bg-accent focus:text-accent-foreground">
                                <span className="truncate block max-w-full" title={p.name}>{p.name}</span>
                             </SelectItem>)}
                          </SelectContent>
@@ -329,16 +329,16 @@ export function CreateDemandModal({ isOpen, onClose, onSuccess, sectors }: Creat
                              if (v === "none") {
                                 setFormData(prev => ({...prev, broadcastType: "", targetId: ""}))
                              } else {
-                                setFormData(prev => ({...prev, broadcastType: "SECTOR", targetId: v}))
+                                setFormData(prev => ({...prev, broadcastType: "SECTOR", targetId: v || ""}))
                              }
                           }}
                        >
-                         <SelectTrigger className="bg-white/5 border-accent/20 text-xs font-bold h-10 rounded-xl transition-all hover:bg-white/10 w-full truncate">
+                         <SelectTrigger className="bg-background border border-accent/20 text-xs font-bold h-10 rounded-xl transition-all hover:bg-accent/5 w-full truncate shadow-sm">
                             <div className="truncate text-left w-[calc(100%-1.5rem)]"><SelectValue placeholder="Atribuir a um Setor Inteiro..." /></div>
                          </SelectTrigger>
-                         <SelectContent className="bg-card/95 backdrop-blur-lg border-white/10 rounded-xl">
+                         <SelectContent className="bg-card/95 backdrop-blur-lg border-border/40 rounded-xl">
                             <SelectItem value="none" className="text-xs font-medium py-2 text-muted-foreground cursor-pointer">Não atribuir por setor</SelectItem>
-                            {sectors.map(s => <SelectItem key={s.id} value={s.id} className="text-xs font-medium py-2 cursor-pointer">
+                            {sectors.map(s => <SelectItem key={s.id} value={s.id} className="text-xs font-medium py-2 cursor-pointer focus:bg-accent focus:text-accent-foreground">
                                <span className="truncate block max-w-full" title={s.name}>{s.name}</span>
                             </SelectItem>)}
                          </SelectContent>
@@ -361,7 +361,7 @@ export function CreateDemandModal({ isOpen, onClose, onSuccess, sectors }: Creat
               <Textarea
                 id="description"
                 placeholder="Descreva detalhadamente o objetivo desta demanda..."
-                className="bg-white/[0.03] border-white/10 min-h-[120px] text-sm font-medium resize-none focus-visible:ring-accent/30 rounded-[1.5rem] p-5 shadow-inner"
+                className="bg-background border border-input min-h-[120px] text-sm font-medium resize-none focus-visible:ring-accent/30 rounded-[1.5rem] p-5 shadow-sm"
                 value={formData.description}
                 onChange={(e) => handleFieldChange("description", e.target.value)}
               />
@@ -373,7 +373,7 @@ export function CreateDemandModal({ isOpen, onClose, onSuccess, sectors }: Creat
               
               <div className="space-y-4">
                 <div className="relative group">
-                  <div className="border-2 border-dashed border-white/5 rounded-[2.5rem] p-8 flex flex-col items-center justify-center gap-4 hover:border-accent/30 hover:bg-accent/5 transition-all duration-700 cursor-pointer shadow-2xl shadow-inner group/area overflow-hidden">
+                  <div className="border-2 border-dashed border-border/40 rounded-[2.5rem] p-8 flex flex-col items-center justify-center gap-4 hover:border-accent/30 hover:bg-accent/5 transition-all duration-700 cursor-pointer shadow-sm shadow-inner group/area overflow-hidden bg-background">
                     <div className="relative">
                       <div className="p-4 rounded-2xl bg-accent/10 border border-accent/20 group-hover/area:scale-110 group-hover/area:rotate-3 transition-all duration-700 z-10 relative">
                         <Upload className="w-6 h-6 text-accent" />
@@ -402,7 +402,7 @@ export function CreateDemandModal({ isOpen, onClose, onSuccess, sectors }: Creat
                 {selectedFiles.length > 0 && (
                   <div className="grid grid-cols-1 gap-2 max-h-[160px] overflow-y-auto pr-2 custom-scrollbar">
                     {selectedFiles.map((file, idx) => (
-                      <div key={`${file.name}-${idx}`} className="flex items-center justify-between p-3 rounded-2xl bg-white/[0.03] border border-white/10 hover:border-accent/30 transition-all duration-300 animate-in slide-in-from-left-4">
+                      <div key={`${file.name}-${idx}`} className="flex items-center justify-between p-3 rounded-2xl bg-background border border-border/40 hover:border-accent/30 transition-all duration-300 animate-in slide-in-from-left-4">
                         <div className="flex items-center gap-3 min-w-0">
                           <div className="w-8 h-8 rounded-xl bg-accent/20 flex items-center justify-center">
                             <Paperclip className="w-3.5 h-3.5 text-accent" />

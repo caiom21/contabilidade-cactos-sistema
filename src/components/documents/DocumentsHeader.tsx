@@ -159,16 +159,16 @@ export function DocumentsHeader() {
             <div className="lg:col-span-4 space-y-1">
               <FilterLabel>Cliente / Empresa</FilterLabel>
               <Select value={filters.clientId || "ALL"} onValueChange={(val) => setClientId(val === "ALL" ? null : val)}>
-                <SelectTrigger className="h-12 bg-background/50 border-border/40 rounded-xl focus:ring-accent/20 w-full truncate">
+                <SelectTrigger className="h-12 bg-background border border-input rounded-xl focus:ring-accent/20 w-full truncate shadow-sm hover:bg-accent/5 transition-all text-foreground">
                   <div className="truncate text-left w-[calc(100%-1.5rem)]"><SelectValue placeholder="Todos os clientes" /></div>
                 </SelectTrigger>
-                <SelectContent className="bg-card/90 backdrop-blur-xl border-border/20">
+                <SelectContent className="bg-popover backdrop-blur-xl border-border shadow-md">
                   <SelectItem value="ALL">Todos os clientes</SelectItem>
                   {Array.isArray(clients) && clients.map((c) => (
-                    <SelectItem key={c.id} value={c.id} textValue={c.nomeRazaoSocial} className="focus:bg-accent/10 focus:text-accent">
+                    <SelectItem key={c.id} value={c.id} className="focus:bg-accent focus:text-accent-foreground text-foreground cursor-pointer py-2">
                       <div className="flex flex-col py-0.5">
                         <span className="font-bold text-sm tracking-tight">{c.nomeRazaoSocial}</span>
-                        <span className="text-[10px] font-black font-mono opacity-40 uppercase">{c.cnpj}</span>
+                        <span className="text-[10px] font-black font-mono opacity-60 uppercase">{c.cnpj}</span>
                       </div>
                     </SelectItem>
                   ))}
@@ -180,16 +180,16 @@ export function DocumentsHeader() {
             <div className="lg:col-span-2 space-y-1">
               <FilterLabel>Carteira</FilterLabel>
               <Select value={filters.portfolioId || "ALL"} onValueChange={(val) => setPortfolioId(val === "ALL" ? null : val)}>
-                <SelectTrigger className="h-12 bg-background/50 border-border/40 rounded-xl w-full truncate">
+                <SelectTrigger className="h-12 bg-background border border-input rounded-xl w-full truncate shadow-sm hover:bg-accent/5 transition-all text-foreground">
                   <div className="flex items-center gap-2 truncate w-[calc(100%-1.5rem)]">
-                    <Briefcase className="w-4 h-4 text-accent/60 shrink-0" />
+                    <Briefcase className="w-4 h-4 text-accent shrink-0" />
                     <div className="truncate"><SelectValue placeholder="Carteira" /></div>
                   </div>
                 </SelectTrigger>
-                <SelectContent className="bg-card/90 backdrop-blur-xl border-border/20">
-                  <SelectItem value="ALL">Todas</SelectItem>
+                <SelectContent className="bg-popover backdrop-blur-xl border-border shadow-md">
+                  <SelectItem value="ALL" className="text-foreground">Todas</SelectItem>
                   {Array.isArray(portfolios) && portfolios.map((p) => (
-                    <SelectItem key={p.id} value={p.id} textValue={p.name} className="focus:bg-accent/10 focus:text-accent">{p.name}</SelectItem>
+                    <SelectItem key={p.id} value={p.id} className="focus:bg-accent focus:text-accent-foreground text-foreground cursor-pointer py-2">{p.name}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -199,15 +199,15 @@ export function DocumentsHeader() {
             <div className="lg:col-span-2 space-y-1">
               <FilterLabel>Status</FilterLabel>
               <Select value={filters.status || "ALL"} onValueChange={(val) => setStatus(val === "ALL" ? null : val as any)}>
-                <SelectTrigger className="h-12 bg-background/50 border-border/40 rounded-xl w-full truncate">
+                <SelectTrigger className="h-12 bg-background border border-input rounded-xl w-full truncate shadow-sm hover:bg-accent/5 transition-all text-foreground">
                   <div className="truncate text-left w-[calc(100%-1.5rem)]"><SelectValue placeholder="Status" /></div>
                 </SelectTrigger>
-                <SelectContent className="bg-card/90 backdrop-blur-xl border-border/20">
-                  <SelectItem value="ALL">Todos</SelectItem>
-                  <SelectItem value="PENDENTE">Pendente</SelectItem>
-                  <SelectItem value="PROCESSANDO">Processando</SelectItem>
-                  <SelectItem value="CONCLUIDO">Concluído</SelectItem>
-                  <SelectItem value="VENCIDO">Vencido</SelectItem>
+                <SelectContent className="bg-popover backdrop-blur-xl border-border shadow-md">
+                  <SelectItem value="ALL" className="text-foreground cursor-pointer">Todos</SelectItem>
+                  <SelectItem value="PENDENTE" className="text-foreground cursor-pointer">Pendente</SelectItem>
+                  <SelectItem value="PROCESSANDO" className="text-foreground cursor-pointer">Processando</SelectItem>
+                  <SelectItem value="CONCLUIDO" className="text-foreground cursor-pointer">Concluído</SelectItem>
+                  <SelectItem value="VENCIDO" className="text-foreground cursor-pointer">Vencido</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -218,7 +218,7 @@ export function DocumentsHeader() {
               <CategoryTreeSelect
                 value={filters.categoryId || ""}
                 onChange={(id) => setCategoryId(id || null)}
-                className="h-12 rounded-xl bg-background/50 border-border/40"
+                className="h-12 rounded-xl bg-background border border-input shadow-sm text-foreground hover:bg-accent/5 transition-all"
               />
             </div>
 
@@ -280,12 +280,12 @@ export function DocumentsHeader() {
             <div className="flex items-center gap-4 w-full md:w-auto">
                 <Popover>
                   <PopoverTrigger render={
-                    <Button variant="outline" className="h-12 bg-background/50 border-border/40 rounded-xl px-5 group hover:border-accent/40 hover:bg-accent/5 transition-all text-foreground">
+                    <Button variant="outline" className="h-12 bg-background border border-input shadow-sm rounded-xl px-5 group hover:border-accent/40 hover:bg-accent/5 transition-all text-foreground">
                       <CalendarIcon className="w-4 h-4 mr-3 text-accent transition-transform group-hover:scale-110" />
                       <span className="text-[11px] font-black uppercase tracking-widest">{format(syncDate, "MMMM / yyyy", { locale: ptBR })}</span>
                     </Button>
                   } />
-                  <PopoverContent className="w-auto p-0 bg-card/90 backdrop-blur-2xl border-border/20 shadow-2xl" align="end">
+                  <PopoverContent className="w-auto p-0 bg-popover backdrop-blur-2xl border-border shadow-2xl" align="end">
                     <Calendar mode="single" selected={syncDate} onSelect={(d) => d && setSyncDate(d)} />
                   </PopoverContent>
                 </Popover>
@@ -306,7 +306,7 @@ export function DocumentsHeader() {
               <Button
                 onClick={() => nfseSyncMutation.mutate()}
                 disabled={!filters.clientId || nfseSyncMutation.isPending}
-                className="h-12 flex-1 md:flex-none bg-background/50 border border-border/40 text-foreground hover:bg-accent/10 hover:border-accent/30 rounded-xl px-6 text-[10px] font-black uppercase tracking-[0.2em] transition-all active:scale-95 group disabled:opacity-50"
+                className="h-12 flex-1 md:flex-none bg-background border border-input shadow-sm text-foreground hover:bg-accent/10 hover:border-accent/30 rounded-xl px-6 text-[10px] font-black uppercase tracking-[0.2em] transition-all active:scale-95 group disabled:opacity-50"
               >
                 {nfseSyncMutation.isPending ? (
                   <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
