@@ -47,6 +47,12 @@ export abstract class BaseCaptureEngine {
 
     try {
       // 2. Decrypt
+      const crypto = require('crypto');
+      const rawKey = process.env.CERTIFICATE_MASTER_KEY || "";
+      const keyHash = crypto.createHash('sha256').update(rawKey.trim()).digest('hex');
+      
+      console.log(`[CaptureEngine] Decrypting for ${clientId}. KeyHash: ${keyHash}, FileLen: ${cert.encryptedFile.length}, PassLen: ${cert.encryptedPassword.length}`);
+
       pfxBuffer   = decryptPayload(cert.encryptedFile);
       pfxPassword = decryptToString(cert.encryptedPassword);
 
@@ -76,6 +82,27 @@ export abstract class BaseCaptureEngine {
         pfxPassword,
       });
 
+    } catch (error: any) {
+      // Log diagnostic info to help identify decryption issues
+      const crypto = require('crypto');
+      const rawKey = process.env.CERTIFICATE_MASTER_KEY || "";
+      const keyHash = crypto.createHash('sha256').update(rawKey.trim()).digest('hex');
+
+      await logCertificateEvent({
+        clientId,
+        certificateId: cert.id,
+        action:        'DECRYPTION_FAILED',
+        success:       false,
+        details: {
+          errorMessage: error.message,
+          keyHash:      rawKey ? keyHash : 'missing',
+          fileLen:      cert.encryptedFile.length,
+          passLen:      cert.encryptedPassword.length,
+          env:          process.env.NODE_ENV,
+        }
+      });
+
+      throw error;
     } finally {
       // 6. Secure cleanup
       if (pfxBuffer) {
