@@ -142,7 +142,7 @@ export class NfseCaptureService extends BaseCaptureEngine {
   }
 
   private async processDocument(doc: any, clientId: string, uploadedById: string, result: any): Promise<void> {
-    const base64Content = doc['#text'];
+    const base64Content = typeof doc === 'string' ? doc : doc?.['#text'];
     if (!base64Content) return;
 
     // Decompressão Gzip (padrão ADN)
