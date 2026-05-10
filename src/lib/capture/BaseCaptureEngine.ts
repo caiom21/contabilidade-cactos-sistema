@@ -21,9 +21,6 @@ export interface CaptureContext {
  * Abstract engine to handle secure mTLS capture operations with guaranteed memory cleanup.
  */
 export abstract class BaseCaptureEngine {
-  
-  private static dispatchers = new Map<string, any>();
-
   /**
    * Executes an action with a valid mTLS agent.
    * Handles decryption, agent creation, and secure zero-filling of the PFX buffer.
@@ -44,6 +41,7 @@ export abstract class BaseCaptureEngine {
 
     let pfxBuffer:   Buffer | null = null;
     let pfxPassword: string        = '';
+    let dispatcher:  any           = null;
 
     try {
       // 2. Decrypt
@@ -70,7 +68,20 @@ export abstract class BaseCaptureEngine {
         timeout:            30_000,
       });
 
-      const dispatcher = this.getOrCreateDispatcher(clientId, pfxBuffer, pfxPassword);
+      // 4.1 Create Undici Dispatcher (Session-scoped)
+      const { Agent } = require('undici');
+      dispatcher = new Agent({
+        connect: {
+          pfx:                pfxBuffer,
+          passphrase:         pfxPassword,
+          extraCA:            [],
+          rejectUnauthorized: false,
+        },
+        pipelining: 1,
+        connections: 10,
+        maxRedirections: 0,
+        allowH2: false,
+      });
 
       // 5. Execute Action
       return await action({
@@ -105,6 +116,10 @@ export abstract class BaseCaptureEngine {
       throw error;
     } finally {
       // 6. Secure cleanup
+      if (dispatcher) {
+        await dispatcher.destroy().catch(() => {});
+      }
+      
       if (pfxBuffer) {
         pfxBuffer.fill(0);
         pfxBuffer = null;
@@ -117,50 +132,16 @@ export abstract class BaseCaptureEngine {
   }
 
   /**
-   * Helper to get or create undici dispatcher
-   */
-  private getOrCreateDispatcher(clientId: string, pfx: Buffer, passphrase: string) {
-    if (BaseCaptureEngine.dispatchers.has(clientId)) {
-      return BaseCaptureEngine.dispatchers.get(clientId);
-    }
-
-    const { Agent } = require('undici');
-    const dispatcher = new Agent({
-      connect: {
-        pfx,
-        passphrase,
-        extraCA: [],
-        rejectUnauthorized: false,
-      },
-      // Pool settings
-      pipelining: 1,
-      connections: 10,
-      maxRedirections: 0,
-      allowH2: false,
-    });
-
-    BaseCaptureEngine.dispatchers.set(clientId, dispatcher);
-    return dispatcher;
-  }
-
-  /**
-   * Forces removal of a cached dispatcher. Call this when certificate changes.
+   * Cleans up (legacy method, kept for compatibility if needed, but now a no-op)
    */
   public static async forceClearDispatcher(clientId: string) {
-    const dispatcher = this.dispatchers.get(clientId);
-    if (dispatcher) {
-      await dispatcher.destroy();
-      this.dispatchers.delete(clientId);
-    }
+    // No-op: Dispatchers are now session-scoped and self-destroying
   }
 
   /**
-   * Cleans up all active dispatchers (useful for shutdown or memory management)
+   * Cleans up (legacy method)
    */
   public static async closeAllDispatchers() {
-    for (const [id, dispatcher] of this.dispatchers.entries()) {
-      await dispatcher.destroy();
-      this.dispatchers.delete(id);
-    }
+    // No-op
   }
 }
