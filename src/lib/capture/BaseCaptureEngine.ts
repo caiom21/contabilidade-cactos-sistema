@@ -1,19 +1,19 @@
 import https from 'node:https';
 import { prisma as db } from '@/lib/db';
-import { 
-  decryptPayload, 
-  decryptToString, 
-  inspectCertificate 
+import {
+  decryptPayload,
+  decryptToString,
+  inspectCertificate
 } from '@/certificates/certificate.service';
 import { logCertificateEvent } from '@/certificates/certificate-events';
 
 export interface CaptureContext {
-  clientId:      string;
+  clientId: string;
   certificateId: string;
-  httpsAgent:    https.Agent;
-  dispatcher:    any; // undici.Agent
-  pfxBuffer:     Buffer;
-  pfxPassword:   string;
+  httpsAgent: https.Agent;
+  dispatcher: any; // undici.Agent
+  pfxBuffer: Buffer;
+  pfxPassword: string;
 }
 
 /**
@@ -29,7 +29,7 @@ export abstract class BaseCaptureEngine {
     clientId: string,
     action: (ctx: CaptureContext) => Promise<T>
   ): Promise<T> {
-    
+
     // 1. Fetch certificate
     const cert = await db.digitalCertificate.findUniqueOrThrow({
       where: { clientId },
@@ -39,19 +39,19 @@ export abstract class BaseCaptureEngine {
       throw new Error(`[CaptureEngine] Certificado expirado para cliente ${clientId}`);
     }
 
-    let pfxBuffer:   Buffer | null = null;
-    let pfxPassword: string        = '';
-    let dispatcher:  any           = null;
+    let pfxBuffer: Buffer | null = null;
+    let pfxPassword: string = '';
+    let dispatcher: any = null;
 
     try {
       // 2. Decrypt
       const crypto = require('crypto');
       const rawKey = process.env.CERTIFICATE_MASTER_KEY || "";
       const keyHash = crypto.createHash('sha256').update(rawKey.trim()).digest('hex');
-      
+
       console.log(`[CaptureEngine] Decrypting for ${clientId}. KeyHash: ${keyHash}, FileLen: ${cert.encryptedFile.length}, PassLen: ${cert.encryptedPassword.length}`);
 
-      pfxBuffer   = decryptPayload(cert.encryptedFile);
+      pfxBuffer = decryptPayload(cert.encryptedFile);
       pfxPassword = decryptToString(cert.encryptedPassword);
 
       // 3. Inspect (extra safety)
@@ -62,19 +62,19 @@ export abstract class BaseCaptureEngine {
 
       // 4. Create Agents
       const httpsAgent = new https.Agent({
-        pfx:                pfxBuffer,
-        passphrase:         pfxPassword,
+        pfx: pfxBuffer,
+        passphrase: pfxPassword,
         rejectUnauthorized: false,
-        timeout:            30_000,
+        timeout: 30_000,
       });
 
       // 4.1 Create Undici Dispatcher (Session-scoped)
       const { Agent } = require('undici');
       dispatcher = new Agent({
         connect: {
-          pfx:                pfxBuffer,
-          passphrase:         pfxPassword,
-          extraCA:            [],
+          pfx: pfxBuffer,
+          passphrase: pfxPassword,
+          extraCA: [],
           rejectUnauthorized: false,
         },
         pipelining: 1,
@@ -102,14 +102,15 @@ export abstract class BaseCaptureEngine {
       await logCertificateEvent({
         clientId,
         certificateId: cert.id,
-        action:        'DECRYPTION_FAILED',
-        success:       false,
+        action: 'DECRYPTION_FAILED',
+        performedBy: 'SYSTEM',
+        success: false,
         details: {
           errorMessage: error.message,
-          keyHash:      rawKey ? keyHash : 'missing',
-          fileLen:      cert.encryptedFile.length,
-          passLen:      cert.encryptedPassword.length,
-          env:          process.env.NODE_ENV,
+          keyHash: rawKey ? keyHash : 'missing',
+          fileLen: cert.encryptedFile.length,
+          passLen: cert.encryptedPassword.length,
+          env: process.env.NODE_ENV,
         }
       });
 
@@ -117,15 +118,15 @@ export abstract class BaseCaptureEngine {
     } finally {
       // 6. Secure cleanup
       if (dispatcher) {
-        await dispatcher.destroy().catch(() => {});
+        await dispatcher.destroy().catch(() => { });
       }
-      
+
       if (pfxBuffer) {
         pfxBuffer.fill(0);
         pfxBuffer = null;
       }
       pfxPassword = '';
-      
+
       // GC hint
       if (global.gc) global.gc();
     }

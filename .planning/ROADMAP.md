@@ -118,6 +118,13 @@
 - [x] Implement resilient error handling in Auth callbacks.
 - [x] Verify legacy hash migration path.
 
+### Phase 3.4: NF-e Distribution Refactoring (Hexagonal Architecture) (Upcoming)
+- [ ] Refactor `SefazCaptureService` to use Hexagonal Architecture.
+- [ ] Implement `fetchNfeDistribution` as a clean infra-provider.
+- [ ] Implement domain-driven XML processing (zlib, Base64).
+- [ ] Implement Zod-based response validation and tipagem forte.
+- [ ] Align with distDFeInt_v1.01.xsd and MOC 7.0.
+
 ### Phase 4: Advanced Intelligence & OCR (Upcoming)
 - [ ] Implement Gemini 1.5 Flash for PDF DANFE OCR parsing.
 - [ ] Automated historical data migration for legacy records.

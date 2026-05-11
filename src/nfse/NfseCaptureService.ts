@@ -1,13 +1,13 @@
 import zlib from 'node:zlib';
-import https        from 'node:https';
+import https from 'node:https';
 import { XMLParser } from 'fast-xml-parser';
-import { prisma as db }  from '@/lib/db';
-import { BaseCaptureEngine }   from '@/lib/capture/BaseCaptureEngine';
+import { prisma as db } from '@/lib/db';
+import { BaseCaptureEngine } from '@/lib/capture/BaseCaptureEngine';
 import { logCertificateEvent } from '@/certificates/certificate-events';
-import { runCactosAudit }      from '@/audit/run-cactos-audit';
-import { NsuTrackerService }   from '@/sefaz/NsuTrackerService';
+import { runCactosAudit } from '@/audit/run-cactos-audit';
+import { NsuTrackerService } from '@/sefaz/NsuTrackerService';
 import { ADN_ENDPOINTS, ADN_STATUS } from './constants/adn-status';
-import { fiscalParser }        from '@/lib/parser/factory';
+import { fiscalParser } from '@/lib/parser/factory';
 
 /**
  * @since v12.0 — NfseCaptureService
@@ -33,7 +33,7 @@ export class NfseCaptureService extends BaseCaptureEngine {
   async captureForClient(clientId: string): Promise<any> {
     return this.withClientCertificate(clientId, async ({ dispatcher, certificateId, httpsAgent }) => {
       const startTime = Date.now();
-      
+
       const client = await db.client.findUniqueOrThrow({
         where: { id: clientId },
         select: { cnpj: true, responsibleUserId: true },
@@ -74,7 +74,7 @@ export class NfseCaptureService extends BaseCaptureEngine {
             }
           }
 
-          nsuAtual  = retorno.ultNSU;
+          nsuAtual = retorno.ultNSU;
           continuar = retorno.ultNSU !== retorno.maxNSU && retorno.docs.length > 0;
           await this.nsuTracker.updateLastNsu(clientId, nsuAtual, 'NFSE');
         }
@@ -109,7 +109,7 @@ export class NfseCaptureService extends BaseCaptureEngine {
     const response = await dispatcher.request({
       method: 'GET',
       origin: urlObj.origin,
-      path:   urlObj.pathname + urlObj.search,
+      path: urlObj.pathname + urlObj.search,
       headers: {
         'Accept': 'application/json',
       },
@@ -117,7 +117,7 @@ export class NfseCaptureService extends BaseCaptureEngine {
 
     if (response.statusCode && response.statusCode >= 400) {
       const bodyStr = await response.body.text().catch(() => '');
-      
+
       // ADN REST returns 404 when no documents are found
       if (response.statusCode === 404 && bodyStr.includes('NENHUM_DOCUMENTO_LOCALIZADO')) {
         return { cStat: ADN_STATUS.SEM_DOCUMENTOS, docs: [] };
@@ -127,7 +127,7 @@ export class NfseCaptureService extends BaseCaptureEngine {
     }
 
     const jsonResponse = await response.body.json();
-    
+
     // O ADN REST retorna campos no padrão camelCase ou conforme especificado na documentação da Receita
     return {
       cStat: jsonResponse.cStat?.toString(),
@@ -135,8 +135,8 @@ export class NfseCaptureService extends BaseCaptureEngine {
       ultNSU: jsonResponse.ultNSU?.toString(),
       maxNSU: jsonResponse.maxNSU?.toString(),
       // Documentos vêm no campo lote.docZip
-      docs: Array.isArray(jsonResponse.lote?.docZip) 
-        ? jsonResponse.lote.docZip 
+      docs: Array.isArray(jsonResponse.lote?.docZip)
+        ? jsonResponse.lote.docZip
         : (jsonResponse.lote?.docZip ? [jsonResponse.lote.docZip] : []),
     };
   }
@@ -150,7 +150,7 @@ export class NfseCaptureService extends BaseCaptureEngine {
     const xmlBuffer = zlib.gunzipSync(compressedBuffer);
     const xmlString = xmlBuffer.toString('utf8');
 
-    
+
     const parsed = fiscalParser.parse(xmlString);
     if (parsed.type !== 'NFSe') {
       result.skipped++;
@@ -171,26 +171,26 @@ export class NfseCaptureService extends BaseCaptureEngine {
       data: {
         clientId,
         uploadedById,
-        fileName:      `nfse-${parsed.accessKey}.xml`,
-        fileSize:      xmlString.length,
-        mimeType:      'application/xml',
-        storagePath:   `ADN/${clientId}/nfse-${parsed.accessKey}.xml`,
-        documentType:  'NF',
+        fileName: `nfse-${parsed.accessKey}.xml`,
+        fileSize: xmlString.length,
+        mimeType: 'application/xml',
+        storagePath: `ADN/${clientId}/nfse-${parsed.accessKey}.xml`,
+        documentType: 'NF',
         nfseAccessKey: parsed.accessKey,
-        dpsId:         parsed.rawJson?.infNFSe?.DPS?.infDPS?.Id || null,
-        fiscalType:    'NFSE',
-        parseStatus:   'completed',
-        auditStatus:   'pending',
-        rawXml:        xmlString,
-        totalValue:    parsed.financials.totalValue,
-        vIss:          parsed.financials.vIss,
-        issAliquota:   BigInt(Math.round((parsed.financials.aliqIcmsRef || 0) * 100)),
-        vIssRetido:    parsed.financials.vIssRetido,
-        vPisRetido:    parsed.financials.vPisRetido,
+        dpsId: parsed.rawJson?.infNFSe?.DPS?.infDPS?.Id || null,
+        fiscalType: 'NFSE',
+        parseStatus: 'completed',
+        auditStatus: 'pending',
+        rawXml: xmlString,
+        totalValue: parsed.financials.totalValue,
+        vIss: parsed.financials.vIss,
+        issAliquota: BigInt(Math.round((parsed.financials.aliqIcmsRef || 0) * 100)),
+        vIssRetido: parsed.financials.vIssRetido,
+        vPisRetido: parsed.financials.vPisRetido,
         vCofinsRetido: parsed.financials.vCofinsRetido,
-        vCsllRetido:   parsed.financials.vCsllRetido,
-        vIrRetido:     parsed.financials.vIrRetido,
-        vInssRetido:   parsed.financials.vInssRetido,
+        vCsllRetido: parsed.financials.vCsllRetido,
+        vIrRetido: parsed.financials.vIrRetido,
+        vInssRetido: parsed.financials.vInssRetido,
       },
     });
 

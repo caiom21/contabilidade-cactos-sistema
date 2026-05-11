@@ -38,28 +38,28 @@ describe('CactosTaxEngine — Hybrid Audit & Classification', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    
+
     // Safety check: ensure findFirst is a mock
     if (typeof mockDb.taxRule.findFirst.mockResolvedValue !== 'function') {
-       mockDb.taxRule.findFirst = jest.fn();
+      mockDb.taxRule.findFirst = jest.fn();
     }
 
     mockDb.taxRule.findFirst.mockResolvedValue({
       ncm: '85044010',
-      aliquotaInterna: 2050n, 
+      aliquotaInterna: 2050n,
       aliquotaFcp: 0n,
       isSubstTrib: false,
       reducaoBase: 0n,
       validFrom: new Date(),
     });
 
-    (PernambucoTaxEngine.calculate as unknown as jest.Mock).mockResolvedValue({ 
-        icmsCalculado: 0n, 
-        warnings: [], 
-        divergencia: 0n,
-        divergenciaAbsoluta: 0n,
-        divergenciaFavoravel: false,
-        recoveryOpportunity: false
+    (PernambucoTaxEngine.calculate as unknown as jest.Mock).mockResolvedValue({
+      icmsCalculado: 0n,
+      warnings: [],
+      divergencia: 0n,
+      divergenciaAbsoluta: 0n,
+      divergenciaFavoravel: false,
+      recoveryOpportunity: false
     });
   });
 
@@ -92,10 +92,10 @@ describe('CactosTaxEngine — Hybrid Audit & Classification', () => {
   describe('NFSe Dispatch', () => {
     it('should route NFSE documents to IssTaxEngine', async () => {
       (IssTaxEngine.calculate as unknown as jest.Mock).mockResolvedValue({ icmsCalculado: 0n, warnings: [] });
-      
+
       const input: TaxEngineInput = { ...baseInput, fiscalType: 'NFSE', valorServico: 1000n, ufOrigem: 'PE', ufDestino: 'PE' };
       await CactosTaxEngine.calculate(input);
-      
+
       expect(IssTaxEngine.calculate).toHaveBeenCalled();
     });
   });

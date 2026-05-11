@@ -34,10 +34,10 @@ export interface FiscalDocumentData {
   type: FiscalDocumentType;
   tpNF?: number; // 0=Entrada, 1=Saída
   modelo?: string;
-  
+
   emitente: FiscalEntity;
   destinatario: FiscalEntity;
-  
+
   financials: {
     totalValue: bigint;
     vProd: bigint;
@@ -62,7 +62,7 @@ export interface FiscalDocumentData {
   };
 
   items: FiscalItem[];
-  
+
   rawJson: any;
 }
 

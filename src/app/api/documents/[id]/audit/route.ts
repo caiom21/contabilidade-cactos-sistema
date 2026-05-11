@@ -8,9 +8,9 @@
 export const dynamic = 'force-dynamic';
 
 import { NextRequest, NextResponse } from 'next/server';
-import { withAuth }        from '@/lib/auth/withAuth';
-import { prisma }          from '@/lib/db';
-import { runCactosAudit }  from '@/audit/run-cactos-audit';
+import { withAuth } from '@/lib/auth/withAuth';
+import { prisma } from '@/lib/db';
+import { runCactosAudit } from '@/audit/run-cactos-audit';
 
 export const POST = withAuth('UPDATE', 'DOCUMENT', async (req: NextRequest, ctx, session) => {
   try {
@@ -22,7 +22,7 @@ export const POST = withAuth('UPDATE', 'DOCUMENT', async (req: NextRequest, ctx,
 
     // Fetch the document to verify ownership and get clientId
     const document = await prisma.document.findUnique({
-      where:  { id },
+      where: { id },
       select: { clientId: true, extraMetadata: true },
     });
 
@@ -31,29 +31,29 @@ export const POST = withAuth('UPDATE', 'DOCUMENT', async (req: NextRequest, ctx,
     }
 
     const body = await req.json().catch(() => ({}));
-    
+
     // Map UI config to engine format
     const overrides: any = {
       ufDestino: "PE" // Foco inicial do sistema Cactos (PE)
     };
     if (body.regime === "SIMPLES") overrides.regimeTributario = "SIMPLES_NACIONAL";
-    if (body.regime === "NORMAL")  overrides.regimeTributario = "NORMAL";
+    if (body.regime === "NORMAL") overrides.regimeTributario = "NORMAL";
 
     // Run proprietary tax engine — no external HTTP calls
     const result = await runCactosAudit(id, document.clientId, overrides);
 
     return NextResponse.json({
-      documentId:          result.documentId,
-      auditStatus:         result.auditStatus,
-      icmsXml:             result.icmsXml.toString(),
-      icmsCalculado:       result.icmsCalculado.toString(),
+      documentId: result.documentId,
+      auditStatus: result.auditStatus,
+      icmsXml: result.icmsXml.toString(),
+      icmsCalculado: result.icmsCalculado.toString(),
       divergenciaCentavos: result.divergencia.toString(),
       divergenciaAbsoluta: result.divergenciaAbsoluta.toString(),
       recoveryOpportunity: result.recoveryOpportunity,
-      decretoAplicado:     result.decretoAplicado,
-      warnings:            result.warnings,
-      auditedAt:           result.auditedAt.toISOString(),
-      engineVersion:       '11.0.0',
+      decretoAplicado: result.decretoAplicado,
+      warnings: result.warnings,
+      auditedAt: result.auditedAt.toISOString(),
+      engineVersion: '11.0.0',
     });
 
   } catch (error: unknown) {

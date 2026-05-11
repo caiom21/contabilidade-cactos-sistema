@@ -1,48 +1,41 @@
-import https        from 'node:https';
-import zlib         from 'node:zlib';
+import https from 'node:https';
+import zlib from 'node:zlib';
 import { promisify } from 'node:util';
 import { XMLParser } from 'fast-xml-parser';
-import { prisma as db }  from '@/lib/db';
-import { SefazSoapBuilder }    from './soap/SefazSoapBuilder';
+import { prisma as db } from '@/lib/db';
+import { SefazSoapBuilder } from './soap/SefazSoapBuilder';
 import { resolveEndpoint, SOAP_ACTION } from './constants/endpoints';
-import { parseNFeXML }         from '@/xml-parser/parseNFeXML';
-import { runCactosAudit }      from '@/audit/run-cactos-audit';
-import { NsuTrackerService }   from './NsuTrackerService';
+import { parseNFeXML } from '@/xml-parser/parseNFeXML';
+import { runCactosAudit } from '@/audit/run-cactos-audit';
+import { NsuTrackerService } from './NsuTrackerService';
 import { logCertificateEvent } from '@/certificates/certificate-events';
-import { BaseCaptureEngine }   from '@/lib/capture/BaseCaptureEngine';
+import { BaseCaptureEngine } from '@/lib/capture/BaseCaptureEngine';
 
 const gunzip = promisify(zlib.gunzip);
 
 // ── Tipos ─────────────────────────────────────────────────────────
 export interface CaptureResult {
-  clientId:    string;
-  downloaded:  number;
-  skipped:     number;
-  errors:      number;
+  clientId: string;
+  downloaded: number;
+  skipped: number;
+  errors: number;
   auditedAuto: number;
-  lastNsu:     string;
-  durationMs:  number;
+  lastNsu: string;
+  durationMs: number;
 }
 
+// SefazRetDoc mantido apenas para compatibilidade temporária de tipos internos
 interface SefazRetDoc {
-  schema:  string;    // ex: "procNFe_v4.00"
-  chNFe?:  string;    // chave de acesso (quando disponível no resumo)
-  xmlGzip: string;    // base64 do XML comprimido em gzip
-}
-
-interface RetDistDFe {
-  cStat:    string;   // "138" = documentos encontrados, "137" = sem documentos
-  xMotivo:  string;
-  ultNSU:   string;   // último NSU retornado pelo SEFAZ
-  maxNSU:   string;   // NSU máximo disponível
-  docs:     SefazRetDoc[];
+  schema: string;
+  chNFe?: string;
+  xmlGzip: string;
 }
 
 const SEFAZ_STATUS = {
   DOCUMENTOS_ENCONTRADOS: '138',
-  SEM_DOCUMENTOS:         '137',
-  SERVICO_PARALISO:       '108',
-  SERVICO_EM_OPERACAO:    '107',
+  SEM_DOCUMENTOS: '137',
+  SERVICO_PARALISO: '108',
+  SERVICO_EM_OPERACAO: '107',
 } as const;
 
 /**
@@ -58,10 +51,10 @@ export class SefazCaptureService extends BaseCaptureEngine {
     this.ambiente = (process.env.SEFAZ_AMBIENTE === '2') ? 2 : 1;
 
     this.xmlParser = new XMLParser({
-      ignoreAttributes:    false,
+      ignoreAttributes: false,
       attributeNamePrefix: '@_',
-      parseTagValue:       true,
-      trimValues:          true,
+      parseTagValue: true,
+      trimValues: true,
       isArray: (tagName) => ['docZip', 'detEvento'].includes(tagName),
     });
   }
@@ -79,9 +72,9 @@ export class SefazCaptureService extends BaseCaptureEngine {
       };
 
       const client = await db.client.findUniqueOrThrow({
-        where:  { id: clientId },
-        select: { 
-          cnpj: true, 
+        where: { id: clientId },
+        select: {
+          cnpj: true,
           nomeRazaoSocial: true,
           responsibleUserId: true,
           configuration: {
@@ -93,48 +86,62 @@ export class SefazCaptureService extends BaseCaptureEngine {
       const uf = client.configuration?.ufPrincipal || 'PE';
       const uploadedById = client.responsibleUserId;
 
-      const nsuTracker  = new NsuTrackerService();
-      const ultimoNsu   = await nsuTracker.getLastNsu(clientId);
-      const endpoint    = resolveEndpoint(uf, this.ambiente === 1 ? 'producao' : 'homologacao');
+      const nsuTracker = new NsuTrackerService();
+      const ultimoNsu = await nsuTracker.getLastNsu(clientId);
+      
+      // Hexagonal Setup
+      const { SefazDFeAdapter } = await import('../infrastructure/sefaz/adapters/SefazDFeAdapter');
+      const { FetchNFeDistribution } = await import('../application/nfe/use-cases/FetchNFeDistribution');
+      const adapter = new SefazDFeAdapter();
+      const fetchUseCase = new FetchNFeDistribution(adapter);
 
       let nsuAtual = ultimoNsu;
       let continuar = true;
 
       try {
         while (continuar) {
-          const soapBody = SefazSoapBuilder.buildDistDFe({
-            cnpj:      client.cnpj,
-            uf:        uf,
-            nsuUltimo: nsuAtual,
-            ambiente:  this.ambiente,
-          });
+          const resultBatch = await fetchUseCase.execute(
+            {
+              cnpj: client.cnpj,
+              uf: uf,
+              lastNsu: nsuAtual,
+              ambiente: this.ambiente,
+            },
+            { pfx: pfxBuffer, password: pfxPassword }
+          );
 
-          const retorno = await this.callSefazWebService(endpoint, soapBody, dispatcher);
-
-          if (retorno.cStat === SEFAZ_STATUS.SEM_DOCUMENTOS) {
+          if (resultBatch.cStat === SEFAZ_STATUS.SEM_DOCUMENTOS) {
             continuar = false;
             break;
           }
 
-          if (retorno.cStat !== SEFAZ_STATUS.DOCUMENTOS_ENCONTRADOS) {
+          if (resultBatch.cStat !== SEFAZ_STATUS.DOCUMENTOS_ENCONTRADOS) {
             throw new Error(
-              `SEFAZ retornou status inesperado: ${retorno.cStat} — ${retorno.xMotivo}`
+              `SEFAZ retornou status inesperado: ${resultBatch.cStat} — ${resultBatch.xMotivo}`
             );
           }
 
-          for (const doc of retorno.docs) {
+          for (const nfeDoc of resultBatch.documents) {
             try {
+              // Convert NFeDocument back to SefazRetDoc for processing (compatibility)
+              const doc: SefazRetDoc = {
+                schema: nfeDoc.schema,
+                chNFe: nfeDoc.accessKey,
+                xmlGzip: '', // Not used anymore since we already have the XML
+              };
+              
+              // We pass the already parsed xmlString if available
               const ctx = { clientId, certificateId, httpsAgent, dispatcher, pfxBuffer, pfxPassword };
-              await this.processDocument(doc, ctx, result, uploadedById);
+              await this.processDocumentHexagonal(nfeDoc, ctx, result, uploadedById);
             } catch (docErr) {
               console.error('[SefazCapture] Erro ao processar documento:', docErr);
               result.errors++;
             }
           }
 
-          nsuAtual  = retorno.ultNSU;
-          continuar = retorno.ultNSU !== retorno.maxNSU && retorno.docs.length > 0;
-          await nsuTracker.updateLastNsu(clientId, retorno.ultNSU);
+          nsuAtual = resultBatch.ultNSU;
+          continuar = resultBatch.ultNSU !== resultBatch.maxNSU && resultBatch.documents.length > 0;
+          await nsuTracker.updateLastNsu(clientId, resultBatch.ultNSU);
         }
       } catch (mainErr: any) {
         console.error('[SefazCapture] Erro fatal no loop:', mainErr);
@@ -158,34 +165,28 @@ export class SefazCaptureService extends BaseCaptureEngine {
     });
   }
 
-  private async processDocument(
-    doc:          SefazRetDoc,
-    ctx:          import('../lib/capture/BaseCaptureEngine').CaptureContext,
-    result:       CaptureResult,
+  private async processDocumentHexagonal(
+    nfeDoc: import('../domain/nfe/entities/nfe-document.entity').NFeDocument,
+    ctx: import('../lib/capture/BaseCaptureEngine').CaptureContext,
+    result: CaptureResult,
     uploadedById: string,
   ): Promise<void> {
-    const { clientId, dispatcher } = ctx;
-    const compressed = Buffer.from(doc.xmlGzip, 'base64');
-    const xmlBuffer  = await gunzip(compressed);
-    const xmlString  = xmlBuffer.toString('utf8');
+    const { clientId } = ctx;
+    const { accessKey, xml: xmlString, schema, type } = nfeDoc;
 
-    const chaveMatch = xmlString.match(/chNFe[^>]*>(\d{44})</);
-    const chave      = doc.chNFe ?? chaveMatch?.[1];
-
-    if (!chave || chave.replace(/\D/g, '').length !== 44) {
+    if (!accessKey || accessKey.length !== 44) {
       result.skipped++;
       return;
     }
 
-    const accessKey = chave.replace(/\D/g, '');
     const exists = await db.document.findUnique({
       where: { nfeAccessKey: accessKey },
       select: { id: true },
     });
     if (exists) { result.skipped++; return; }
 
-    const isNFeCompleta = doc.schema.startsWith('procNFe');
-    const isResumo      = doc.schema.startsWith('resNFe');
+    const isNFeCompleta = type === 'procNFe';
+    const isResumo = type === 'resNFe';
 
     if (!isNFeCompleta && !isResumo) {
       result.skipped++;
@@ -194,7 +195,7 @@ export class SefazCaptureService extends BaseCaptureEngine {
 
     const xmlFinal = isNFeCompleta
       ? xmlString
-      : await this.downloadXmlCompleto(chave, ctx);
+      : await this.downloadXmlCompleto(accessKey, ctx);
 
     if (!xmlFinal) { result.errors++; return; }
 
@@ -203,17 +204,17 @@ export class SefazCaptureService extends BaseCaptureEngine {
     const document = await db.document.create({
       data: {
         clientId,
-        nfeAccessKey:  accessKey,
-        parseStatus:   'pending',
-        auditStatus:   'pending',
-        isReviewed:    false,
-        sourceType:    'SEFAZ_CAPTURE',
-        rawXml:        xmlFinal,
-        fileName:      `${chave}-procNFe.xml`,
+        nfeAccessKey: accessKey,
+        parseStatus: 'pending',
+        auditStatus: 'pending',
+        isReviewed: false,
+        sourceType: 'SEFAZ_CAPTURE',
+        rawXml: xmlFinal,
+        fileName: `${accessKey}-procNFe.xml`,
         fileSize,
-        mimeType:      'application/xml',
-        storagePath:   `sefaz/capture/${clientId}/${chave}-procNFe.xml`,
-        documentType:  'NF',
+        mimeType: 'application/xml',
+        storagePath: `sefaz/capture/${clientId}/${accessKey}-procNFe.xml`,
+        documentType: 'NF',
         uploadedById,
       },
     });
@@ -225,24 +226,27 @@ export class SefazCaptureService extends BaseCaptureEngine {
       await runCactosAudit(document.id, clientId);
       result.auditedAuto++;
     } catch (pipelineErr) {
-      console.error(`[SefazCapture] Pipeline falhou para ${chave}:`, pipelineErr);
+      console.error(`[SefazCapture] Pipeline falhou para ${accessKey}:`, pipelineErr);
     }
   }
 
   private async downloadXmlCompleto(
     chave: string,
-    ctx:   import('../lib/capture/BaseCaptureEngine').CaptureContext,
+    ctx: import('../lib/capture/BaseCaptureEngine').CaptureContext,
   ): Promise<string | null> {
+    // Manter temporariamente o download direto ou migrar para o adaptador também?
+    // Para consistência, o ideal seria o adaptador ter fetchSingleDocument.
+    // Mas por enquanto, usaremos a lógica existente adaptada.
     const { clientId, dispatcher } = ctx;
-    
+
     const client = await db.client.findUniqueOrThrow({
-      where: { id: clientId }, 
-      select: { 
+      where: { id: clientId },
+      select: {
         cnpj: true,
         configuration: { select: { ufPrincipal: true } }
       },
     });
-    
+
     const uf = client.configuration?.ufPrincipal || 'PE';
     const endpoint = resolveEndpoint(uf, this.ambiente === 1 ? 'producao' : 'homologacao');
     const soapBody = SefazSoapBuilder.buildConsChNFe({
@@ -250,83 +254,42 @@ export class SefazCaptureService extends BaseCaptureEngine {
       chave, ambiente: this.ambiente,
     });
 
-    const retorno = await this.callSefazWebService(endpoint, soapBody, dispatcher);
-    if (retorno.docs.length === 0) return null;
-
-    const compressed = Buffer.from(retorno.docs[0].xmlGzip, 'base64');
-    const xmlBuffer  = await gunzip(compressed);
-    return xmlBuffer.toString('utf8');
-  }
-
-  private async callSefazWebService(
-    endpoint:   string,
-    soapBody:   string,
-    dispatcher: any,
-  ): Promise<RetDistDFe> {
     const controller = new AbortController();
-    const timeout    = setTimeout(() => controller.abort(), 30_000);
+    const timeout = setTimeout(() => controller.abort(), 30_000);
 
     try {
       const urlObj = new URL(endpoint);
       const response = await dispatcher.request({
-        method:  'POST',
-        origin:  urlObj.origin,
-        path:    urlObj.pathname,
-        signal:  controller.signal,
+        method: 'POST',
+        origin: urlObj.origin,
+        path: urlObj.pathname,
+        signal: controller.signal,
         headers: {
           'Content-Type': `application/soap+xml;charset=UTF-8;action="${SOAP_ACTION}"`,
-          'SOAPAction':   `"${SOAP_ACTION}"`,
-          'User-Agent':   `Cactos/11.0 Node.js/${process.version}`,
+          'SOAPAction': `"${SOAP_ACTION}"`,
         },
         body: soapBody,
       });
 
-      if (response.statusCode && response.statusCode >= 400) {
-        const body = await response.body.text().catch(() => '');
-        throw new SefazHttpError(`SEFAZ HTTP ${response.statusCode}: ${body.slice(0, 500)}`, response.statusCode);
-      }
+      const bodyXml = await response.body.text();
+      const parsed = new XMLParser({ ignoreAttributes: false }).parse(bodyXml);
+      const retDist = parsed?.['soap:Envelope']?.['soap:Body']?.nfeDistDFeInteresseResponse?.nfeDistDFeInteresseResult?.retDistDFeInt;
+      
+      const docZip = retDist?.loteDistDFeInt?.docZip;
+      if (!docZip) return null;
 
-      return this.parseSoapResponse(await response.body.text());
+      const xmlGzip = typeof docZip === 'string' ? docZip : (docZip['#text'] ?? docZip._text ?? '');
+      if (!xmlGzip) return null;
+
+      const compressed = Buffer.from(xmlGzip, 'base64');
+      const xmlBuffer = await gunzip(compressed);
+      return xmlBuffer.toString('utf8');
+    } catch (err) {
+      console.error('[SefazCapture] Erro no downloadXmlCompleto:', err);
+      return null;
     } finally {
       clearTimeout(timeout);
     }
-  }
-
-  private parseSoapResponse(xml: string): RetDistDFe {
-    const parsed = this.xmlParser.parse(xml);
-    const body = parsed?.['soap:Envelope']?.['soap:Body']
-      ?? parsed?.['S:Envelope']?.['S:Body']
-      ?? parsed?.['soapenv:Envelope']?.['soapenv:Body'];
-
-    if (!body) {
-      if (xml.includes('soap:Fault') || xml.includes('S:Fault')) {
-        const faultMatch = xml.match(/<faultstring[^>]*>([^<]+)</);
-        throw new SefazSoapFaultError(faultMatch?.[1] ?? 'SOAP Fault desconhecido');
-      }
-      throw new Error('[SefazCapture] Envelope SOAP inválido na resposta do SEFAZ.');
-    }
-
-    const ret = body?.nfeDistDFeInteresseResponse?.nfeDistDFeInteresseResult?.retDistDFeInt ?? body?.retDistDFeInt;
-    if (!ret) throw new Error('[SefazCapture] retDistDFeInt não encontrado na resposta SOAP.');
-
-    const docs: SefazRetDoc[] = [];
-    const rawDocs = Array.isArray(ret.loteDistDFeInt?.docZip)
-      ? ret.loteDistDFeInt.docZip
-      : ret.loteDistDFeInt?.docZip ? [ret.loteDistDFeInt.docZip] : [];
-
-    for (const d of rawDocs) {
-      const schema  = d['@_schema'] ?? d['@schema'] ?? '';
-      const xmlGzip = typeof d === 'string' ? d : (d['#text'] ?? d._text ?? '');
-      if (xmlGzip) docs.push({ schema, xmlGzip });
-    }
-
-    return {
-      cStat:   String(ret.cStat ?? ''),
-      xMotivo: String(ret.xMotivo ?? ''),
-      ultNSU:  String(ret.ultNSU ?? '0').padStart(15, '0'),
-      maxNSU:  String(ret.maxNSU ?? '0').padStart(15, '0'),
-      docs,
-    };
   }
 }
 

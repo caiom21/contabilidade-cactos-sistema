@@ -22,10 +22,10 @@ describe('PernambucoTaxEngine — Advanced PE Rules (Base Dupla / DIFAL)', () =>
     mockResolveTaxRule.mockImplementation(async (ncm: string) => ({
       source: 'NCM_EXACT',
       ncm: ncm || '00000000',
-      aliquotaInterna: ncm === 'ST_25_PERCENT' ? 2500n : 2050n, 
+      aliquotaInterna: ncm === 'ST_25_PERCENT' ? 2500n : 2050n,
       aliquotaFcp: 0n,
-      mvaOriginal: (ncm === 'ST_TEST' || ncm === 'ST_25_PERCENT') ? 5145n : 0n, 
-      mvaNaoAjustada: ncm === 'ST_25_PERCENT', 
+      mvaOriginal: (ncm === 'ST_TEST' || ncm === 'ST_25_PERCENT') ? 5145n : 0n,
+      mvaNaoAjustada: ncm === 'ST_25_PERCENT',
       isSubstTrib: ncm === 'ST_TEST' || ncm === 'ST_25_PERCENT',
       reducaoBase: 0n,
       validFrom: new Date(),
@@ -33,7 +33,7 @@ describe('PernambucoTaxEngine — Advanced PE Rules (Base Dupla / DIFAL)', () =>
     // Default no benefits
     (mockDb.clientTaxBenefit.findMany as jest_vi.Mock).mockResolvedValue([]);
   });
-  
+
   it('Cenário 1: Regime Normal (Revenda) 7% interestadual', async () => {
     const input: TaxEngineInput = {
       clientId: '00000000-0000-0000-0000-000000000001',
@@ -50,7 +50,7 @@ describe('PernambucoTaxEngine — Advanced PE Rules (Base Dupla / DIFAL)', () =>
     };
 
     const result = await PernambucoTaxEngine.calculate(input);
-    
+
     // Planilha: R$ 7.471,70
     expect(result.icmsCalculado).toBe(7471_70n);
   });
@@ -71,7 +71,7 @@ describe('PernambucoTaxEngine — Advanced PE Rules (Base Dupla / DIFAL)', () =>
     };
 
     const result = await PernambucoTaxEngine.calculate(input);
-    
+
     // Planilha: R$ 789,62
     expect(result.icmsCalculado).toBe(789_62n);
   });
@@ -89,12 +89,12 @@ describe('PernambucoTaxEngine — Advanced PE Rules (Base Dupla / DIFAL)', () =>
       regimeTributario: 'SIMPLES_NACIONAL',
       finalidadeCompra: 'REVENDA',
       ncm: '00000000',
-      cstOrigem: '4', 
+      cstOrigem: '4',
       aliquotaSimplesBps: 486n,
     };
 
     const result = await PernambucoTaxEngine.calculate(input);
-    
+
     // Planilha: R$ 61,13
     expect(result.icmsCalculado).toBe(61_13n);
   });
@@ -116,7 +116,7 @@ describe('PernambucoTaxEngine — Advanced PE Rules (Base Dupla / DIFAL)', () =>
     };
 
     const result = await PernambucoTaxEngine.calculate(input);
-    
+
     // Planilha: R$ 2.277,18
     expect(result.icmsCalculado).toBeGreaterThanOrEqual(2277_18n);
     expect(result.icmsCalculado).toBeLessThanOrEqual(2277_19n);

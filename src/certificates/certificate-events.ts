@@ -6,19 +6,20 @@ import { prisma } from '@/lib/db';
 
 interface LogCertificateEventInput {
   certificateId: string;
-  clientId:      string;
-  action:        
-    | 'CERTIFICATE_UPLOADED'
-    | 'SEFAZ_CAPTURE_STARTED'
-    | 'SEFAZ_CAPTURE_COMPLETED'
-    | 'NFSE_CAPTURE_STARTED'
-    | 'NFSE_CAPTURE_COMPLETED'
-    | 'CERTIFICATE_DECRYPTED'
-    | 'CERTIFICATE_EXPIRY_ALERT'
-    | 'AUTO_CAPTURE_ACTIVATED';
-  performedBy:   string;  // userId or "SYSTEM"
-  success:       boolean;
-  details?:      unknown;
+  clientId: string;
+  action:
+  | 'CERTIFICATE_UPLOADED'
+  | 'SEFAZ_CAPTURE_STARTED'
+  | 'SEFAZ_CAPTURE_COMPLETED'
+  | 'NFSE_CAPTURE_STARTED'
+  | 'NFSE_CAPTURE_COMPLETED'
+  | 'CERTIFICATE_DECRYPTED'
+  | 'DECRYPTION_FAILED'
+  | 'CERTIFICATE_EXPIRY_ALERT'
+  | 'AUTO_CAPTURE_ACTIVATED';
+  performedBy: string;  // userId or "SYSTEM"
+  success: boolean;
+  details?: unknown;
 }
 
 export async function logCertificateEvent(input: LogCertificateEventInput): Promise<void> {
@@ -26,11 +27,11 @@ export async function logCertificateEvent(input: LogCertificateEventInput): Prom
     await prisma.certificateEvent.create({
       data: {
         certificateId: input.certificateId,
-        clientId:      input.clientId,
-        action:        input.action,
-        performedBy:   input.performedBy,
-        success:       input.success,
-        details:       input.details as any,
+        clientId: input.clientId,
+        action: input.action,
+        performedBy: input.performedBy,
+        success: input.success,
+        details: input.details as any,
       },
     });
   } catch (err) {
