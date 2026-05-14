@@ -71,6 +71,7 @@ const ROLE_LABELS: Record<string, string> = {
 
 export function Sidebar() {
   const pathname = usePathname();
+  const { data: session } = useSession();
   const { sidebarCollapsed, sidebarMobileOpen, toggleSidebar, closeMobileSidebar } =
     useUIStore();
   const p = usePermissions();
