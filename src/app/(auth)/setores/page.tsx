@@ -249,9 +249,9 @@ export default function SetoresPage() {
                   sectorId={selectedSector.id}
                   onUpdate={() => handleGerenciar(selectedSector.id)}
                 />
-              </div>
             </div>
-        </div>
+          </div>
+        )}
       </div>
     </PageContainer>
   );
