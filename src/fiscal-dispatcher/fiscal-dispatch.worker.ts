@@ -127,6 +127,9 @@ export async function dispatchFiscalCalculation(
   if (confidence.awaitingXml) {
     console.info(`[FiscalDispatchWorker] ${documentId} is resNFe. Triggering auto-manifestation...`);
     
+    // ── v12.0 Throttle: Avoid hitting SEFAZ rate limits (consChNFe has tight limits)
+    await new Promise(resolve => setTimeout(resolve, 3000));
+    
     const { SefazAutomationService } = await import('@/sefaz/SefazAutomationService');
     const sefazAuto = new SefazAutomationService();
     

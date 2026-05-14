@@ -53,12 +53,18 @@ export const GET = withAuth("READ", "DOCUMENT", async (req, _ctx, session) => {
       });
     }
 
+    const isBlocked = config.sefazBlockedUntil && config.sefazBlockedUntil > new Date();
+
     return NextResponse.json({
-      status: "connected",
-      message: "Operante e Conectado",
-      canSync: isLead,
+      status: isBlocked ? "blocked" : "connected",
+      message: isBlocked 
+        ? `Bloqueado até ${config.sefazBlockedUntil!.toLocaleTimeString()}` 
+        : "Operante e Conectado",
+      canSync: isLead && !isBlocked,
       validUntil: cert.expiryDate,
       lastCaptureAt: config.lastCaptureAt,
+      sefazBlockedUntil: config.sefazBlockedUntil,
+      sefazBlockReason: config.sefazBlockReason,
     });
   } catch (error: any) {
     console.error("[SefazStatusError]", error);

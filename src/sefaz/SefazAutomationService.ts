@@ -12,6 +12,16 @@ export class SefazAutomationService extends BaseCaptureEngine {
    */
   async manifestAndDownload(clientId: string, accessKey: string): Promise<{ success: boolean; xml?: string; error?: string }> {
     return this.withClientCertificate(clientId, async (ctx) => {
+      // ── v12.0 SEFAZ Block Governance ──
+      const config = await db.clientConfiguration.findUnique({
+        where: { clientId },
+        select: { sefazBlockedUntil: true }
+      });
+
+      if (config?.sefazBlockedUntil && config.sefazBlockedUntil > new Date()) {
+        return { success: false, error: 'Sincronização bloqueada pela SEFAZ por Consumo Indevido.' };
+      }
+
       try {
         const adapter = new SefazDFeAdapter();
         const ambiente = (process.env.SEFAZ_AMBIENTE === '2') ? 2 : (1 as 1 | 2);
@@ -33,19 +43,6 @@ export class SefazAutomationService extends BaseCaptureEngine {
         }
 
         // 2. Tentar download do XML completo
-        // Nota: A SEFAZ pode demorar alguns segundos para liberar o XML após a manifestação.
-        // Se falhar aqui, o worker irá re-enfileirar o job para tentar novamente mais tarde.
-        const distributionResult = await adapter.fetchDistribution({
-          cnpj: await this.getClientCnpj(clientId),
-          uf: 'PE',
-          lastNsu: '0', // Não usado para consChNFe no adaptador atual, mas o adaptador precisa de ajuste para fetchSingle
-          ambiente
-        }, { pfx: ctx.pfxBuffer, password: ctx.pfxPassword });
-        
-        // Atualmente o SefazDFeAdapter não tem um método limpo para consChNFe (download unitário).
-        // Vou usar o SefazSoapBuilder diretamente via fetch (como no CaptureService) por enquanto,
-        // ou melhor, adicionar o método ao adaptador.
-        
         const xml = await this.fetchSingleXml(clientId, accessKey, ctx);
         
         if (xml) {
@@ -55,6 +52,17 @@ export class SefazAutomationService extends BaseCaptureEngine {
         return { success: false, error: 'Manifestação ok, mas XML ainda não disponível para download.' };
 
       } catch (err: any) {
+        // ── v12.0 Handle 656 (Consumo Indevido) ──
+        if (err.message.includes('656') || err.message.includes('Consumo Indevido')) {
+          const blockedUntil = new Date(Date.now() + 60 * 60 * 1000); // +1 hora
+          await db.clientConfiguration.update({
+            where: { clientId },
+            data: {
+              sefazBlockedUntil: blockedUntil,
+              sefazBlockReason: 'Rejeição 656: Consumo Indevido detectado durante automação (consChNFe).',
+            }
+          });
+        }
         return { success: false, error: err.message };
       }
     });

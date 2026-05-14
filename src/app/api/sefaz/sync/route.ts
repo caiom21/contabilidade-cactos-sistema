@@ -71,9 +71,14 @@ export const POST = withAuth("UPDATE", "DOCUMENT", async (req, _ctx, session) =>
       fs.appendFileSync('sync-error.log', `\n[${new Date().toISOString()}] ${error.stack}\n`);
     } catch (e) {}
 
-    const message = error.message?.includes("expirado") 
-      ? "Certificado A1 expirado. Atualize o certificado para continuar."
-      : "Erro ao comunicar com o SEFAZ. Verifique o certificado e a disponibilidade do serviço.";
+    const errorMessage = error.message || "";
+    let message = "Erro ao comunicar com o SEFAZ. Verifique o certificado e a disponibilidade do serviço.";
+
+    if (errorMessage.includes("expirado")) {
+      message = "Certificado A1 expirado. Atualize o certificado para continuar.";
+    } else if (errorMessage.includes("bloqueada") || errorMessage.includes("Consumo Indevido")) {
+      message = errorMessage; // Pass through the detailed block message
+    }
 
     return NextResponse.json(
       { error: message, details: error.message, stack: error.stack },

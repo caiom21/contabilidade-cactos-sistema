@@ -100,6 +100,20 @@ export class SefazCaptureService extends BaseCaptureEngine {
       let nsuAtual = ultimoNsu;
       let continuar = true;
 
+      // ── v12.0 SEFAZ Block Governance ──────────────────────────────────────────
+      const configCheck = await db.clientConfiguration.findUnique({
+        where: { clientId },
+        select: { sefazBlockedUntil: true, sefazBlockReason: true }
+      });
+
+      if (configCheck?.sefazBlockedUntil && configCheck.sefazBlockedUntil > new Date()) {
+        const remaining = Math.ceil((configCheck.sefazBlockedUntil.getTime() - Date.now()) / 60000);
+        throw new Error(
+          `Sincronização bloqueada pela SEFAZ por Consumo Indevido. ` +
+          `Tente novamente em ${remaining} minutos. Razão: ${configCheck.sefazBlockReason}`
+        );
+      }
+
       try {
         while (continuar) {
           const resultBatch = await fetchUseCase.execute(
@@ -149,6 +163,18 @@ export class SefazCaptureService extends BaseCaptureEngine {
         console.error('[SefazCapture] Erro fatal no loop:', mainErr);
         (result as any).errorMessage = mainErr.message;
         result.errors++;
+
+        // ── v12.0 Handle 656 (Consumo Indevido) ──
+        if (mainErr.message.includes('656') || mainErr.message.includes('Consumo Indevido')) {
+          const blockedUntil = new Date(Date.now() + 60 * 60 * 1000); // +1 hora
+          await db.clientConfiguration.update({
+            where: { clientId },
+            data: {
+              sefazBlockedUntil: blockedUntil,
+              sefazBlockReason: 'Rejeição 656: Consumo Indevido detectado durante a captura.',
+            }
+          });
+        }
       }
 
       result.lastNsu = nsuAtual;

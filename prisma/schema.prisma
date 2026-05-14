@@ -650,6 +650,9 @@ model ClientConfiguration {
   /// Onboarding — step 1=Dados | 2=Certificado | 3=Validação | 4=Carga Histórica | 5=Concluído
   onboardingStep        Int       @default(1) @map("onboarding_step") @db.SmallInt
   onboardingCompletedAt DateTime? @map("onboarding_completed_at") @db.Timestamptz(6)
+  /// Bloqueio por Consumo Indevido (656)
+  sefazBlockedUntil     DateTime? @map("sefaz_blocked_until") @db.Timestamptz(6)
+  sefazBlockReason      String?   @map("sefaz_block_reason") @db.Text
   createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt             DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
   client                Client    @relation(fields: [clientId], references: [id])
