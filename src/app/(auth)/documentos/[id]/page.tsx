@@ -45,6 +45,10 @@ export default async function DocumentDetailPage({
     include: {
       client: { select: { id: true, nomeRazaoSocial: true, cnpj: true } },
       uploadedBy: { select: { id: true, name: true } },
+      fiscalCalculations: {
+        orderBy: { version: 'desc' },
+        take: 1
+      }
     },
   });
 
@@ -133,8 +137,12 @@ export default async function DocumentDetailPage({
             )}
           </div>
 
-          {/* Auditoria Fiscal v8.0 */}
-          <InternalAuditPanel documentId={doc.id} initialUf={doc.selectedUf || ""} />
+          {/* Auditoria Fiscal v11.3 — Despachante Automático */}
+          <InternalAuditPanel 
+            documentId={doc.id} 
+            initialCalculation={doc.fiscalCalculations?.[0]} 
+            auditStatus={doc.auditStatus}
+          />
 
           {/* Versions History */}
           <div className="rounded-xl border border-border bg-card p-5 space-y-4">

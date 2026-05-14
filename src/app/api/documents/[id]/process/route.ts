@@ -65,9 +65,13 @@ export const POST = withAuth("UPDATE", "DOCUMENT", async (req, ctx, session) => 
           accessKey = updatedDoc.accessKey;
         }
 
-        // Run Audit
-        const { runCactosAudit } = await import("@/audit/run-cactos-audit");
-        await runCactosAudit(doc.id, doc.clientId);
+        // ── v3.5 Fiscal Dispatcher: Asynchronous Enqueue ───────────────────
+        const { enqueueFiscalDispatch } = await import("@/lib/queue/boss");
+        await enqueueFiscalDispatch({ 
+          documentId: doc.id, 
+          clientId: doc.clientId, 
+          priority: 'HIGH' 
+        });
 
       } catch (parseError: any) {
         console.error("Scan error: XML processing failed.", parseError);
@@ -89,6 +93,7 @@ export const POST = withAuth("UPDATE", "DOCUMENT", async (req, ctx, session) => 
       where: { id: id as string },
       data: {
         status: "PENDENTE",
+        auditStatus: "processando", // Indica que está na fila
         storagePath: newPath,
         accessKey,
         extraMetadata,
@@ -102,7 +107,7 @@ export const POST = withAuth("UPDATE", "DOCUMENT", async (req, ctx, session) => 
       action: "UPDATE",
       resource: "DOCUMENT",
       details: {
-        event: "SCAN_COMPLETE",
+        event: "SCAN_ENQUEUED",
         documentId: id,
         from: doc.storagePath,
         to: newPath
@@ -112,24 +117,9 @@ export const POST = withAuth("UPDATE", "DOCUMENT", async (req, ctx, session) => 
     });
 
     return NextResponse.json({
-      message: "Escaneamento concluído com sucesso",
+      message: "Documento enviado para processamento automático",
       document: updated,
-      reviewData: {
-        type: doc.mimeType.includes("xml") ? "NFe" : "PDF",
-        accessKey,
-        emitente: {
-          nome: extraMetadata.emitente || "Não detectado",
-          cnpj: extraMetadata.financials?.emitenteCnpj || "Não detectado"
-        },
-        destinatario: {
-          nome: extraMetadata.destinatario || "Não detectado",
-          cnpj: extraMetadata.financials?.destinatarioCnpj || "Não detectado"
-        },
-        financials: extraMetadata.financials || { totalValue: 0, icmsValue: 0, ipiValue: 0, issValue: 0 },
-        items_count: extraMetadata.itemsCount || 0
-      },
-      status: "OK",
-      expectedCnpj: doc.client.cnpj
+      status: "ENQUEUED"
     });
 
   } catch (error: any) {

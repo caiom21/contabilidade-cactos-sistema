@@ -16,6 +16,14 @@ interface ConsChNFeParams {
   ambiente: 1 | 2;
 }
 
+interface ManifestationParams {
+  cnpj: string;
+  chave: string;
+  tpEvento: '210200' | '210210' | '210220' | '210240';
+  ambiente: 1 | 2;
+  sequenceNumber?: number;
+}
+
 /**
  * Constrói os envelopes SOAP para o WebService NFeDistribuicaoDFe.
  * Baseado no leiaute MOC 7.0 — Visão Geral §5.
@@ -85,6 +93,53 @@ export class SefazSoapBuilder {
         </distDFeInt>
       </nfe:nfeDadosMsg>
     </nfe:nfeDistDFeInteresse>
+  </soap12:Body>
+</soap12:Envelope>`;
+  }
+
+  /**
+   * Envelope para Manifestação do Destinatário.
+   * Endpoint: NFeRecepcaoEvento (Ambiente Nacional 91)
+   */
+  static buildManifestation(params: ManifestationParams): string {
+    const { cnpj, chave, tpEvento, ambiente, sequenceNumber = 1 } = params;
+    const cnpjFmt = cnpj.replace(/\D/g, '').padStart(14, '0');
+    const chaveFmt = chave.replace(/\D/g, '');
+    const dhEvento = new Date().toISOString().replace(/\.\d+Z$/, '-03:00'); // Fuso Brasil
+    
+    const descEvento: Record<string, string> = {
+      '210200': 'Confirmacao da Operacao',
+      '210210': 'Ciencia da Operacao',
+      '210220': 'Desconhecimento da Operacao',
+      '210240': 'Operacao nao Realizada',
+    };
+
+    const eventId = `ID${tpEvento}${chaveFmt}${String(sequenceNumber).padStart(2, '0')}`;
+
+    return `<?xml version="1.0" encoding="UTF-8"?>
+<soap12:Envelope xmlns:soap12="http://www.w3.org/2003/05/soap-envelope" xmlns:nfe="http://www.portalfiscal.inf.br/nfe/wsdl/NFeRecepcaoEvento4">
+  <soap12:Header/>
+  <soap12:Body>
+    <nfe:nfeDadosMsg>
+      <envEvento xmlns="http://www.portalfiscal.inf.br/nfe" versao="1.00">
+        <idLote>1</idLote>
+        <evento versao="1.00">
+          <infEvento Id="${eventId}">
+            <cOrgao>91</cOrgao>
+            <tpAmb>${ambiente}</tpAmb>
+            <CNPJ>${cnpjFmt}</CNPJ>
+            <chNFe>${chaveFmt}</chNFe>
+            <dhEvento>${dhEvento}</dhEvento>
+            <tpEvento>${tpEvento}</tpEvento>
+            <nSeqEvento>${sequenceNumber}</nSeqEvento>
+            <verEvento>1.00</verEvento>
+            <detEvento versao="1.00">
+              <descEvento>${descEvento[tpEvento]}</descEvento>
+            </detEvento>
+          </infEvento>
+        </evento>
+      </envEvento>
+    </nfe:nfeDadosMsg>
   </soap12:Body>
 </soap12:Envelope>`;
   }

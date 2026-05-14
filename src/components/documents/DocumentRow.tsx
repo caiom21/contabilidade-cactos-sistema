@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { 
   Eye, Download, Trash2, Zap, ShieldCheck, 
-  Calculator, AlertTriangle, FileText 
+  Calculator, AlertTriangle, FileText, RefreshCw 
 } from "lucide-react";
 import { formatDate, formatFileSize } from "@/lib/utils/formatters";
 import { formatMoney } from "@/lib/utils/money";
@@ -110,7 +110,17 @@ export const DocumentRow = memo(({
 
       <TableCell>
         <div className="min-w-[130px]">
-          {!isAudited ? (
+          {doc.auditStatus === 'awaiting_full_xml' ? (
+            <div className="flex items-center gap-2 text-orange-500 px-3 py-1.5 rounded-xl bg-orange-500/5 border border-orange-500/20">
+              <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+              <span className="text-[9px] uppercase font-black tracking-[0.12em]">Aguardando XML</span>
+            </div>
+          ) : doc.auditStatus === 'processando' ? (
+            <div className="flex items-center gap-2 text-accent px-3 py-1.5 rounded-xl bg-accent/5 border border-accent/20">
+              <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+              <span className="text-[9px] uppercase font-black tracking-[0.12em]">Processando...</span>
+            </div>
+          ) : !isAudited ? (
             <div className="flex items-center gap-2 text-muted-foreground/30 px-3 py-1.5 rounded-xl bg-white/5 border border-white/5">
               <Calculator className="w-3.5 h-3.5" />
               <span className="text-[9px] uppercase font-black tracking-[0.12em]">Pendente</span>

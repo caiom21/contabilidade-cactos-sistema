@@ -146,14 +146,6 @@ export default function DocumentosPage() {
           
           <div className="flex items-center gap-3">
             <Button 
-              render={<Link href={`/documentos/calculos?ids=${selected.join(",")}`} className="flex items-center gap-2" />}
-              className="bg-accent text-accent-foreground h-11 px-6 rounded-2xl font-black text-[10px] uppercase tracking-widest shadow-lg shadow-accent/5 hover:scale-105 transition-all"
-            >
-              <Calculator className="w-4 h-4" />
-              <span>Configurar Cálculo</span>
-            </Button>
-            
-            <Button 
               variant="outline" 
               size="sm" 
               className="h-11 px-6 rounded-2xl border-border/40 bg-background/50 hover:bg-accent/10 hover:text-accent font-black text-[10px] uppercase tracking-widest transition-all"

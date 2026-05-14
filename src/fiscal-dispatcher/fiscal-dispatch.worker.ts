@@ -123,13 +123,58 @@ export async function dispatchFiscalCalculation(
     hasNcmRule,
   });
 
-  // ── 8. Handle resNFe — mark awaiting and exit ─────────────────────────────
+  // ── 8. Handle resNFe (summary-only) — Auto-Manifest & Download ──────────
   if (confidence.awaitingXml) {
+    console.info(`[FiscalDispatchWorker] ${documentId} is resNFe. Triggering auto-manifestation...`);
+    
+    const { SefazAutomationService } = await import('@/sefaz/SefazAutomationService');
+    const sefazAuto = new SefazAutomationService();
+    
+    // Get accessKey from extraMetadata
+    const accessKey = meta['accessKey'] as string | undefined;
+    if (!accessKey) {
+      console.error(`[FiscalDispatchWorker] Missing accessKey for resNFe ${documentId}`);
+      await prisma.document.update({
+        where: { id: documentId },
+        data:  { auditStatus: 'needs_review' },
+      });
+      return;
+    }
+
+    const autoResult = await sefazAuto.manifestAndDownload(clientId, accessKey);
+
+    if (autoResult.success && autoResult.xml) {
+      console.info(`[FiscalDispatchWorker] Full XML obtained for ${documentId}. Updating and re-parsing...`);
+      
+      const { parseNFeXML } = await import('@/xml-parser/parseNFeXML');
+      const fileSize = Buffer.byteLength(autoResult.xml, 'utf8');
+
+      // Update document to become a full procNFe
+      await prisma.document.update({
+        where: { id: documentId },
+        data: {
+          rawXml:      autoResult.xml,
+          fileSize,
+          sourceType:  'SEFAZ_CAPTURE', // Promoted from RES_NFE
+          fileName:    `${accessKey}-procNFe.xml`,
+          parseStatus: 'pending' // Force re-parse
+        }
+      });
+
+      // Re-parse metadata from full XML
+      await parseNFeXML(autoResult.xml, documentId, clientId);
+      
+      // Re-load the document with new metadata to continue calculation in the same run
+      return dispatchFiscalCalculation(documentId, clientId);
+    }
+
+    // Still no XML? Mark as awaiting and exit. 
+    // The pg-boss retry or a manual sync will pick it up later.
     await prisma.document.update({
       where: { id: documentId },
       data:  { auditStatus: 'awaiting_full_xml' },
     });
-    console.info(`[FiscalDispatchWorker] ${documentId} → awaiting_full_xml (resNFe summary)`);
+    console.info(`[FiscalDispatchWorker] ${documentId} → awaiting_full_xml (Manifested, waiting for SEFAZ release)`);
     return;
   }
 

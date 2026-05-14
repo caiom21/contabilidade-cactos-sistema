@@ -1,28 +1,13 @@
-const SEFAZ_ENDPOINTS = {
-  PE: {
-    producao:    'https://nfe.sefaz.pe.gov.br/nfe-service/services/NFeDistribuicaoDFe',
-    homologacao: 'https://hom.nfe.sefaz.pe.gov.br/nfe-service/services/NFeDistribuicaoDFe',
-  },
-  SVRS: {
+const SEFAZ_SERVICES = {
+  DIST_DFE: {
     producao:    'https://www1.nfe.fazenda.gov.br/NFeDistribuicaoDFe/NFeDistribuicaoDFe.asmx',
     homologacao: 'https://hom1.nfe.fazenda.gov.br/NFeDistribuicaoDFe/NFeDistribuicaoDFe.asmx',
   },
-  SVC_RS: {
-    producao:    'https://nfe.sefazrs.rs.gov.br/ws/NfeDistribuicaoDFe/NfeDistribuicaoDFe.asmx',
-    homologacao: 'https://hom.nfe.sefazrs.rs.gov.br/ws/NfeDistribuicaoDFe/NfeDistribuicaoDFe.asmx',
-  },
+  RECEPCAO_EVENTO: {
+    producao:    'https://www1.nfe.fazenda.gov.br/NFeRecepcaoEvento4/NFeRecepcaoEvento4.asmx',
+    homologacao: 'https://hom1.nfe.fazenda.gov.br/NFeRecepcaoEvento4/NFeRecepcaoEvento4.asmx',
+  }
 } as const;
-
-// UFs que dependem do SVRS nacional como autorizadora principal
-const SVRS_UFS = new Set([
-  'AC','AL','AM','AP','CE','DF','ES','GO','MA','MS',
-  'MT','PA','PB','PI','RJ','RN','RO','RR','RS','SC','SE','TO',
-]);
-
-// UFs vinculadas à SVC-RS como contingência (Ato COTEPE 39/2012)
-const SVC_RS_UFS = new Set([
-  'AM','BA','CE','ES','GO','MA','MS','MT','PA','PE','PI','PR','RN',
-]);
 
 export const UF_CODIGO: Record<string, string> = {
   AC:'12', AL:'27', AM:'13', AP:'16', BA:'29', CE:'23', DF:'53',
@@ -31,11 +16,12 @@ export const UF_CODIGO: Record<string, string> = {
   RR:'14', RS:'43', SC:'42', SE:'28', SP:'35', TO:'17',
 };
 
-export const SOAP_ACTION =
-  'http://www.portalfiscal.inf.br/nfe/wsdl/NFeDistribuicaoDFe/nfeDistDFeInteresse';
+export const SOAP_ACTION_DIST = 'http://www.portalfiscal.inf.br/nfe/wsdl/NFeDistribuicaoDFe/nfeDistDFeInteresse';
+export const SOAP_ACTION_EVENT = 'http://www.portalfiscal.inf.br/nfe/wsdl/NFeRecepcaoEvento4/nfeRecepcaoEvento';
 
-export function resolveEndpoint(uf: string, ambiente: 'producao' | 'homologacao'): string {
-  // NFeDistribuicaoDFe é um serviço centralizado no Ambiente Nacional (AN / SVRS)
-  // Independente da UF, a consulta de documentos destinados é feita via AN.
-  return SEFAZ_ENDPOINTS.SVRS[ambiente];
+export function resolveEndpoint(
+  service: keyof typeof SEFAZ_SERVICES, 
+  ambiente: 'producao' | 'homologacao'
+): string {
+  return SEFAZ_SERVICES[service][ambiente];
 }

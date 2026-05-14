@@ -1,4 +1,5 @@
 import { SefazCaptureService } from './src/sefaz/SefazCaptureService';
+import { prisma as db } from './src/lib/db';
 
 async function main() {
   const clientId = '6833f346-a2b3-4c0f-9f8c-637fc7c55ada';
