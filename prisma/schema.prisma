@@ -87,6 +87,8 @@ model Client {
   demands              Demand[]
   digitalCertificate   DigitalCertificate?
   documents            Document[]
+  /// @since v3.4 — Regras de Ouro por NCM
+  ncmClientRules       NcmClientRule[]
 
   @@map("clients")
 }
@@ -167,6 +169,8 @@ model Document {
   municipioIbge       String?                  @map("municipio_ibge") @db.VarChar(7)
   auditJobs           AuditJob[]
   linkedDemands       DemandDocument[]
+  /// @since v3.4 — Cálculos tributários versionados pelo Despachante
+  fiscalCalculations  FiscalCalculation[]
   category            DocumentCategory?        @relation(fields: [categoryId], references: [id])
   client              Client                   @relation(fields: [clientId], references: [id])
   reviewedBy          User?                    @relation("DocumentReviewer", fields: [reviewedByUserId], references: [id])
@@ -509,6 +513,79 @@ model TaxRule {
   @@index([ncmPrefix, state], map: "idx_taxrule_prefix_state")
   @@index([isSubstTrib], map: "idx_taxrule_st")
   @@map("tax_rules")
+}
+
+/// @since v3.4 — Despachante Tributário Inteligente
+/// Armazena cada cálculo tributário com rastreabilidade total e suporte a versionamento.
+/// Cada re-cálculo (ex: correção de bug ou mudança legal) incrementa `version`.
+/// Substitui a dependência de auditoria direta acoplada ao modelo Document.
+model FiscalCalculation {
+  id                String   @id @default(uuid()) @db.Uuid
+  documentId        String   @map("document_id") @db.Uuid
+  clientId          String   @map("client_id") @db.Uuid
+
+  /// Versão do cálculo para este documento (começa em 1, incrementa a cada re-cálculo)
+  version           Int      @default(1)
+
+  /// Cenário tributário identificado pelo Despachante
+  /// Valores: DIFAL | ST | ANTECIPACAO_PARCIAL | DIFAL_SIMPLES | ISS | INTERNAL | OUTBOUND | NEEDS_REVIEW
+  scenarioType      String   @map("scenario_type") @db.VarChar(30)
+
+  /// Score de confiança (0-100). Abaixo de 70 → reviewRequired = true
+  confidenceScore   Int      @map("confidence_score")
+  reviewRequired    Boolean  @default(false) @map("review_required")
+  reviewReason      String?  @map("review_reason")
+
+  /// Valores calculados em centavos (BigInt)
+  baseCalculo       BigInt   @map("base_calculo")
+  novaBaseCalculo   BigInt   @map("nova_base_calculo")
+  icmsCalculado     BigInt   @map("icms_calculado")
+  icmsFcp           BigInt   @default(0) @map("icms_fcp")
+  icmsStCalculado   BigInt?  @map("icms_st_calculado")
+
+  /// Parâmetros usados em Basis Points (10000 = 100%)
+  mvaAplicada       BigInt?  @map("mva_aplicada")
+  aliquotaInterna   BigInt   @map("aliquota_interna")
+  aliquotaInterest  BigInt?  @map("aliquota_interestadual")
+
+  /// Rastreabilidade da decisão
+  /// ruleSource: NCM_SPECIFIC | MODAL_DEFAULT | SUBST_TRIB | CONFIDENCE_FAILED
+  ruleSource        String   @map("rule_source") @db.VarChar(30)
+  decretoAplicado   String?  @map("decreto_aplicado") @db.VarChar(100)
+  /// Array de avisos gerados pelo motor (ex: "NCM sem regra específica")
+  warnings          String[]
+  /// Versão do motor de cálculo que gerou este registro
+  calculatedByVer   String   @map("calculated_by_version") @db.VarChar(20)
+  calculatedAt      DateTime @default(now()) @map("calculated_at")
+
+  document          Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([documentId])
+  @@index([clientId, calculatedAt])
+  @@unique([documentId, version])
+  @@map("fiscal_calculations")
+}
+
+/// @since v3.4 — Regras de Ouro por NCM e Cliente
+/// Permite ao contador definir exceções fiscais por NCM para clientes específicos.
+/// Exemplo: "Para cliente X, NCM 8471.30 = sempre ATIVO_FIXO, independente do CFOP".
+/// Estas regras têm precedência sobre a detecção automática de finalidade do Despachante.
+model NcmClientRule {
+  id               String   @id @default(uuid()) @db.Uuid
+  clientId         String   @map("client_id") @db.Uuid
+  /// NCM de 8 dígitos ao qual a regra se aplica
+  ncm              String   @db.VarChar(8)
+  /// Finalidade forçada para este NCM neste cliente
+  /// Valores: REVENDA | USO_CONSUMO | ATIVO_FIXO | MATERIA_PRIMA
+  finalidadeCompra String   @map("finalidade_compra") @db.VarChar(20)
+  observacao       String?
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  client           Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@unique([clientId, ncm])
+  @@index([clientId])
+  @@map("ncm_client_rules")
 }
 
 /// @since v11.0 - Catálogo de incentivos fiscais disponíveis em PE.
