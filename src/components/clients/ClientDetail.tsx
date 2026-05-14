@@ -8,6 +8,7 @@ import type { Client, User, Document } from "@prisma/client";
 
 import { AdaptiveText } from "@/components/ui/AdaptiveText";
 import { A1CertificateManager } from "./A1CertificateManager";
+import { NcmRulesManager } from "./NcmRulesManager";
 
 type ClientWithRelations = Client & {
   responsibleUser: Pick<User, "id" | "name" | "role">;
@@ -68,6 +69,9 @@ export function ClientDetail({ client }: ClientDetailProps) {
 
       {/* A1 Certificate Management */}
       <A1CertificateManager clientId={client.id} certificate={client.digitalCertificate} />
+
+      {/* Golden Rules (NCM Overrides) */}
+      <NcmRulesManager clientId={client.id} />
 
       {/* Recent documents */}
       <div>
