@@ -142,3 +142,21 @@ export interface TaxEngineOutput {
   vIrRetido?:          bigint;
   vInssRetido?:        bigint;
 }
+
+// ─── Dispatcher Types ─────────────────────────────────────────────────────────
+
+/**
+ * @since v3.4 — Fiscal Dispatcher Scenario Types
+ * Identifies the fiscal scenario for a given document, driving
+ * which engine path will be used for calculation.
+ */
+export type ScenarioType =
+  | 'ST'                  // Substituição Tributária
+  | 'DIFAL'               // DIFAL interstate (destino consumo/uso)
+  | 'ANTECIPACAO_PARCIAL' // Antecipação Parcial (hipótese 2)
+  | 'DIFAL_SIMPLES'       // DIFAL for Simples Nacional (destino = final consumer)
+  | 'ISS'                 // NFS-e — ISS calculation
+  | 'INTERNAL'            // Internal operation (same UF) — not the Despachante's primary case
+  | 'OUTBOUND'            // Outbound (tpNF=1) — no inbound tax due
+  | 'NEEDS_REVIEW';       // Low confidence score — human review required
+
