@@ -4,7 +4,7 @@ import { promisify } from 'node:util';
 import { XMLParser } from 'fast-xml-parser';
 import { prisma as db } from '@/lib/db';
 import { SefazSoapBuilder } from './soap/SefazSoapBuilder';
-import { resolveEndpoint, SOAP_ACTION } from './constants/endpoints';
+import { resolveEndpoint, SOAP_ACTION_DIST } from './constants/endpoints';
 import { parseNFeXML } from '@/xml-parser/parseNFeXML';
 import { runCactosAudit } from '@/audit/run-cactos-audit';
 import { NsuTrackerService } from './NsuTrackerService';
@@ -284,8 +284,8 @@ export class SefazCaptureService extends BaseCaptureEngine {
         path: urlObj.pathname,
         signal: controller.signal,
         headers: {
-          'Content-Type': `application/soap+xml;charset=UTF-8;action="${SOAP_ACTION}"`,
-          'SOAPAction': `"${SOAP_ACTION}"`,
+          'Content-Type': `application/soap+xml;charset=UTF-8;action="${SOAP_ACTION_DIST}"`,
+          'SOAPAction': `"${SOAP_ACTION_DIST}"`,
         },
         body: soapBody,
       });
