@@ -57,9 +57,15 @@ export default function UsuariosPage() {
     try {
       const res = await fetch("/api/users");
       const data = await res.json();
-      if (res.ok) setUsers(data);
+      if (res.ok && Array.isArray(data)) {
+        setUsers(data);
+      } else {
+        setUsers([]);
+        if (data.error) toast.error(data.error);
+      }
     } catch (error) {
       toast.error("Erro ao carregar usuários");
+      setUsers([]);
     } finally {
       setLoading(false);
     }

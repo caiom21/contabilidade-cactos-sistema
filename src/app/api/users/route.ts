@@ -34,11 +34,22 @@ export const GET = withAuth("READ", "USER", async (req, ctx, session) => {
         email: true,
         name: true,
         role: true,
+        status: true,
         isActive: true,
         mfaEnabled: true,
-        mfaSecret: role === Role.MASTER, // Apenas MASTER vê segredos de outros para suporte
+        mfaSecret: role === Role.MASTER,
         lastLoginAt: true,
         createdAt: true,
+        sectors: {
+          include: {
+            sector: {
+              select: {
+                id: true,
+                name: true
+              }
+            }
+          }
+        }
       },
     });
     return NextResponse.json(users);
