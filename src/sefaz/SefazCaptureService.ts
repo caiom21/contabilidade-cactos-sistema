@@ -10,6 +10,8 @@ import { runCactosAudit } from '@/audit/run-cactos-audit';
 import { NsuTrackerService } from './NsuTrackerService';
 import { logCertificateEvent } from '@/certificates/certificate-events';
 import { BaseCaptureEngine } from '@/lib/capture/BaseCaptureEngine';
+/// @since v3.4 — Fiscal Dispatcher (async queue)
+import { enqueueFiscalDispatch } from '@/lib/queue/boss';
 
 const gunzip = promisify(zlib.gunzip);
 
@@ -221,6 +223,23 @@ export class SefazCaptureService extends BaseCaptureEngine {
 
     result.downloaded++;
 
+    // ── v3.4 Fiscal Dispatcher: async queue (when enabled via env flag) ──────
+    // FISCAL_DISPATCHER_ENABLED=true  → enqueue job and skip synchronous audit
+    // FISCAL_DISPATCHER_ENABLED=false → default: run synchronous audit (legacy)
+    const USE_ASYNC_DISPATCHER = process.env.FISCAL_DISPATCHER_ENABLED === 'true';
+
+    if (USE_ASYNC_DISPATCHER) {
+      try {
+        await parseNFeXML(xmlFinal, document.id, clientId);
+        await enqueueFiscalDispatch({ documentId: document.id, clientId, priority: 'HIGH' });
+        result.auditedAuto++;
+      } catch (dispatchErr) {
+        console.error(`[SefazCapture] Dispatcher enqueue falhou para ${accessKey}:`, dispatchErr);
+      }
+      return;
+    }
+
+    // ── Legacy synchronous audit (fallback) ────────────────────────────────
     try {
       await parseNFeXML(xmlFinal, document.id, clientId);
       await runCactosAudit(document.id, clientId);
