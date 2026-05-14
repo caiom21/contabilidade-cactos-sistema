@@ -26,7 +26,7 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     { resource: "REPORTS", actions: ["READ", "DOWNLOAD"] },
     { resource: "SETTINGS", actions: ["READ", "UPDATE"] },
     { resource: "USERS", actions: ["CREATE", "READ", "UPDATE", "DELETE"] },
-    { resource: "SECTORS", actions: ["CREATE", "READ", "UPDATE"] },
+    { resource: "SECTORS", actions: ["CREATE", "READ", "UPDATE", "MANAGE"] },
     { resource: "AUDIT_LOGS", actions: ["READ"] },
   ],
   GERENTE: [
@@ -34,15 +34,13 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     { resource: "DOCUMENTS", actions: ["CREATE", "READ", "UPDATE", "DOWNLOAD", "AUDIT"] },
     { resource: "DEMANDS", actions: ["CREATE", "READ", "UPDATE", "DELETE", "MANAGE"] },
     { resource: "REPORTS", actions: ["READ", "DOWNLOAD"] },
-    { resource: "USERS", actions: ["READ", "UPDATE"] }, // Pode ver subordinados
-    { resource: "SECTORS", actions: ["READ"] },
+    { resource: "USERS", actions: ["READ", "UPDATE"] } // Pode ver subordinados
   ],
   COORDENADOR: [
     { resource: "CLIENTS", actions: ["READ", "UPDATE"] },
     { resource: "DOCUMENTS", actions: ["CREATE", "READ", "UPDATE", "DOWNLOAD"] },
     { resource: "DEMANDS", actions: ["CREATE", "READ", "UPDATE", "MANAGE"] },
-    { resource: "USERS", actions: ["READ"] }, // Vê subordinados do setor
-    { resource: "SECTORS", actions: ["READ"] },
+    { resource: "USERS", actions: ["READ"] } // Vê subordinados do setor
   ],
   USUARIO_COMUM: [
     { resource: "CLIENTS", actions: ["READ"] },

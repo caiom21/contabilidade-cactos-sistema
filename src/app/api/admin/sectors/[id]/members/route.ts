@@ -8,7 +8,7 @@ const AddMembersSchema = z.object({
 });
 
 // GET /api/admin/sectors/[id]/members
-export const GET = withAuth("READ", "USER", async (req, ctx) => {
+export const GET = withAuth("READ", "SECTORS", async (req, ctx) => {
   try {
     const { id } = (await ctx.params) as { id: string };
     const { searchParams } = new URL(req.url);
@@ -28,11 +28,8 @@ export const GET = withAuth("READ", "USER", async (req, ctx) => {
 });
 
 // POST /api/admin/sectors/[id]/members
-export const POST = withAuth("CREATE", "USER", async (req, ctx, session) => {
+export const POST = withAuth("MANAGE", "SECTORS", async (req, ctx, session) => {
   try {
-    if (session.user.role !== "ADMIN") {
-      return NextResponse.json({ error: "Apenas administradores podem gerenciar membros" }, { status: 403 });
-    }
 
     const { id } = (await ctx.params) as { id: string };
     const body = await req.json();
@@ -51,11 +48,8 @@ export const POST = withAuth("CREATE", "USER", async (req, ctx, session) => {
 });
 
 // DELETE /api/admin/sectors/[id]/members?userId=...
-export const DELETE = withAuth("DELETE", "USER", async (req, ctx, session) => {
+export const DELETE = withAuth("MANAGE", "SECTORS", async (req, ctx, session) => {
   try {
-    if (session.user.role !== "ADMIN") {
-      return NextResponse.json({ error: "Apenas administradores podem gerenciar membros" }, { status: 403 });
-    }
 
     const { id } = (await ctx.params) as { id: string };
     const { searchParams } = new URL(req.url);

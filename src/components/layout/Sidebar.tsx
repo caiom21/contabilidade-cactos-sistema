@@ -50,7 +50,7 @@ const navItems = [
     label: "Setores",
     href: "/setores",
     icon: Layers,
-    roles: [Role.MASTER, Role.ADMIN, Role.GERENTE],
+    roles: [Role.MASTER, Role.ADMIN],
   },
   {
     label: "Usuários",

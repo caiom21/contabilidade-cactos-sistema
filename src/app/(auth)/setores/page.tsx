@@ -20,6 +20,7 @@ import {
   TrendingUp,
   ArrowLeft,
 } from "lucide-react";
+import { usePermissions } from "@/hooks/usePermissions";
 import { DemandList } from "@/components/demands/DemandList";
 import { CreateDemandModal } from "@/components/demands/CreateDemandModal";
 import { DemandDetailsModal } from "@/components/demands/DemandDetailsModal";
@@ -84,11 +85,16 @@ export default function SetoresPage() {
     }
   }, []);
 
+  const { isAdmin, status: permissionStatus } = usePermissions();
+  
   useEffect(() => {
     if (sessionStatus === "unauthenticated") router.push("/login");
-    if (session?.user?.role && session.user.role !== "ADMIN") router.push("/dashboard");
-    if (sessionStatus === "authenticated") initData();
-  }, [sessionStatus, session, router, initData]);
+    if (permissionStatus === "authenticated" && !isAdmin) {
+      toast.error("Você não tem permissão para acessar esta página");
+      router.push("/dashboard");
+    }
+    if (sessionStatus === "authenticated" && isAdmin) initData();
+  }, [sessionStatus, permissionStatus, isAdmin, router, initData]);
 
   const handleCreateSector = useCallback(async (e: React.FormEvent) => {
     e.preventDefault();

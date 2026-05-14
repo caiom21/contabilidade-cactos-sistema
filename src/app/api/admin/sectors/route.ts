@@ -6,7 +6,7 @@ import { SectorService } from '@/lib/services/SectorService';
  * GET /api/admin/sectors
  * Lista todos os setores
  */
-export const GET = withAuth('READ', 'SECTOR', async () => {
+export const GET = withAuth('READ', 'SECTORS', async () => {
   try {
     const sectors = await SectorService.listSectors();
     return NextResponse.json(sectors);
@@ -19,7 +19,7 @@ export const GET = withAuth('READ', 'SECTOR', async () => {
  * POST /api/admin/sectors
  * Cria um novo setor
  */
-export const POST = withAuth('CREATE', 'SECTOR', async (req) => {
+export const POST = withAuth('CREATE', 'SECTORS', async (req) => {
   try {
     const { name } = await req.json();
     if (!name) {
