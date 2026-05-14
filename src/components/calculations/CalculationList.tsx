@@ -10,6 +10,7 @@ import { EmptyState } from "@/components/shared/EmptyState";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { formatMoney } from "@/lib/utils/money";
+import { usePermissions } from "@/hooks/usePermissions";
 
 interface Calculation {
   id: string;
@@ -88,7 +89,8 @@ export function CalculationList({ clientId }: CalculationListProps) {
     }
   }
 
-  const canApprove = session?.user?.role === "MASTER" || session?.user?.role === "ADMIN" || session?.user?.role === "ACCOUNTANT";
+  const { isManager } = usePermissions();
+  const canApprove = isManager;
 
   if (isLoading) {
     return (

@@ -14,6 +14,7 @@ import { toast } from "sonner";
 import { useSession } from "next-auth/react";
 import { useUIStore } from "@/store/ui.store";
 import { cn } from "@/lib/utils";
+import { usePermissions } from "@/hooks/usePermissions";
 import Link from "next/link";
 
 export default function DocumentosPage() {
@@ -23,10 +24,8 @@ export default function DocumentosPage() {
   const { filters, setPage } = useFiltersStore();
   const { setSelectionModeActive } = useUIStore();
   const queryClient = useQueryClient();
-  const { data: session } = useSession();
-
-  const role = session?.user?.role ?? "AUXILIARY";
-  const canDelete = role === "MASTER" || role === "ADMIN" || role === "ACCOUNTANT";
+  const { isManager } = usePermissions();
+  const canDelete = isManager;
 
   const queryKey = ["documents", filters];
 

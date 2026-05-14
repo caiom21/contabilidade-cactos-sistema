@@ -20,6 +20,7 @@ import {
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { usePermissions } from "@/hooks/usePermissions";
 import {
   Table,
   TableBody,
@@ -125,8 +126,8 @@ export default function PortfolioDetailPage({ params }: { params: Promise<{ id: 
     }
   }, [isUuid, router]);
 
-  const { data: session, status } = useSession();
-  const isAdmin = session?.user?.role === "MASTER" || session?.user?.role === "ADMIN";
+  const { status } = useSession();
+  const { isAdmin } = usePermissions();
 
   const [portfolio, setPortfolio] = useState<PortfolioDetail | null>(null);
   const [loading, setLoading] = useState(true);

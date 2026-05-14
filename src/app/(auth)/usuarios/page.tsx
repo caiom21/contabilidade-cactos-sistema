@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { RoleBadge } from "@/components/shared/RoleBadge";
-import type { Role } from "@prisma/client";
+import { Role } from "@prisma/client";
 import { PageContainer } from "@/components/layout/PageContainer";
 import {
   Table,
