@@ -118,12 +118,24 @@
 - [x] Implement resilient error handling in Auth callbacks.
 - [x] Verify legacy hash migration path.
 
-### Phase 3.4: NF-e Distribution Refactoring (Hexagonal Architecture) (Upcoming)
-- [ ] Refactor `SefazCaptureService` to use Hexagonal Architecture.
-- [ ] Implement `fetchNfeDistribution` as a clean infra-provider.
-- [ ] Implement domain-driven XML processing (zlib, Base64).
-- [ ] Implement Zod-based response validation and tipagem forte.
-- [ ] Align with distDFeInt_v1.01.xsd and MOC 7.0.
+### Phase 3.4: NF-e Distribution Refactoring (Hexagonal Architecture) (Completed)
+- [x] Refactor `SefazCaptureService` to use Hexagonal Architecture.
+- [x] Implement `fetchNfeDistribution` as a clean infra-provider.
+- [x] Implement domain-driven XML processing (zlib, Base64).
+- [x] Implement Zod-based response validation and tipagem forte.
+- [x] Align with distDFeInt_v1.01.xsd and MOC 7.0.
+
+### Phase 3.5: Fiscal Dispatcher & Rate-Limit Governance (Completed)
+- [x] Implement `FiscalDispatchWorker` for background processing.
+- [x] Add `sefazBlockedUntil` governance for rate-limit protection.
+- [x] Implement throttle (3s delay) for automated XML downloads.
+- [x] Add real-time SEFAZ status in UI and API.
+
+### Phase 3.6: Granular RBAC & Multitier User Hierarchy (Upcoming)
+- [ ] Refactor `UserRole` enum (Master, Gerente, Atendente, Coordenador, Comum).
+- [ ] Implement hierarchical monitoring logic (Managers/Coordinators see subordinates).
+- [ ] Implement sector-based visibility for Coordinators.
+- [ ] Update UI gates and RBAC middleware for the five new roles.
 
 ### Phase 4: Advanced Intelligence & OCR (Upcoming)
 - [ ] Implement Gemini 1.5 Flash for PDF DANFE OCR parsing.
