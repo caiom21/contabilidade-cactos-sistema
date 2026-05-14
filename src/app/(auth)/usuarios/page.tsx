@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
-import type { UserRole } from "@prisma/client";
+import { RoleBadge } from "@/components/shared/RoleBadge";
+import type { Role } from "@prisma/client";
 import { PageContainer } from "@/components/layout/PageContainer";
 import {
   Table,
@@ -28,10 +29,12 @@ import { toast } from "sonner";
 import { Loader2, UserPlus, Shield, UserX, UserCheck, Key, Eye, EyeOff, RefreshCw, Copy } from "lucide-react";
 
 const ROLE_LABELS: Record<string, string> = {
+  MASTER: "Master (Dono)",
   ADMIN: "Administrador",
-  MANAGER: "Gerente",
-  COLLABORATOR: "Colaborador",
-  REQUESTER: "Solicitante",
+  GERENTE: "Gerente",
+  COORDENADOR: "Coordenador",
+  USUARIO_COMUM: "Usuário Comum",
+  ATENDE: "Atendente",
 };
 
 const STATUS_LABELS: Record<string, string> = {
@@ -64,7 +67,13 @@ export default function UsuariosPage() {
 
   useEffect(() => {
     if (sessionStatus === "unauthenticated") router.push("/login");
-    if (session?.user?.role && session.user.role !== "ADMIN") router.push("/dashboard");
+    const isAuthorized = session?.user?.role === Role.MASTER || 
+                        session?.user?.role === Role.ADMIN || 
+                        session?.user?.role === Role.GERENTE;
+
+    if (sessionStatus === "authenticated" && !isAuthorized) {
+      router.push("/dashboard");
+    }
     if (sessionStatus === "authenticated") fetchUsers();
   }, [sessionStatus, session]);
 
@@ -156,10 +165,7 @@ export default function UsuariosPage() {
                   </div>
                 </TableCell>
                 <TableCell>
-                  <Badge variant={u.role === "ADMIN" ? "success" : "outline"} className="gap-1">
-                    {u.role === "ADMIN" && <Shield className="w-3 h-3" />}
-                    {ROLE_LABELS[u.role] || u.role}
-                  </Badge>
+                  <RoleBadge role={u.role} />
                 </TableCell>
                 <TableCell>
                   <div className="flex flex-wrap gap-1">

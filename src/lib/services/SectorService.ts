@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/db';
-import { UserRole, UserStatus } from '@prisma/client';
+import { Role, UserStatus } from '@prisma/client';
 
 export class SectorService {
   /**

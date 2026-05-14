@@ -3,7 +3,7 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CreateUserSchema, UpdateUserSchema } from "@/lib/validators/user.schema";
-import { UserRole } from "@prisma/client";
+import { Role } from "@prisma/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -37,7 +37,7 @@ export function UserForm({ user, onSuccess }: UserFormProps) {
       isActive: user.isActive,
       sectorIds: user.sectors?.map((s: any) => s.sectorId) || [],
     } : {
-      role: UserRole.COLLABORATOR,
+      role: Role.USUARIO_COMUM,
       sectorIds: [],
     },
   });
@@ -140,16 +140,18 @@ export function UserForm({ user, onSuccess }: UserFormProps) {
         <Label htmlFor="user-role">Papel / Nível de Acesso</Label>
         <Select
           value={selectedRole}
-          onValueChange={(val) => setValue("role", val as UserRole)}
+          onValueChange={(val) => setValue("role", val as Role)}
         >
           <SelectTrigger className="bg-muted/50 border-input">
             <SelectValue placeholder="Selecione um papel" />
           </SelectTrigger>
           <SelectContent className="bg-card border-border/50">
-            <SelectItem value={UserRole.ADMIN}>Administrador</SelectItem>
-            <SelectItem value={UserRole.MANAGER}>Gerente</SelectItem>
-            <SelectItem value={UserRole.COLLABORATOR}>Colaborador</SelectItem>
-            <SelectItem value={UserRole.REQUESTER}>Solicitante</SelectItem>
+            <SelectItem value={Role.MASTER}>Master (Dono)</SelectItem>
+            <SelectItem value={Role.ADMIN}>Administrador</SelectItem>
+            <SelectItem value={Role.GERENTE}>Gerente</SelectItem>
+            <SelectItem value={Role.COORDENADOR}>Coordenador</SelectItem>
+            <SelectItem value={Role.USUARIO_COMUM}>Usuário Comum</SelectItem>
+            <SelectItem value={Role.ATENDE}>Atendente</SelectItem>
           </SelectContent>
         </Select>
         {errors.role && <p className="text-xs text-destructive">{errors.role.message as string}</p>}

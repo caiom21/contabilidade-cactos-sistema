@@ -27,15 +27,18 @@ export function withAuth<T = Record<string, string | string[]>>(
       const session = await auth();
 
       if (!session?.user) {
-        const hasSecret = !!process.env.AUTH_SECRET;
-        const secretStart = hasSecret ? process.env.AUTH_SECRET?.substring(0, 4) : "NONE";
-        console.warn(`[AUTH] 401 Unauthorized em ${req.nextUrl.pathname}. Secret: ${secretStart}... Session: ${!!session}`);
         return NextResponse.json({ error: "Não autorizado. Sessão expirada ou inválida." }, { status: 401 });
       }
 
-      const role = session.user.role;
+      const { role, tenantId } = session.user;
 
-      // 2. Validação de RBAC
+      // 2. Validação de Tenant (Segurança Crítica)
+      if (!tenantId) {
+        console.error(`[AUTH] 401: Usuário ${session.user.email} sem TenantId associado.`);
+        return NextResponse.json({ error: "Erro de configuração de conta (Missing Tenant)." }, { status: 401 });
+      }
+
+      // 3. Validação de RBAC
       if (!hasPermission(role, action, resource)) {
         console.warn(`[AUTH] 403 Forbidden: Usuário ${session.user.email} (${role}) tentou ${action} ${resource} sem permissão.`);
         return NextResponse.json(
@@ -44,7 +47,7 @@ export function withAuth<T = Record<string, string | string[]>>(
         );
       }
 
-      // 3. Execução do Handler
+      // 4. Execução do Handler
       return await handler(req, ctx, session);
     } catch (error: any) {
       console.error(`[AUTH] Erro interno no wrapper withAuth:`, error);

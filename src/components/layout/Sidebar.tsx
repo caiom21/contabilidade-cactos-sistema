@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useSession } from "next-auth/react";
 import {
   LayoutDashboard,
   FileText,
@@ -11,9 +10,6 @@ import {
   ClipboardList,
   Settings,
   ChevronLeft,
-  Calculator,
-  Briefcase,
-  Shield,
   Layers,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -21,54 +17,65 @@ import { CactusIcon } from "@/components/shared/CactusIcon";
 import { useUIStore } from "@/store/ui.store";
 import { Button } from "@/components/ui/button";
 import { getInitials } from "@/lib/utils/formatters";
+import { useSession } from "next-auth/react";
+import { usePermissions } from "@/hooks/usePermissions";
+import { Role } from "@prisma/client";
 
 const navItems = [
   {
     label: "Dashboard",
     href: "/dashboard",
     icon: LayoutDashboard,
-    roles: ["ADMIN", "MANAGER", "COLLABORATOR"],
+    roles: [Role.MASTER, Role.ADMIN, Role.GERENTE, Role.COORDENADOR, Role.USUARIO_COMUM, Role.ATENDE],
   },
   {
     label: "Documentos",
     href: "/documentos",
     icon: FileText,
-    roles: ["ADMIN", "MANAGER", "COLLABORATOR"],
+    roles: [Role.MASTER, Role.ADMIN, Role.GERENTE, Role.COORDENADOR, Role.USUARIO_COMUM],
   },
   {
     label: "Clientes",
     href: "/clientes",
     icon: Users,
-    roles: ["ADMIN", "MANAGER", "COLLABORATOR"],
+    roles: [Role.MASTER, Role.ADMIN, Role.GERENTE, Role.COORDENADOR, Role.USUARIO_COMUM],
   },
   {
     label: "Demandas",
     href: "/demandas",
     icon: ClipboardList,
-    roles: ["ADMIN", "MANAGER", "COLLABORATOR"],
+    roles: [Role.MASTER, Role.ADMIN, Role.GERENTE, Role.COORDENADOR, Role.USUARIO_COMUM, Role.ATENDE],
   },
   {
     label: "Setores",
     href: "/setores",
     icon: Layers,
-    roles: ["ADMIN"],
+    roles: [Role.MASTER, Role.ADMIN, Role.GERENTE],
   },
   {
     label: "Usuários",
     href: "/usuarios",
     icon: UserCog,
-    roles: ["ADMIN"],
+    roles: [Role.MASTER, Role.ADMIN, Role.GERENTE],
   },
 ];
 
+const ROLE_LABELS: Record<string, string> = {
+  MASTER: "Master",
+  ADMIN: "Administrador",
+  GERENTE: "Gerente",
+  COORDENADOR: "Coordenador",
+  USUARIO_COMUM: "Usuário",
+  ATENDE: "Atendente",
+};
+
 export function Sidebar() {
   const pathname = usePathname();
-  const { data: session } = useSession();
   const { sidebarCollapsed, sidebarMobileOpen, toggleSidebar, closeMobileSidebar } =
     useUIStore();
+  const p = usePermissions();
 
-  const role = session?.user?.role ?? "COLLABORATOR";
-  const allowedNav = navItems.filter((n) => n.roles.includes(role));
+  const allowedNav = navItems.filter((n) => n.roles.includes(p.role));
 
   return (
     <>
@@ -196,13 +203,13 @@ export function Sidebar() {
                 sidebarCollapsed && "lg:justify-center lg:px-0 lg:bg-transparent lg:border-none"
               )}>
                 <div className="flex items-center justify-center w-9 h-9 rounded-full bg-primary/20 text-primary text-xs font-bold shrink-0 border border-primary/20">
-                  {getInitials(session.user.name ?? "U")}
+                   {getInitials(session.user.name ?? "U")}
                 </div>
                 {!sidebarCollapsed && (
                   <div className="min-w-0 flex-1 leading-tight">
                     <p className="text-sm font-semibold truncate text-foreground">{session.user.name}</p>
                     <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-bold mt-0.5">
-                      {role === "ADMIN" ? "Administrador" : role === "MANAGER" ? "Gerente" : role === "COLLABORATOR" ? "Colaborador" : "Solicitante"}
+                      {ROLE_LABELS[p.role] || p.role}
                     </p>
                   </div>
                 )}

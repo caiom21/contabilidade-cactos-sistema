@@ -23,7 +23,7 @@ import {
   Download,
   Upload
 } from "lucide-react";
-import { DemandStatus, UserRole } from "@prisma/client";
+import { DemandStatus, Role } from "@prisma/client";
 import { formatDemandCode, getStatusColor, getStatusLabel } from "@/lib/utils/demand-utils";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -67,7 +67,7 @@ export function DemandDetailsModal({ demandId, isOpen, onClose, onUpdate }: Dema
   const [pendingStatus, setPendingStatus] = useState<DemandStatus | null>(null);
   const { data: session } = useSession();
 
-  const isAdmin = session?.user?.role === UserRole.ADMIN || session?.user?.role === UserRole.MANAGER;
+  const isAdmin = session?.user?.role === Role.MASTER || session?.user?.role === Role.ADMIN || session?.user?.role === Role.GERENTE;
 
   const fetchDemandDetails = useCallback(async (silent = false) => {
     if (!demandId) return;

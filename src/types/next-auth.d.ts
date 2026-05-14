@@ -9,6 +9,7 @@ declare module "next-auth" {
     user: {
       id: string;
       role: Role;
+      tenantId: string;
       mfaEnabled: boolean;
     } & DefaultSession["user"]
   }
@@ -16,6 +17,7 @@ declare module "next-auth" {
   interface User {
     id: string;
     role: Role;
+    tenantId: string;
     mfaEnabled: boolean;
   }
 }
@@ -24,6 +26,7 @@ declare module "next-auth/jwt" {
   interface JWT {
     id: string;
     role: Role;
+    tenantId: string;
     mfaEnabled: boolean;
   }
 }

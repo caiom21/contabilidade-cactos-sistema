@@ -10,11 +10,27 @@ datasource db {
   directUrl = env("DIRECT_URL")
 }
 
+model Tenant {
+  id          String   @id @default(uuid()) @db.Uuid
+  name        String   @db.VarChar(100)
+  slug        String   @unique @db.VarChar(100)
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  users       User[]
+  clients     Client[]
+  sectors     Sector[]
+  demands     Demand[]
+
+  @@map("tenants")
+}
+
 model User {
   email                String                      @unique
   passwordHash         String                      @map("password_hash")
   name                 String
-  role                 UserRole                    @default(COLLABORATOR)
+  role                 Role                        @default(USUARIO_COMUM)
   status               UserStatus                  @default(OFFLINE)
   isActive             Boolean                     @default(true) @map("is_active")
   mfaEnabled           Boolean                     @default(false) @map("mfa_enabled")
@@ -23,6 +39,21 @@ model User {
   updatedAt            DateTime                    @updatedAt @map("updated_at")
   lastLoginAt          DateTime?                   @map("last_login_at")
   id                   String                      @id @default(uuid()) @db.Uuid
+  
+  // ========== HIERARQUIA DIRETA ==========
+  reportsToId          String?                     @map("reports_to_id") @db.Uuid
+  reportsTo            User?                       @relation("UserHierarchy", fields: [reportsToId], references: [id])
+  subordinates         User[]                      @relation("UserHierarchy")
+  
+  // ========== TENANT ==========
+  tenantId             String                      @map("tenant_id") @db.Uuid
+  tenant               Tenant                      @relation(fields: [tenantId], references: [id])
+
+  // ========== AUDIT / CREATION ==========
+  createdById          String?                     @map("created_by_id") @db.Uuid
+  createdBy            User?                       @relation("UserCreator", fields: [createdById], references: [id])
+  createdUsers         User[]                      @relation("UserCreator")
+
   auditLogs            AuditLog[]
   approvedCalculations CalculationSheet[]          @relation("CalcApprovedBy")
   createdCalculations  CalculationSheet[]          @relation("CalcCreatedBy")
@@ -40,8 +71,11 @@ model User {
   grantedPermissions   UserPermission[]            @relation("PermissionGrantedBy")
   permissions          UserPermission[]            @relation("PermissionUser")
   sectors              UserSector[]
+  coordinatedSectors   SectorCoordinator[]
   responsibleDemands   Demand[]                    @relation("DemandResponsibles")
 
+  @@index([tenantId, role])
+  @@index([reportsToId])
   @@map("users")
 }
 
@@ -74,6 +108,11 @@ model Client {
   updatedAt            DateTime                    @updatedAt @map("updated_at")
   id                   String                      @id @default(uuid()) @db.Uuid
   responsibleUserId    String                      @map("responsible_user_id") @db.Uuid
+  
+  // ========== TENANT ==========
+  tenantId             String                      @map("tenant_id") @db.Uuid
+  tenant               Tenant                      @relation(fields: [tenantId], references: [id])
+
   extraMetadata        Json?                       @default("{}") @map("extra_metadata")
   /// @since v9.0 - Systax Integration
   cnae                 String?                     @db.VarChar(7)
@@ -208,13 +247,22 @@ model ClientPortfolio {
 model Sector {
   id          String            @id @default(uuid()) @db.Uuid
   name        String            @db.VarChar(100)
+  slug        String            @db.VarChar(100)
   description String?
+  isActive    Boolean           @default(true) @map("is_active")
   createdAt   DateTime          @default(now()) @map("created_at")
   updatedAt   DateTime          @updatedAt @map("updated_at")
+  
+  // ========== TENANT ==========
+  tenantId    String            @map("tenant_id") @db.Uuid
+  tenant      Tenant            @relation(fields: [tenantId], references: [id])
+
   portfolios  ClientPortfolio[]
   demands     Demand[]
   users       UserSector[]
+  coordinators SectorCoordinator[]
 
+  @@unique([tenantId, slug])
   @@map("sectors")
 }
 
@@ -222,12 +270,27 @@ model UserSector {
   id        String   @id @default(uuid()) @db.Uuid
   userId    String   @map("user_id") @db.Uuid
   sectorId  String   @map("sector_id") @db.Uuid
+  isPrimary Boolean  @default(false) @map("is_primary")
   createdAt DateTime @default(now()) @map("created_at")
   sector    Sector   @relation(fields: [sectorId], references: [id], onDelete: Cascade)
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, sectorId])
   @@map("user_sectors")
+}
+
+model SectorCoordinator {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  sectorId  String   @map("sector_id") @db.Uuid
+  assignedAt DateTime @default(now()) @map("assigned_at")
+  assignedBy String?  @map("assigned_by") @db.Uuid
+  
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sector    Sector   @relation(fields: [sectorId], references: [id], onDelete: Cascade)
+  
+  @@unique([userId, sectorId])
+  @@map("sector_coordinators")
 }
 
 model PortfolioMember {
@@ -675,6 +738,11 @@ model Demand {
   requesterId          String             @map("requester_id") @db.Uuid
   clientId             String             @map("client_id") @db.Uuid
   sectorId             String             @map("sector_id") @db.Uuid
+  
+  // ========== TENANT ==========
+  tenantId             String             @map("tenant_id") @db.Uuid
+  tenant               Tenant             @relation(fields: [tenantId], references: [id])
+
   completionNotes      String?            @map("completion_notes")
   attachments          DemandAttachment[]
   linkedDocuments      DemandDocument[]
@@ -687,6 +755,7 @@ model Demand {
   @@index([status])
   @@index([sectorId])
   @@index([clientId])
+  @@index([tenantId])
   @@map("demands")
 }
 
@@ -732,11 +801,13 @@ model DemandAttachment {
   @@map("demand_attachments")
 }
 
-enum UserRole {
+enum Role {
+  MASTER
   ADMIN
-  MANAGER
-  COLLABORATOR
-  REQUESTER
+  GERENTE
+  COORDENADOR
+  USUARIO_COMUM
+  ATENDE
 }
 
 enum UserStatus {

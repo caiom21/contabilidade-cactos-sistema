@@ -1,77 +1,40 @@
-import { UserRole } from "@prisma/client";
+import { Role } from "@prisma/client";
+import { ROLE_PERMISSIONS, Action as MatrixAction, Resource as MatrixResource } from "@/lib/permissions/permission-matrix";
+import { ROLE_HIERARCHY_LEVEL } from "@/lib/permissions/hierarchy-rules";
 
-// Actions and Resources (v11.2 — Sector-based RBAC)
-export type Action = "CREATE" | "READ" | "UPDATE" | "DELETE" | "DOWNLOAD" | "APPROVE" | "MANAGE" | "ALL";
-export type Resource =
-  | "CLIENT"
-  | "USER"
-  | "DOCUMENT"
-  | "AUDIT"
-  | "AUDIT_LOG"
-  | "DASHBOARD"
-  | "PORTFOLIO"
-  | "SECTOR"
-  | "CATEGORY"
-  | "CALCULATION"
-  | "TAX_RULE"
-  | "PERMISSION"
-  | "DEMAND"
-  | "SEFAZ"
-  | "ALL";
-
-// Permissions structured by role
-type Permissions = {
-  [K in UserRole]: {
-    [R in Resource]?: Action[];
-  };
-};
-
-const ROLE_PERMISSIONS: Permissions = {
-  ADMIN: {
-    ALL: ["ALL"],
-  },
-  MANAGER: {
-    CLIENT: ["CREATE", "READ", "UPDATE"],
-    DOCUMENT: ["CREATE", "READ", "UPDATE", "DOWNLOAD"],
-    DASHBOARD: ["READ"],
-    USER: ["READ"],
-    PORTFOLIO: ["READ", "MANAGE"],
-    SECTOR: ["READ"],
-    CATEGORY: ["READ"],
-    CALCULATION: ["CREATE", "READ", "UPDATE", "APPROVE"],
-    TAX_RULE: ["READ"],
-    DEMAND: ["CREATE", "READ", "UPDATE"],
-  },
-  COLLABORATOR: {
-    CLIENT: ["READ"],
-    DOCUMENT: ["READ", "DOWNLOAD", "UPDATE"],
-    DASHBOARD: ["READ"],
-    PORTFOLIO: ["READ"],
-    CATEGORY: ["READ"],
-    CALCULATION: ["READ"],
-    TAX_RULE: ["READ"],
-    DEMAND: ["READ", "UPDATE"],
-  },
-  REQUESTER: {
-    CLIENT: ["READ"],
-    DOCUMENT: ["CREATE", "READ"],
-    DASHBOARD: ["READ"],
-    DEMAND: ["CREATE", "READ"],
-  },
-};
+export type Action = MatrixAction | "ALL" | "APPROVE";
+export type Resource = MatrixResource | "DASHBOARD" | "PORTFOLIO" | "CATEGORY" | "CALCULATION" | "TAX_RULE" | "PERMISSION" | "SEFAZ" | "ALL";
 
 /**
- * Centralized RBAC permission check.
+ * Verificação centralizada de permissões RBAC.
  */
 export function hasPermission(
-  role: UserRole,
+  role: Role,
   action: Action,
   resource: Resource
 ): boolean {
-  if (role === "ADMIN") return true;
+  // MASTER e ADMIN têm acesso total em runtime (isento de checagem granular por enquanto)
+  if (role === Role.MASTER || role === Role.ADMIN) return true;
 
-  const allowedActions = ROLE_PERMISSIONS[role]?.[resource];
-  if (!allowedActions) return false;
+  // Busca na matriz de permissões
+  // Nota: Mapeamento de recursos legado se necessário
+  const matrixResource = resource as MatrixResource;
+  const permissions = ROLE_PERMISSIONS[role];
+  
+  if (!permissions) return false;
 
-  return allowedActions.includes("ALL") || allowedActions.includes(action);
+  const resourcePerms = permissions.find(p => p.resource === matrixResource);
+  if (!resourcePerms) {
+    // Fallback para recursos não mapeados na matriz ainda
+    return false;
+  }
+
+  return resourcePerms.actions.includes(action as MatrixAction);
+}
+
+/**
+ * Utilitário para verificar se o papel atual é superior ou igual ao solicitado.
+ */
+export function isAtLeast(currentRole: Role, targetRole: Role): boolean {
+  return ROLE_HIERARCHY_LEVEL[currentRole] <= ROLE_HIERARCHY_LEVEL[targetRole];
 }

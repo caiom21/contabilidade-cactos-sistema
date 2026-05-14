@@ -1,18 +1,18 @@
-import { prisma } from "../src/lib/db/index";
+import { PrismaClient } from "@prisma/client";
 
-async function testDB() {
-  console.log("Listing clients with certificates...");
+const prisma = new PrismaClient();
+
+async function main() {
+  console.log("Testing connection...");
   try {
-    const clients = await prisma.client.findMany({
-      where: { digitalCertificate: { isNot: null } },
-      select: { id: true, cnpj: true, nomeRazaoSocial: true }
-    });
-    console.log('Clients:', JSON.stringify(clients, null, 2));
+    const userCount = await prisma.user.count();
+    console.log("Connection OK! User count:", userCount);
   } catch (error) {
-    console.error("Failed:", error);
+    console.error("Connection failed!");
+    console.error(error);
   } finally {
     await prisma.$disconnect();
   }
 }
 
-testDB();
+main();

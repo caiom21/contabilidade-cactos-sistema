@@ -1,64 +1,19 @@
 # Coding Conventions
 
-**Analysis Date:** 2026-05-06
+## Language & Formatting
+- **Language**: English for code (variables, functions, comments), Portuguese for UI labels and GSD documentation.
+- **Formatting**: Prettier + ESLint (Standard Next.js rules).
 
-## Naming Patterns
+## Best Practices
+- **SOLID**: Strict adherence to SOLID principles, especially in the `tax-engine` and `capture` modules.
+- **Zod Schemas**: Every API input and form must be validated with Zod.
+- **Clean Code**: Meaningful names, small functions, and clear separation of concerns.
 
-**Files:**
-- React Components: PascalCase (`Sidebar.tsx`).
-- Services: PascalCase (`SectorService.ts`).
-- Utility modules: camelCase (`money.ts`).
-- Types: camelCase or kebab-case (`rbac.ts`, `auth.d.ts`).
-
-**Functions:**
-- camelCase: `calculateTax`, `formatCurrency`.
-
-**Variables:**
-- camelCase: `userRole`, `clientPortfolio`.
-- Constants: UPPER_SNAKE_CASE: `DEFAULT_TTL`.
-
-**Types/Interfaces:**
-- PascalCase: `UserRole`, `Action`, `Resource`.
-
-## Code Style
-
-**Formatting:**
-- Prettier (configured in `package.json` and `.prettierrc` if present).
-
-**Linting:**
-- ESLint with Next.js core-web-vitals and TypeScript extensions.
-- Config: `eslint.config.mjs`.
-
-## Import Organization
-
-**Order:**
-1. React and Next.js core.
-2. External packages (`lucide-react`, `zod`).
-3. Internal path aliases (`@/lib/...`, `@/components/...`).
-4. Relative imports (`./types`).
-
-**Path Aliases:**
-- `@/*` -> `src/*`
+## Multi-tenant & RBAC
+- **Always filter by Tenant**: Queries must include `tenantId`.
+- **Use `withAuth`**: All API routes must use the `withAuth` wrapper.
+- **Permission checks**: Use `hasPermission` or `usePermissions` hook instead of hardcoding roles where possible.
 
 ## Error Handling
-
-**Patterns:**
-- **Zod for Inputs**: All API request bodies and form inputs must be validated by a schema.
-- **Try-Catch in Services**: Services catch low-level errors and throw descriptive domain errors.
-- **withAuth Wrapper**: Centralized authorization error handling.
-
-## Logging
-
-**Framework:** Custom `AuditLog` model for user-facing audit trails.
-
-**Patterns:**
-- Important mutations (CREATE, UPDATE, DELETE) should log an `AuditLog` entry.
-
-## Module Design
-
-**Exports:**
-- Named exports preferred over default exports for Services and Types to improve IDE discovery and refactoring safety.
-
----
-
-*Convention analysis: 2026-05-06*
+- **Toast Notifications**: Use `sonner` for UI feedback.
+- **Audit Logs**: Critical actions (Login, Create, Delete, Manifest) must be logged via `createAuditLog`.

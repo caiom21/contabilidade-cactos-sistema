@@ -4,14 +4,30 @@ import { withAuth } from "@/lib/auth/withAuth";
 import { CreateUserSchema } from "@/lib/validators/user.schema";
 import { hashPassword } from "@/lib/auth/password";
 import { createAuditLog } from "@/lib/db/audit";
+import { Role } from "@prisma/client";
 
 // GET /api/users
-export const GET = withAuth("READ", "USER", async (req, ctx, _session) => {
+export const GET = withAuth("READ", "USER", async (req, ctx, session) => {
   try {
     const { prisma } = await import("@/lib/db");
-    const isAdmin = _session.user.role === "ADMIN" || _session.user.role === ("admin" as any); // Double check case sensitivity if needed, but normally it's uppercase ADMIN
+    const { role, tenantId, id: actorId } = session.user;
+
+    // Filtro base: SEMPRE isolar por Tenant
+    const where: any = { tenantId };
+
+    // Se for GERENTE ou inferior, aplicar filtros hierárquicos adicionais
+    if (role === Role.GERENTE) {
+      where.OR = [
+        { reportsToId: actorId }, // Quem reporta diretamente ao gerente
+        { role: { in: [Role.COORDENADOR, Role.USUARIO_COMUM, Role.ATENDE] } } // Papéis inferiores
+      ];
+    } else if (role !== Role.MASTER && role !== Role.ADMIN) {
+      // Outros papéis vêem apenas eles mesmos por padrão (ou nada, dependendo da regra de negócio)
+      where.id = actorId;
+    }
 
     const users = await prisma.user.findMany({
+      where,
       orderBy: { createdAt: "desc" },
       select: {
         id: true,
@@ -20,7 +36,7 @@ export const GET = withAuth("READ", "USER", async (req, ctx, _session) => {
         role: true,
         isActive: true,
         mfaEnabled: true,
-        mfaSecret: isAdmin, // Only include if admin
+        mfaSecret: role === Role.MASTER, // Apenas MASTER vê segredos de outros para suporte
         lastLoginAt: true,
         createdAt: true,
       },
@@ -46,6 +62,7 @@ export const POST = withAuth("CREATE", "USER", async (req, ctx, session) => {
 
     const { email, name, password, role } = validation.data;
     const { prisma } = await import("@/lib/db");
+    const { tenantId, id: creatorId } = session.user;
 
     // Check if email exists
     const existing = await prisma.user.findUnique({ where: { email } });
@@ -60,8 +77,12 @@ export const POST = withAuth("CREATE", "USER", async (req, ctx, session) => {
         email,
         name,
         passwordHash,
-        role,
+        role: role as Role,
+        tenantId, // Injetar tenantId da sessão
         isActive: true,
+        createdById: creatorId,
+        // Por padrão, se for um Gerente criando, o novo usuário reporta a ele
+        reportsToId: session.user.role === Role.GERENTE ? creatorId : null,
       },
       select: {
         id: true,
