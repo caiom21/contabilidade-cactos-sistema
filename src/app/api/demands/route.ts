@@ -4,7 +4,7 @@ import { DemandService } from '@/lib/services/DemandService';
 import { DemandStatus } from '@prisma/client';
 import { prisma } from '@/lib/db';
 
-export const GET = withAuth("READ", "DEMAND", async (req, ctx, session) => {
+export const GET = withAuth("READ", "DEMANDS", async (req, ctx, session) => {
   const { searchParams } = new URL(req.url);
   const status = searchParams.get('status') as DemandStatus | undefined;
   const sectorId = searchParams.get('sectorId') || undefined;
@@ -38,7 +38,7 @@ export const GET = withAuth("READ", "DEMAND", async (req, ctx, session) => {
 });
 
 // POST /api/demands
-export const POST = withAuth("CREATE", "DEMAND", async (req, ctx, session) => {
+export const POST = withAuth("CREATE", "DEMANDS", async (req, ctx, session) => {
   try {
     const body = await req.json();
     let responsibleIds = body.responsibleIds || [];

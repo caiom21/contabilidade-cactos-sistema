@@ -12,7 +12,8 @@ import {
   Loader2,
   Filter,
   Paperclip,
-  Sparkles
+  Sparkles,
+  Plus
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -21,6 +22,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { DemandDetailsModal } from "@/components/demands/DemandDetailsModal";
+import { CreateDemandModal } from "@/components/demands/CreateDemandModal";
 import { getStatusColor, getStatusLabel } from "@/lib/utils/demand-utils";
 
 const DemandCard = memo(({ demand, onClick }: { demand: any, onClick: () => void }) => {
@@ -103,6 +105,8 @@ export default function UserDemandDashboard() {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedDemandId, setSelectedDemandId] = useState<string | null>(null);
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [sectors, setSectors] = useState<any[]>([]);
 
   const fetchDemands = useCallback(async (silent = false) => {
     if (!session?.user?.id) return;
@@ -117,9 +121,19 @@ export default function UserDemandDashboard() {
     }
   }, [session?.user?.id]);
 
+  const fetchSectors = useCallback(async () => {
+    try {
+      const res = await fetch("/api/admin/sectors");
+      if (res.ok) setSectors(await res.json());
+    } catch (error) {
+      console.error("Error fetching sectors", error);
+    }
+  }, []);
+
   useEffect(() => {
     fetchDemands();
-  }, [fetchDemands]);
+    fetchSectors();
+  }, [fetchDemands, fetchSectors]);
 
   const handleUpdate = useCallback(() => {
     fetchDemands(true);
@@ -182,8 +196,19 @@ export default function UserDemandDashboard() {
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
-          <Button variant="outline" size="icon" className="h-12 w-12 border-border/40 bg-card/40 rounded-2xl hover:bg-accent/10 hover:text-accent transition-all">
+          <Button 
+            variant="outline" 
+            size="icon" 
+            className="h-12 w-12 border-border/40 bg-card/40 rounded-2xl hover:bg-accent/10 hover:text-accent transition-all"
+          >
             <Filter className="w-4 h-4" />
+          </Button>
+
+          <Button 
+            onClick={() => setIsCreateModalOpen(true)}
+            className="h-12 px-6 bg-accent text-accent-foreground hover:bg-accent/90 rounded-2xl shadow-lg shadow-accent/20 gap-2 font-black uppercase tracking-widest text-[10px] active:scale-95 transition-all ml-2"
+          >
+            <Plus className="w-4 h-4" /> Nova Demanda
           </Button>
         </div>
       </header>
@@ -216,6 +241,13 @@ export default function UserDemandDashboard() {
         isOpen={!!selectedDemandId}
         onClose={handleCloseDetails}
         onUpdate={handleUpdate}
+      />
+
+      <CreateDemandModal 
+        isOpen={isCreateModalOpen}
+        onClose={() => setIsCreateModalOpen(false)}
+        onSuccess={handleUpdate}
+        sectors={sectors}
       />
     </div>
   );

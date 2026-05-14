@@ -8,7 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { toast } from "sonner";
 import { 
   Loader2, 
@@ -21,9 +22,6 @@ import {
   ArrowLeft,
 } from "lucide-react";
 import { usePermissions } from "@/hooks/usePermissions";
-import { DemandList } from "@/components/demands/DemandList";
-import { CreateDemandModal } from "@/components/demands/CreateDemandModal";
-import { DemandDetailsModal } from "@/components/demands/DemandDetailsModal";
 import { SectorPortfolioManager } from "@/components/sectors/SectorPortfolioManager";
 import { SectorMemberManager } from "@/components/sectors/SectorMemberManager";
 
@@ -31,13 +29,9 @@ export default function SetoresPage() {
   const { data: session, status: sessionStatus } = useSession();
   const router = useRouter();
   const [sectors, setSectors] = useState<any[]>([]);
-  const [demands, setDemands] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [newSectorName, setNewSectorName] = useState("");
   const [isCreating, setIsCreating] = useState(false);
-  const [isDemandModalOpen, setIsDemandModalOpen] = useState(false);
-  const [selectedDemandId, setSelectedDemandId] = useState<string | null>(null);
-  const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const [selectedSector, setSelectedSector] = useState<any | null>(null);
   const [viewMode, setViewMode] = useState<"list" | "details">("list");
 
@@ -51,21 +45,11 @@ export default function SetoresPage() {
     }
   }, []);
 
-  const fetchDemands = useCallback(async () => {
-    try {
-      const res = await fetch("/api/demands");
-      const data = await res.json();
-      if (res.ok) setDemands(data);
-    } catch (error) {
-      toast.error("Erro ao carregar demandas");
-    }
-  }, []);
-
   const initData = useCallback(async () => {
     setLoading(true);
-    await Promise.all([fetchSectors(), fetchDemands()]);
+    await fetchSectors();
     setLoading(false);
-  }, [fetchSectors, fetchDemands]);
+  }, [fetchSectors]);
 
   const handleGerenciar = useCallback(async (id: string) => {
     setLoading(true);
@@ -139,22 +123,10 @@ export default function SetoresPage() {
 
   return (
     <PageContainer
-      title="Gestão de Setores & Demandas"
-      description="Controle a estrutura organizacional e o fluxo de trabalho dos clientes."
+      title="Gestão de Estrutura"
+      description="Controle os setores operacionais, carteiras e membros da organização."
     >
-      <Tabs defaultValue="setores" className="space-y-6">
-        <TabsList className="bg-card/30 border-border/40 p-1">
-          <TabsTrigger value="setores" className="data-[state=active]:bg-accent data-[state=active]:text-accent-foreground">
-            <Layers className="w-4 h-4 mr-2" />
-            Setores
-          </TabsTrigger>
-          <TabsTrigger value="demandas" className="data-[state=active]:bg-accent data-[state=active]:text-accent-foreground">
-            <Briefcase className="w-4 h-4 mr-2" />
-            Demandas
-          </TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="setores" className="space-y-6">
+      <div className="space-y-6">
           {viewMode === "list" ? (
             <>
               <Card className="bg-card/30 backdrop-blur-md border-border/50 overflow-hidden relative group">
@@ -279,43 +251,8 @@ export default function SetoresPage() {
                 />
               </div>
             </div>
-          )}
-        </TabsContent>
-
-        <TabsContent value="demandas" className="space-y-6">
-          <div className="flex justify-between items-center">
-            <div className="space-y-1">
-              <h3 className="text-xl font-bold">Fluxo de Demandas</h3>
-              <p className="text-sm text-muted-foreground">Gerencie as tarefas e prazos dos seus setores.</p>
-            </div>
-            <Button 
-              onClick={() => setIsDemandModalOpen(true)}
-              className="bg-accent text-accent-foreground hover:bg-accent/80 gap-2"
-            >
-              <Plus className="w-4 h-4" /> Nova Demanda
-            </Button>
-          </div>
-
-          <DemandList 
-            demands={demands} 
-            onViewDetails={handleViewDetails} 
-          />
-        </TabsContent>
-      </Tabs>
-
-      <CreateDemandModal 
-        isOpen={isDemandModalOpen}
-        onClose={() => setIsDemandModalOpen(false)}
-        onSuccess={fetchDemands}
-        sectors={sectors}
-      />
-
-      <DemandDetailsModal
-        demandId={selectedDemandId}
-        isOpen={isDetailsOpen}
-        onClose={() => setIsDetailsOpen(false)}
-        onUpdate={fetchDemands}
-      />
+        </div>
+      </div>
     </PageContainer>
   );
 }
