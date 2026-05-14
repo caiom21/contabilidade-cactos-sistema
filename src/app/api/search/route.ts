@@ -54,7 +54,7 @@ export const GET = withAuth("READ", "USER", async (req, ctx, session) => {
 
     // 4. Buscar Usuários (Somente se tiver permissão de leitura de usuários)
     let users: any[] = [];
-    if (session.user.role === "ADMIN") {
+    if (session.user.role === "MASTER" || session.user.role === "ADMIN") {
       users = await prisma.user.findMany({
         where: {
           isActive: true,

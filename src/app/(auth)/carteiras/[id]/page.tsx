@@ -126,7 +126,7 @@ export default function PortfolioDetailPage({ params }: { params: Promise<{ id: 
   }, [isUuid, router]);
 
   const { data: session, status } = useSession();
-  const isAdmin = session?.user?.role === "ADMIN";
+  const isAdmin = session?.user?.role === "MASTER" || session?.user?.role === "ADMIN";
 
   const [portfolio, setPortfolio] = useState<PortfolioDetail | null>(null);
   const [loading, setLoading] = useState(true);

@@ -26,7 +26,7 @@ export default function DocumentosPage() {
   const { data: session } = useSession();
 
   const role = session?.user?.role ?? "AUXILIARY";
-  const canDelete = role === "ADMIN" || role === "ACCOUNTANT";
+  const canDelete = role === "MASTER" || role === "ADMIN" || role === "ACCOUNTANT";
 
   const queryKey = ["documents", filters];
 

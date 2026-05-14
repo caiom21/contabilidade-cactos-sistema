@@ -16,8 +16,8 @@ export async function getPortfoliosForUser(userId: string) {
 
   if (!user) return [];
 
-  // ADMIN vê todos
-  if (user.role === "ADMIN") {
+  // MASTER e ADMIN vêem todos os portfólios do Tenant
+  if (user.role === "MASTER" || user.role === "ADMIN") {
     return prisma.clientPortfolio.findMany({
       where: { isActive: true },
       include: {
@@ -75,8 +75,8 @@ export async function getAccessibleClientIds(userId: string): Promise<string[]> 
 
   if (!user) return [];
 
-  // ADMIN acessa todos
-  if (user.role === "ADMIN") {
+  // MASTER e ADMIN acessam todos os clientes do Tenant
+  if (user.role === "MASTER" || user.role === "ADMIN") {
     const allClients = await prisma.client.findMany({
       where: { isActive: true },
       select: { id: true },
@@ -139,7 +139,7 @@ export async function userIsLeadForClient(userId: string, clientId: string): Pro
   });
 
   if (!user) return false;
-  if (user.role === "ADMIN") return true;
+  if (user.role === "MASTER" || user.role === "ADMIN") return true;
 
   const userSectorIds = user.sectors.map(s => s.sectorId);
 

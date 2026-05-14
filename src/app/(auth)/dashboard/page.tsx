@@ -32,11 +32,11 @@ async function getDashboardStats(userId: string) {
   
   if (accessibleClientIds.length === 0) {
     return {
-      totalDocuments: 0,
-      totalClients: 0,
-      expiringCount: 0,
-      inDayPercentage: 100,
-      documentsByCategory: [],
+      total: 0,
+      clients: 0,
+      expiring: 0,
+      inDay: 100,
+      autoDrafts: 0,
       expiringDocuments: [],
       compliance: [],
       overdueSummary: [],

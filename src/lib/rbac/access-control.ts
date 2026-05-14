@@ -51,7 +51,8 @@ export async function userCanAccessClient(
   }
 
   // 2. ADMIN acessa tudo
-  if (user.role === "ADMIN") {
+  // MASTER e ADMIN têm acesso total
+  if (user.role === "MASTER" || user.role === "ADMIN") {
     setCache(cacheKey, true);
     return true;
   }
@@ -137,7 +138,7 @@ export async function checkDocumentPermission(
   }
 
   // ADMIN pode tudo
-  if (user.role === "ADMIN") {
+  if (user.role === "MASTER" || user.role === "ADMIN") {
     setCache(cacheKey, true);
     return true;
   }

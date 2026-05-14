@@ -43,7 +43,7 @@ export const GET = withAuth("READ", "PORTFOLIO", async (req, ctx, session) => {
     }
 
     // RBAC: Verificação de acesso
-    const isAdmin = session.user.role === "ADMIN";
+    const isAdmin = session.user.role === "MASTER" || session.user.role === "ADMIN";
     const isOwner = portfolio.ownerUserId === session.user.id;
     const isMember = portfolio.members.some(m => m.userId === session.user.id);
 

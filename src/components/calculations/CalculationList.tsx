@@ -88,7 +88,7 @@ export function CalculationList({ clientId }: CalculationListProps) {
     }
   }
 
-  const canApprove = session?.user?.role === "ADMIN" || session?.user?.role === "ACCOUNTANT";
+  const canApprove = session?.user?.role === "MASTER" || session?.user?.role === "ADMIN" || session?.user?.role === "ACCOUNTANT";
 
   if (isLoading) {
     return (
