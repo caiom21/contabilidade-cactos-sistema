@@ -8,6 +8,7 @@
 - `src/application/`: Application services, use cases, and orchestrators.
 - `src/infrastructure/`: Adapters for external services (Prisma, SEFAZ, APIs).
 - `src/components/`: React components organized by feature (e.g., `clients/`, `demands/`).
+    - demand_assignees (Pivot table for acceptance lifecycle)
     - `ui/`: Shared base components (Shadcn).
     - `shared/`: High-level reusable components.
 - `src/lib/`: Internal libraries and specialized utilities.

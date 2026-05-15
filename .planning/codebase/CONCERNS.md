@@ -11,5 +11,5 @@
 - **Database Indexing**: As the multi-tenant data grows, indexes on `tenantId` + `resourceId` need optimization.
 
 ## Future Considerations
-- **Global MASTER role**: Currently, MASTER is per-tenant; a global "System Admin" level might be needed for SaaS management.
+- **Global MASTER role**: Currently, MASTER visibility is being globalized; a global "System Admin" level might be needed for SaaS management.
 - **API Rate Limiting**: SEFAZ 656 errors (Usage Limit) are mitigated but not fully eliminated; more advanced governance is needed.
