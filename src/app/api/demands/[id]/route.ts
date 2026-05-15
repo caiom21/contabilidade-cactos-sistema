@@ -14,8 +14,12 @@ export const GET = withAuth("READ", "DEMAND", async (req, { params }) => {
         requester: {
           select: { id: true, name: true, email: true },
         },
-        responsibles: {
-          select: { id: true, name: true, email: true },
+        assignees: {
+          include: {
+            user: {
+              select: { id: true, name: true, email: true },
+            }
+          }
         },
         history: {
           include: { 

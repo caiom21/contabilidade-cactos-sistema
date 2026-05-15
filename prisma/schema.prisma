@@ -72,7 +72,7 @@ model User {
   permissions          UserPermission[]            @relation("PermissionUser")
   sectors              UserSector[]
   coordinatedSectors   SectorCoordinator[]
-  responsibleDemands   Demand[]                    @relation("DemandResponsibles")
+  demandAssignments    DemandAssignee[]
 
   @@index([tenantId, role])
   @@index([reportsToId])
@@ -744,13 +744,16 @@ model Demand {
   tenant               Tenant             @relation(fields: [tenantId], references: [id])
 
   completionNotes      String?            @map("completion_notes")
+  firstAcceptedAt      DateTime?          @map("first_accepted_at") @db.Timestamptz(6)
+  firstAcceptedById    String?            @map("first_accepted_by_id") @db.Uuid
+  
   attachments          DemandAttachment[]
   linkedDocuments      DemandDocument[]
   history              DemandHistory[]
+  assignees            DemandAssignee[]
   client               Client             @relation(fields: [clientId], references: [id])
   requester            User               @relation("DemandRequester", fields: [requesterId], references: [id])
   sector               Sector             @relation(fields: [sectorId], references: [id])
-  responsibles         User[]             @relation("DemandResponsibles")
 
   @@index([status])
   @@index([sectorId])
@@ -799,6 +802,25 @@ model DemandAttachment {
   demand       Demand   @relation(fields: [demandId], references: [id], onDelete: Cascade)
 
   @@map("demand_attachments")
+}
+
+model DemandAssignee {
+  id                   String    @id @default(uuid()) @db.Uuid
+  demandId             String    @map("demand_id") @db.Uuid
+  userId               String    @map("user_id") @db.Uuid
+  
+  acceptedAt           DateTime? @map("accepted_at") @db.Timestamptz(6)
+  acceptedById         String?   @map("accepted_by_id") @db.Uuid
+  scheduledConclusion  DateTime? @map("scheduled_conclusion") @db.Timestamptz(6)
+  
+  assignedAt           DateTime  @default(now()) @map("assigned_at") @db.Timestamptz(6)
+  assignedById         String?   @map("assigned_by_id") @db.Uuid
+  
+  demand               Demand    @relation(fields: [demandId], references: [id], onDelete: Cascade)
+  user                 User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([demandId, userId])
+  @@map("demand_assignees")
 }
 
 enum Role {

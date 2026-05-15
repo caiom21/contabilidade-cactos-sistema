@@ -55,16 +55,19 @@ const DemandRow = memo(({ demand, onViewDetails }: { demand: any, onViewDetails:
       </TableCell>
       <TableCell>
         <div className="flex -space-x-2">
-          {demand.responsibles.map((user: any) => (
+          {demand.assignees?.map((assignment: any) => (
             <div 
-              key={user.id} 
-              className="w-7 h-7 rounded-full border-2 border-background bg-accent/10 flex items-center justify-center ring-1 ring-white/5"
-              title={user.name}
+              key={assignment.id} 
+              className={cn(
+                "w-7 h-7 rounded-full border-2 border-background flex items-center justify-center ring-1 ring-white/5",
+                assignment.acceptedAt ? "bg-green-500/10 text-green-500" : "bg-accent/10 text-accent"
+              )}
+              title={`${assignment.user.name} (${assignment.acceptedAt ? 'Aceito' : 'Pendente'})`}
             >
-              <User className="w-3 h-3 text-accent" />
+              <User className="w-3 h-3" />
             </div>
           ))}
-          {demand.responsibles.length === 0 && (
+          {(!demand.assignees || demand.assignees.length === 0) && (
             <span className="text-[10px] text-muted-foreground/60 italic font-medium">Sem atribuição</span>
           )}
         </div>

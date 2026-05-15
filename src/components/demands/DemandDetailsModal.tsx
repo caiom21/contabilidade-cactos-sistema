@@ -32,6 +32,10 @@ import { toast } from "sonner";
 import { Textarea } from "@/components/ui/textarea";
 import { useSession } from "next-auth/react";
 import { uploadDocument, DEMAND_ATTACHMENTS_BUCKET } from "@/lib/storage";
+import { AcceptDemandModal } from "./AcceptDemandModal";
+import { canPerformDemandAction, DemandAction } from "@/lib/utils/demand-permissions";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { Info } from "lucide-react";
 
 interface DemandDetailsModalProps {
   demandId: string | null;
@@ -65,9 +69,23 @@ export function DemandDetailsModal({ demandId, isOpen, onClose, onUpdate }: Dema
   const [notes, setNotes] = useState("");
   const [showNotesField, setShowNotesField] = useState(false);
   const [pendingStatus, setPendingStatus] = useState<DemandStatus | null>(null);
+  const [isAcceptModalOpen, setIsAcceptModalOpen] = useState(false);
   const { data: session } = useSession();
 
   const isAdmin = session?.user?.role === Role.MASTER || session?.user?.role === Role.ADMIN || session?.user?.role === Role.GERENTE;
+
+  const checkPermission = useCallback((action: DemandAction) => {
+    if (!demand || !session?.user) return { allowed: false };
+    
+    const userAssignment = demand.assignees?.find((a: any) => a.userId === session.user.id);
+    
+    return canPerformDemandAction(action, {
+      status: demand.status,
+      userRole: session.user.role as Role,
+      isAssignee: !!userAssignment,
+      hasAccepted: !!userAssignment?.acceptedAt
+    });
+  }, [demand, session?.user]);
 
   const fetchDemandDetails = useCallback(async (silent = false) => {
     if (!demandId) return;
@@ -217,23 +235,71 @@ export function DemandDetailsModal({ demandId, isOpen, onClose, onUpdate }: Dema
               <div className="space-y-3">
                 <SectionHeader icon={User} title="Equipe Alocada" />
                 <div className="flex flex-wrap gap-3">
-                  {demand.responsibles.map((user: any) => (
-                    <div key={user.id} className="flex items-center gap-3 bg-white/[0.03] pr-4 pl-1.5 py-1.5 rounded-full border border-white/10 hover:bg-white/[0.06] transition-colors group">
-                      <div className="w-8 h-8 rounded-full bg-gradient-to-br from-accent to-accent/60 flex items-center justify-center text-[11px] font-black text-accent-foreground shadow-lg shadow-accent/20">
-                        {user.name.charAt(0)}
+                  {demand.assignees?.map((assignment: any) => (
+                    <div key={assignment.id} className="flex items-center gap-3 bg-white/[0.03] pr-4 pl-1.5 py-1.5 rounded-full border border-white/10 hover:bg-white/[0.06] transition-colors group relative">
+                      <div className={cn(
+                        "w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-black shadow-lg transition-all",
+                        assignment.acceptedAt 
+                          ? "bg-gradient-to-br from-green-500 to-green-600 text-white shadow-green-500/20" 
+                          : "bg-gradient-to-br from-white/10 to-white/5 text-muted-foreground border border-white/10"
+                      )}>
+                        {assignment.user.name.charAt(0)}
                       </div>
-                      <span className="text-[12px] font-bold tracking-tight">{user.name}</span>
+                      <div className="flex flex-col">
+                        <span className="text-[12px] font-bold tracking-tight">{assignment.user.name}</span>
+                        {assignment.acceptedAt ? (
+                          <span className="text-[9px] font-black uppercase tracking-widest text-green-500/70">Aceito</span>
+                        ) : (
+                          <span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground/40">Pendente</span>
+                        )}
+                      </div>
+                      
+                      {assignment.scheduledConclusion && (
+                        <div className="absolute -top-2 -right-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                          <TooltipProvider>
+                            <Tooltip>
+                              <TooltipTrigger>
+                                <div className="bg-accent/20 backdrop-blur-md p-1 rounded-lg border border-accent/30">
+                                  <Info className="w-3 h-3 text-accent" />
+                                </div>
+                              </TooltipTrigger>
+                              <TooltipContent className="bg-card/90 backdrop-blur-xl border-white/10 text-[10px] font-bold py-2">
+                                Prazo previsto: {format(new Date(assignment.scheduledConclusion), "dd/MM HH:mm")}
+                              </TooltipContent>
+                            </Tooltip>
+                          </TooltipProvider>
+                        </div>
+                      )}
                     </div>
                   ))}
                 </div>
               </div>
+
+              {/* Accept Demand Call to Action */}
+              {checkPermission('accept').allowed && (
+                <div className="bg-accent/5 border border-accent/20 p-6 rounded-[2rem] flex flex-col items-center text-center gap-4 animate-in fade-in slide-in-from-bottom-4 duration-700">
+                  <div className="w-12 h-12 rounded-2xl bg-accent/10 flex items-center justify-center">
+                    <CheckCircle2 className="w-6 h-6 text-accent" />
+                  </div>
+                  <div className="space-y-1">
+                    <p className="text-sm font-black uppercase tracking-widest text-accent">Aceite Pendente</p>
+                    <p className="text-xs text-muted-foreground font-medium">Você foi alocado nesta demanda. Confirme o aceite para iniciar o trabalho.</p>
+                  </div>
+                  <Button 
+                    onClick={() => setIsAcceptModalOpen(true)}
+                    className="bg-accent text-accent-foreground hover:bg-accent/90 text-[10px] font-black uppercase tracking-widest h-11 px-8 rounded-xl shadow-xl shadow-accent/20 transition-all active:scale-95"
+                  >
+                    Aceitar Agora
+                  </Button>
+                </div>
+              )}
 
 
               {/* Demand Attachments */}
               <div className="space-y-6 pt-8 border-t border-white/5">
                 <div className="flex items-center justify-between">
                   <SectionHeader icon={Paperclip} title="Arquivos de Apoio" />
-                  {isAdmin && (
+                  {checkPermission('attach_file').allowed && (
                     <div className="relative">
                       <Button 
                         variant="outline" 
@@ -255,6 +321,11 @@ export function DemandDetailsModal({ demandId, isOpen, onClose, onUpdate }: Dema
                         disabled={uploading}
                       />
                     </div>
+                  )}
+                  {!checkPermission('attach_file').allowed && (
+                    <Badge variant="outline" className="text-[9px] opacity-30 border-dashed">
+                      Upload Bloqueado
+                    </Badge>
                   )}
                 </div>
                 
@@ -303,24 +374,28 @@ export function DemandDetailsModal({ demandId, isOpen, onClose, onUpdate }: Dema
                     label="Andamento" 
                     color="yellow" 
                     active={demand.status === 'EM_ANDAMENTO'} 
+                    disabled={!checkPermission('change_status').allowed}
                     onClick={() => initiateStatusChange(DemandStatus.EM_ANDAMENTO)} 
                   />
                   <StatusActionButton 
                     label="Aguardar" 
                     color="orange" 
                     active={demand.status === 'AGUARDANDO'} 
+                    disabled={!checkPermission('change_status').allowed}
                     onClick={() => initiateStatusChange(DemandStatus.AGUARDANDO)} 
                   />
                   <StatusActionButton 
                     label="Finalizar" 
                     color="green" 
                     active={demand.status === 'FINALIZADA'} 
+                    disabled={!checkPermission('conclude').allowed}
                     onClick={() => initiateStatusChange(DemandStatus.FINALIZADA)} 
                   />
                   <StatusActionButton 
                     label="Cancelar" 
                     color="red" 
                     active={demand.status === 'CANCELADA'} 
+                    disabled={!checkPermission('cancel').allowed}
                     onClick={() => initiateStatusChange(DemandStatus.CANCELADA)} 
                   />
                 </div>
@@ -380,14 +455,26 @@ export function DemandDetailsModal({ demandId, isOpen, onClose, onUpdate }: Dema
         </div>
       </DialogContent>
       
+      {demand && (
+        <AcceptDemandModal 
+          demand={demand}
+          isOpen={isAcceptModalOpen}
+          onClose={() => setIsAcceptModalOpen(false)}
+          onSuccess={() => {
+            fetchDemandDetails();
+            onUpdate();
+          }}
+        />
+      )}
     </Dialog>
   );
 }
 
-const StatusActionButton = memo(({ label, color, active, onClick }: { 
+const StatusActionButton = memo(({ label, color, active, disabled, onClick }: { 
   label: string, 
   color: 'yellow' | 'orange' | 'green' | 'red',
   active: boolean,
+  disabled?: boolean,
   onClick: () => void 
 }) => {
   const colors = {
@@ -404,10 +491,10 @@ const StatusActionButton = memo(({ label, color, active, onClick }: {
       className={cn(
         "gap-2 text-[10px] font-black uppercase tracking-widest rounded-xl transition-all h-10 border-2",
         colors[color],
-        active && "bg-white/5 opacity-50 cursor-not-allowed grayscale"
+        (active || disabled) && "bg-white/5 opacity-50 cursor-not-allowed grayscale"
       )}
       onClick={onClick}
-      disabled={active}
+      disabled={active || disabled}
     >
       {label}
     </Button>

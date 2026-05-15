@@ -27,8 +27,8 @@ export class DemandService {
 
     if (filters.clientId) where.clientId = filters.clientId;
     if (filters.responsibleId) {
-      where.responsibles = {
-        some: { id: filters.responsibleId },
+      where.assignees = {
+        some: { userId: filters.responsibleId },
       };
     }
 
@@ -47,8 +47,12 @@ export class DemandService {
         requester: {
           select: { id: true, name: true, email: true },
         },
-        responsibles: {
-          select: { id: true, name: true, email: true },
+        assignees: {
+          include: {
+            user: {
+              select: { id: true, name: true, email: true },
+            }
+          }
         },
         _count: {
           select: { attachments: true }
@@ -66,6 +70,7 @@ export class DemandService {
     requesterId: string;
     responsibleIds: string[];
     observations?: string;
+    tenantId: string;
   }) {
     return prisma.demand.create({
       data: {
@@ -75,17 +80,76 @@ export class DemandService {
         sectorId: data.sectorId,
         requesterId: data.requesterId,
         observations: data.observations,
-        responsibles: {
-          connect: data.responsibleIds.map(id => ({ id })),
+        tenantId: data.tenantId,
+        assignees: {
+          create: data.responsibleIds.map(userId => ({
+            userId,
+            assignedById: data.requesterId,
+          })),
         },
         history: {
           create: {
             userId: data.requesterId,
             actionType: 'CREATE',
-            description: 'Demanda criada',
+            description: 'Demanda criada e aguardando aceite',
           },
         },
       },
+    });
+  }
+
+  static async acceptDemand(id: string, userId: string, scheduledConclusion: Date, notes?: string) {
+    return prisma.$transaction(async (tx) => {
+      // 1. Verificar se o usuário é responsável e ainda não aceitou
+      const assignment = await tx.demandAssignee.findUnique({
+        where: { demandId_userId: { demandId: id, userId } }
+      });
+
+      if (!assignment) throw new Error('Usuário não é responsável por esta demanda');
+      if (assignment.acceptedAt) throw new Error('Demanda já aceita por este usuário');
+
+      // 2. Registrar o aceite individual
+      await tx.demandAssignee.update({
+        where: { id: assignment.id },
+        data: {
+          acceptedAt: new Date(),
+          acceptedById: userId,
+          scheduledConclusion,
+        }
+      });
+
+      // 3. Verificar se é o primeiro aceite para atualizar o status global
+      const demand = await tx.demand.findUnique({
+        where: { id },
+        select: { firstAcceptedAt: true, status: true }
+      });
+
+      const isFirst = !demand?.firstAcceptedAt;
+
+      if (isFirst) {
+        await tx.demand.update({
+          where: { id },
+          data: {
+            status: DemandStatus.EM_ANDAMENTO,
+            firstAcceptedAt: new Date(),
+            firstAcceptedById: userId,
+            scheduledConclusion, // Espelha o primeiro prazo como prazo global inicial
+          }
+        });
+      }
+
+      // 4. Registrar no histórico
+      await tx.demandHistory.create({
+        data: {
+          demandId: id,
+          userId,
+          actionType: 'ACCEPTANCE',
+          description: `Demanda aceita por ${userId}. Prazo previsto: ${scheduledConclusion.toLocaleString()}`,
+          changes: { scheduledConclusion, isFirst } as any
+        }
+      });
+
+      return { isFirst };
     });
   }
 
@@ -112,7 +176,6 @@ export class DemandService {
       },
     });
   }
-
 
   static async addAttachment(data: {
     demandId: string;

@@ -1,9 +1,9 @@
 # Project State — Cactos Contabilidade
 
 ## Current Position
-- **Milestone**: v11.2 (Staging)
-- **Active Phase**: Preparing Phase 4 — Advanced Intelligence & OCR
-- **Status**: Fiscal identification logic completed. Ready to implement Gemini 1.5 Flash for OCR parsing.
+- **Milestone**: v11.4 (Staging)
+- **Active Phase**: Phase 3.6 — Granular RBAC & Multitier Hierarchy (Pending)
+- **Status**: Demand acceptance mechanic implemented. Transitioning to RBAC refactoring.
 
 ## Recent Progress
 - [x] Phase 1: Core Automation & Audit Consolidation
@@ -24,14 +24,18 @@
 - [x] Phase 3: NFS-e Integration & National Environment Support
 - [x] Phase 3.1: Fiscal Identification Logic (tpNF, CFOP, Modelo)
 - [x] Phase 3.2: NFSe ADN REST Refactoring & Resiliency
+- [x] Phase 3.3: Authentication & DB Stabilization
+- [x] Phase 3.4: NF-e Distribution Refactoring (Hexagonal)
+- [x] Phase 3.5: Fiscal Dispatcher & Rate-Limit Governance
+- [x] Phase 3.7: Demand Acceptance Mechanic
 
 ## Session Continuity
-- **Last Action**: Refatoração da NFSe para REST e ajuste de saúde do projeto concluídos.
-- **Next Step**: Iniciar a Fase 4 (Parsing de PDF via Gemini 1.5 Flash).
+- **Last Action**: Implementação da mecânica de aceite de demandas (Fase 03.7) concluída.
+- **Next Step**: Retomar ou iniciar a Fase 03.6 (RBAC Granular).
 
 ## Statistics
-- **Total Phases**: 19
-- **Completed**: 18
-- **Active**: 1 (In Preparation)
+- **Total Phases**: 22
+- **Completed**: 21
+- **Active**: 1 (Pending)
 - **Upcoming**: 1
 - **UAT Items**: 0 pending

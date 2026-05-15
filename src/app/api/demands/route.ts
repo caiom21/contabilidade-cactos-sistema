@@ -54,6 +54,7 @@ export const POST = withAuth("CREATE", "DEMANDS", async (req, ctx, session) => {
       ...body,
       responsibleIds,
       requesterId: session.user.id,
+      tenantId: session.user.tenantId,
       deadline: new Date(body.deadline),
     });
     return NextResponse.json(demand);

@@ -137,6 +137,13 @@
 - [ ] Implement sector-based visibility for Coordinators.
 - [ ] Update UI gates and RBAC middleware for the five new roles.
 
+### Phase 3.7: Demand Acceptance Mechanic (Completed)
+- [x] Refactor Prisma schema for `DemandAssignee` (explicit M:N).
+- [x] Implement data migration for existing responsibles.
+- [x] Implement `acceptDemand` service logic and API endpoint.
+- [x] Create `AcceptDemandModal` and integrate with `DemandDetailsModal`.
+- [x] Implement selective action blocking based on acceptance status.
+
 ### Phase 4: Advanced Intelligence & OCR (Upcoming)
 - [ ] Implement Gemini 1.5 Flash for PDF DANFE OCR parsing.
 - [ ] Automated historical data migration for legacy records.
