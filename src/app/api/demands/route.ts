@@ -15,7 +15,7 @@ export const GET = withAuth("READ", "DEMANDS", async (req, ctx, session) => {
   try {
     let allowedSectorIds: string[] | undefined = undefined;
 
-    if (session.user.role !== 'ADMIN') {
+    if (session.user.role !== 'ADMIN' && session.user.role !== 'MASTER') {
       const userSectors = await prisma.userSector.findMany({
         where: { userId: session.user.id },
         select: { sectorId: true }

@@ -112,7 +112,12 @@ export default function UserDemandDashboard() {
     if (!session?.user?.id) return;
     if (!silent) setLoading(true);
     try {
-      const res = await fetch(`/api/demands?responsibleId=${session.user.id}`);
+      const isPrivileged = session.user.role === 'ADMIN' || session.user.role === 'MASTER';
+      const url = isPrivileged 
+        ? '/api/demands' 
+        : `/api/demands?responsibleId=${session.user.id}`;
+      
+      const res = await fetch(url);
       if (res.ok) setDemands(await res.json());
     } catch (error) {
       toast.error("Erro ao carregar suas demandas");
