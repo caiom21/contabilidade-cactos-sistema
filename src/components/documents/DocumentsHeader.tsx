@@ -159,17 +159,14 @@ export function DocumentsHeader() {
             <div className="lg:col-span-4 space-y-1">
               <FilterLabel>Cliente / Empresa</FilterLabel>
               <Select value={filters.clientId || "ALL"} onValueChange={(val) => setClientId(val === "ALL" ? null : val)}>
-                <SelectTrigger className="h-12 bg-background border border-input rounded-xl focus:ring-accent/20 w-full truncate shadow-sm hover:bg-accent/5 transition-all text-foreground">
-                  <div className="truncate text-left w-[calc(100%-1.5rem)]"><SelectValue placeholder="Todos os clientes" /></div>
+                <SelectTrigger className="h-12 bg-background border border-input rounded-xl focus:ring-accent/20 w-full shadow-sm hover:bg-accent/5 transition-all text-foreground">
+                  <SelectValue placeholder="Todos os clientes" />
                 </SelectTrigger>
                 <SelectContent className="bg-popover backdrop-blur-xl border-border shadow-md">
                   <SelectItem value="ALL">Todos os clientes</SelectItem>
                   {Array.isArray(clients) && clients.map((c) => (
                     <SelectItem key={c.id} value={c.id} className="focus:bg-accent focus:text-accent-foreground text-foreground cursor-pointer py-2">
-                      <div className="flex flex-col py-0.5">
-                        <span className="font-bold text-sm tracking-tight">{c.nomeRazaoSocial}</span>
-                        <span className="text-[10px] font-black font-mono opacity-60 uppercase">{c.cnpj}</span>
-                      </div>
+                      {c.nomeRazaoSocial}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -180,12 +177,10 @@ export function DocumentsHeader() {
             <div className="lg:col-span-2 space-y-1">
               <FilterLabel>Carteira</FilterLabel>
               <Select value={filters.portfolioId || "ALL"} onValueChange={(val) => setPortfolioId(val === "ALL" ? null : val)}>
-                <SelectTrigger className="h-12 bg-background border border-input rounded-xl w-full truncate shadow-sm hover:bg-accent/5 transition-all text-foreground">
-                  <div className="flex items-center gap-2 truncate w-[calc(100%-1.5rem)]">
-                    <Briefcase className="w-4 h-4 text-accent shrink-0" />
-                    <div className="truncate"><SelectValue placeholder="Carteira" /></div>
-                  </div>
-                </SelectTrigger>
+              <SelectTrigger className="h-12 bg-background border border-input rounded-xl w-full shadow-sm hover:bg-accent/5 transition-all text-foreground flex items-center gap-2">
+                <Briefcase className="w-4 h-4 text-accent shrink-0" />
+                <SelectValue placeholder="Carteira" />
+              </SelectTrigger>
                 <SelectContent className="bg-popover backdrop-blur-xl border-border shadow-md">
                   <SelectItem value="ALL" className="text-foreground">Todas</SelectItem>
                   {Array.isArray(portfolios) && portfolios.map((p) => (
@@ -199,9 +194,9 @@ export function DocumentsHeader() {
             <div className="lg:col-span-2 space-y-1">
               <FilterLabel>Status</FilterLabel>
               <Select value={filters.status || "ALL"} onValueChange={(val) => setStatus(val === "ALL" ? null : val as any)}>
-                <SelectTrigger className="h-12 bg-background border border-input rounded-xl w-full truncate shadow-sm hover:bg-accent/5 transition-all text-foreground">
-                  <div className="truncate text-left w-[calc(100%-1.5rem)]"><SelectValue placeholder="Status" /></div>
-                </SelectTrigger>
+              <SelectTrigger className="h-12 bg-background border border-input rounded-xl w-full shadow-sm hover:bg-accent/5 transition-all text-foreground">
+                <SelectValue placeholder="Status" />
+              </SelectTrigger>
                 <SelectContent className="bg-popover backdrop-blur-xl border-border shadow-md">
                   <SelectItem value="ALL" className="text-foreground cursor-pointer">Todos</SelectItem>
                   <SelectItem value="PENDENTE" className="text-foreground cursor-pointer">Pendente</SelectItem>
