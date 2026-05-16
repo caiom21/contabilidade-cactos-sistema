@@ -48,9 +48,7 @@ export function canPerformDemandAction(
       return { allowed: true };
 
     case 'attach_file':
-      if (isManager) return { allowed: true };
-      if (!isAssignee) return { allowed: false, reason: 'Apenas responsáveis podem anexar arquivos' };
-      if (!hasAccepted) return { allowed: false, reason: 'Aceite a demanda primeiro para anexar arquivos' };
+      // Qualquer usuário com acesso à demanda (que passa pelos filtros de listagem) pode anexar arquivos
       return { allowed: true };
 
     case 'change_status':

@@ -3,7 +3,7 @@ import { withAuth } from '@/lib/auth/withAuth';
 import { prisma } from '@/lib/db';
 import { DEMAND_ATTACHMENTS_BUCKET, getPresignedUrl } from '@/lib/storage';
 
-export const GET = withAuth("READ", "DEMAND", async (req, { params }) => {
+export const GET = withAuth("READ", "DEMANDS", async (req, { params }) => {
   const { id, attachmentId } = await params as { id: string, attachmentId: string };
   
   try {

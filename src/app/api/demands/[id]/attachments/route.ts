@@ -3,7 +3,7 @@ import { withAuth } from '@/lib/auth/withAuth';
 import { DemandService } from '@/lib/services/DemandService';
 import { DEMAND_ATTACHMENTS_BUCKET, getPresignedUrl } from '@/lib/storage';
 
-export const GET = withAuth("READ", "DEMAND", async (req, { params }) => {
+export const GET = withAuth("READ", "DEMANDS", async (req, { params }) => {
   const { id } = await params as { id: string };
   try {
     const attachments = await DemandService.getAttachments(id);
@@ -20,14 +20,9 @@ export const GET = withAuth("READ", "DEMAND", async (req, { params }) => {
   }
 });
 
-export const POST = withAuth("UPDATE", "DEMAND", async (req, { params }, session) => {
+export const POST = withAuth("UPDATE", "DEMANDS", async (req, { params }, session) => {
   const { id } = await params as { id: string };
   
-  // Only ADMIN and MANAGER can upload attachments
-  if (session.user.role !== 'ADMIN' && session.user.role !== 'MANAGER') {
-    return NextResponse.json({ error: 'Apenas administradores podem adicionar anexos' }, { status: 403 });
-  }
-
   try {
     const body = await req.json();
     const { fileName, fileSize, mimeType, storagePath } = body;

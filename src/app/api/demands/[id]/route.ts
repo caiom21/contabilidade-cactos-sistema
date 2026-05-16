@@ -3,7 +3,7 @@ import { withAuth } from '@/lib/auth/withAuth';
 import { DemandService } from '@/lib/services/DemandService';
 import { prisma } from '@/lib/db';
 
-export const GET = withAuth("READ", "DEMAND", async (req, { params }) => {
+export const GET = withAuth("READ", "DEMANDS", async (req, { params }) => {
   const { id } = await params as { id: string };
   try {
     const demand = await prisma.demand.findUnique({
@@ -43,7 +43,7 @@ export const GET = withAuth("READ", "DEMAND", async (req, { params }) => {
   }
 });
 
-export const PATCH = withAuth("UPDATE", "DEMAND", async (req, { params }, session) => {
+export const PATCH = withAuth("UPDATE", "DEMANDS", async (req, { params }, session) => {
   const { id } = await params as { id: string };
   try {
     const body = await req.json();

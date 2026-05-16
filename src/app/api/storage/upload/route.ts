@@ -11,7 +11,7 @@ export const POST = auth(async (req) => {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  if (!hasPermission(session.user.role, 'UPDATE', 'DEMAND')) {
+  if (!hasPermission(session.user.role, 'UPDATE', 'DEMANDS')) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
 
