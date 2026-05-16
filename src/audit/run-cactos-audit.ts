@@ -68,7 +68,7 @@ export async function runCactosAudit(
 
   const meta        = (document.extraMetadata as Record<string, unknown>) ?? {};
   let auditStatus: 'conform' | 'divergent' = 'conform';
-  let auditedAt = new Date();
+  const auditedAt = new Date();
 
   // ── 1. Run Audit via Unified Tax Engine ──────────────────────────────────
   const engineInput = await buildEngineInput(meta, documentId, clientId, document, overrides);

@@ -31,7 +31,7 @@ export const QUEUE_FISCAL_DISPATCH = 'fiscal-dispatch' as const;
 // ── Singleton ─────────────────────────────────────────────────────────────────
 
 declare global {
-  // eslint-disable-next-line no-var
+   
   var _pgBoss: PgBoss | undefined;
 }
 

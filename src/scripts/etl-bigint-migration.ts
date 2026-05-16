@@ -67,7 +67,7 @@ async function main() {
   let totalSkipped = 0;
   let totalErrors = 0;
 
-  // eslint-disable-next-line no-constant-condition
+   
   while (true) {
     // Fetch batch of documents where totalValue is still null
     const batch = await prisma.document.findMany({
