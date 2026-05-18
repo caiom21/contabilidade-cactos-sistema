@@ -17,6 +17,11 @@ import { cn } from "@/lib/utils";
 import { usePermissions } from "@/hooks/usePermissions";
 import Link from "next/link";
 
+// @since v4.1 — Imports for the Fiscal Conference Report
+import { useConferenceReport } from "@/hooks/useConferenceReport";
+import { ConferenceReportStatus } from "@/components/documents/ConferenceReportStatus";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+
 export default function DocumentosPage() {
   const [uploadOpen, setUploadOpen] = useState(false);
   const [deleteId, setDeleteId] = useState<string | null>(null);
@@ -26,6 +31,17 @@ export default function DocumentosPage() {
   const queryClient = useQueryClient();
   const { isManager } = usePermissions();
   const canDelete = isManager;
+
+  // @since v4.1 — Hook for Fiscal Conference Report
+  const {
+    generateReport,
+    loading,
+    status,
+    pdfUrl,
+    errorMessage,
+    totalXmls,
+    reset,
+  } = useConferenceReport();
 
   const queryKey = ["documents", filters];
 
@@ -144,6 +160,54 @@ export default function DocumentosPage() {
           <div className="h-10 w-px bg-border/40" />
           
           <div className="flex items-center gap-3">
+            {/* @since v4.1 — Fiscal Conference Report Button & Popover Selection */}
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  disabled={loading}
+                  className="h-11 px-6 rounded-2xl border-border/40 bg-background/50 hover:bg-accent/10 hover:text-accent font-black text-[10px] uppercase tracking-widest transition-all gap-2"
+                >
+                  <FileText className="w-4 h-4 shrink-0" />
+                  Conferência Fiscal
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent 
+                className="w-56 p-4 rounded-2xl border border-border bg-popover/90 backdrop-blur-xl shadow-xl space-y-3 z-[100]" 
+                align="center" 
+                side="top"
+                sideOffset={8}
+              >
+                <div className="space-y-1">
+                  <h4 className="text-xs font-black uppercase tracking-wider text-foreground">Estado Destino</h4>
+                  <p className="text-[10px] text-muted-foreground">Selecione o estado para aplicação das alíquotas fiscais e decretos.</p>
+                </div>
+                <div className="grid gap-1.5 pt-1">
+                  <Button 
+                    size="sm"
+                    variant="ghost"
+                    className="justify-start h-9 text-xs rounded-xl font-bold hover:bg-accent hover:text-accent-foreground text-foreground gap-2"
+                    onClick={() => {
+                      generateReport(selected, "PE");
+                    }}
+                  >
+                    🚀 Pernambuco (PE)
+                  </Button>
+                  <Button 
+                    size="sm"
+                    variant="ghost"
+                    className="justify-start h-9 text-xs rounded-xl font-bold hover:bg-accent hover:text-accent-foreground text-foreground gap-2"
+                    onClick={() => {
+                      generateReport(selected, "AL"); // Uses default fallback chain
+                    }}
+                  >
+                    🇧🇷 Outro Estado (Modal 18%)
+                  </Button>
+                </div>
+              </PopoverContent>
+            </Popover>
+
             <Button 
               variant="outline" 
               size="sm" 
@@ -221,6 +285,15 @@ export default function DocumentosPage() {
         confirmLabel="Excluir Permanentemente"
         onConfirm={() => { if (deleteId) deleteMutation.mutate(deleteId); }}
         isLoading={deleteMutation.isPending}
+      />
+
+      {/* Non-blocking status overlay for the conference report compilation */}
+      <ConferenceReportStatus
+        status={status}
+        pdfUrl={pdfUrl}
+        errorMessage={errorMessage}
+        totalXmls={totalXmls}
+        onClose={reset}
       />
     </PageContainer>
   );

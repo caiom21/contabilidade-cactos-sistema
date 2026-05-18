@@ -148,6 +148,13 @@
 - [ ] Implement Gemini 1.5 Flash for PDF DANFE OCR parsing.
 - [ ] Automated historical data migration for legacy records.
 
+### Phase 4.1: Conference Report Generator (Completed)
+- [x] Prisma Schema: Add `ReportStatus` enum, `DecretoNcm`, `RegulamentoIcmsPE`, and `RelatorioConferencia` models.
+- [x] Multi-tenant BOLA Isolation using `checkDocumentPermission` in API and workers.
+- [x] Implement hybrid PDF generation (synchronous streaming vs. async pg-boss worker).
+- [x] Create `PernambucoFiscalResolver` using absolute BigInt and Basis Points.
+- [x] UI buttons, toaster status hook, and realtime update tracking.
+
 ## System Health
 - **Architecture**: Next.js 16 (App Router), Prisma, Supabase.
 - **Precision**: 100% BigInt-based monetary logic.

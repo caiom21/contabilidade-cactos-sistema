@@ -888,3 +888,58 @@ enum DemandStatus {
   ATRASADA
   CANCELADA
 }
+
+enum ReportStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+model DecretoNcm {
+  id            String   @id @default(uuid())
+  ncm           String
+  estadoDestino String   @map("estado_destino")
+  segmento      String
+  aliquota      Int      // Basis Points
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@unique([ncm, estadoDestino])
+  @@index([ncm, estadoDestino], name: "idx_decretos_lookup")
+  @@map("decretos_ncm")
+}
+
+model RegulamentoIcmsPE {
+  id                 String   @id @default(uuid()) @db.Uuid
+  ncm                String   @db.VarChar(8)
+  cest               String?  @db.VarChar(7)
+  cstCsosn           String   @map("cst_csosn") @db.VarChar(3)
+  mvaSubstitute      Int?     @map("mva_substitute") // MVA in Basis Points (e.g. 4530 = 45.3%)
+  internalRate       Int      @map("internal_rate") // Internal rate in Basis Points (e.g. 1800 = 18.00%)
+  hasReduction       Boolean  @default(false) @map("has_reduction")
+  reductionPercentage Int?    @map("reduction_percentage") // Reduction in Basis Points
+  legalBaseText      String   @map("legal_base_text") @db.Text // RICMS Article/Decreto/Inciso
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@unique([ncm, cstCsosn])
+  @@index([ncm])
+  @@index([cest])
+  @@map("regulamento_icms_pe")
+}
+
+model RelatorioConferencia {
+  id           String       @id @default(uuid())
+  userId       String       @map("user_id")
+  tenantId     String       @map("tenant_id") @db.Uuid
+  status       ReportStatus @default(PENDING)
+  totalXmls    Int          @map("total_xmls")
+  pdfUrl       String?      @map("pdf_url")
+  errorMessage String?      @map("error_message")
+  createdAt    DateTime     @default(now()) @map("created_at")
+  updatedAt    DateTime     @updatedAt @map("updated_at")
+
+  @@index([userId, status])
+  @@index([tenantId])
+  @@map("relatorios_conferencia")
+}

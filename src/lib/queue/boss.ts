@@ -26,7 +26,15 @@ export interface FiscalDispatchJobData {
   priority: 'HIGH' | 'NORMAL';
 }
 
+export interface ConferenceReportJobData {
+  reportId: string;
+  userId: string;
+  xmlIds: string[];
+  estadoDestino: string;
+}
+
 export const QUEUE_FISCAL_DISPATCH = 'fiscal-dispatch' as const;
+export const QUEUE_CONFERENCE_REPORT = 'generate-conference-report' as const;
 
 // ── Singleton ─────────────────────────────────────────────────────────────────
 
