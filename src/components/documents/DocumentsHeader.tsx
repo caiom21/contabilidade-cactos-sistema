@@ -194,13 +194,7 @@ export function DocumentsHeader() {
               <FilterLabel>Cliente / Empresa</FilterLabel>
               <Select value={filters.clientId || "ALL"} onValueChange={(val) => setClientId(val === "ALL" ? null : val)}>
                 <SelectTrigger className="h-12 bg-background border border-input rounded-xl focus:ring-accent/20 w-full shadow-sm hover:bg-accent/5 transition-all text-foreground">
-                  <SelectValue placeholder="Todos os clientes">
-                    {(option) => {
-                      if (!option || option.value === "ALL") return "Todos os clientes";
-                      const client = clients?.find((c) => c.id === option.value);
-                      return client ? client.nomeRazaoSocial : "Todos os clientes";
-                    }}
-                  </SelectValue>
+                  <SelectValue placeholder="Todos os clientes" />
                 </SelectTrigger>
                 <SelectContent className="bg-popover backdrop-blur-xl border-border shadow-md">
                   <SelectItem value="ALL">Todos os clientes</SelectItem>
@@ -219,13 +213,7 @@ export function DocumentsHeader() {
               <Select value={filters.portfolioId || "ALL"} onValueChange={(val) => setPortfolioId(val === "ALL" ? null : val)}>
               <SelectTrigger className="h-12 bg-background border border-input rounded-xl w-full shadow-sm hover:bg-accent/5 transition-all text-foreground flex items-center gap-2">
                 <Briefcase className="w-4 h-4 text-accent shrink-0" />
-                <SelectValue placeholder="Carteira">
-                  {(option) => {
-                    if (!option || option.value === "ALL") return "Todas";
-                    const portfolio = portfolios?.find((p) => p.id === option.value);
-                    return portfolio ? portfolio.name : "Todas";
-                  }}
-                </SelectValue>
+                <SelectValue placeholder="Carteira" />
               </SelectTrigger>
                 <SelectContent className="bg-popover backdrop-blur-xl border-border shadow-md">
                   <SelectItem value="ALL" className="text-foreground">Todas</SelectItem>
@@ -241,18 +229,7 @@ export function DocumentsHeader() {
               <FilterLabel>Status</FilterLabel>
               <Select value={filters.status || "ALL"} onValueChange={(val) => setStatus(val === "ALL" ? null : val as any)}>
               <SelectTrigger className="h-12 bg-background border border-input rounded-xl w-full shadow-sm hover:bg-accent/5 transition-all text-foreground">
-                <SelectValue placeholder="Status">
-                  {(option) => {
-                    if (!option || option.value === "ALL") return "Todos";
-                    const statusLabels: Record<string, string> = {
-                      PENDENTE: "Pendente",
-                      PROCESSANDO: "Processando",
-                      CONCLUIDO: "Concluído",
-                      VENCIDO: "Vencido"
-                    };
-                    return statusLabels[option.value] ?? option.value;
-                  }}
-                </SelectValue>
+                <SelectValue placeholder="Status" />
               </SelectTrigger>
                 <SelectContent className="bg-popover backdrop-blur-xl border-border shadow-md">
                   <SelectItem value="ALL" className="text-foreground cursor-pointer">Todos</SelectItem>
