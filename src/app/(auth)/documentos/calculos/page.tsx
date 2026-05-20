@@ -166,7 +166,7 @@ export default function DocumentosCalculosPage() {
                 <Label>Regime Tributário</Label>
                 <Select value={config.regime} onValueChange={(v) => setConfig(prev => ({ ...prev, regime: v as string }))}>
                   <SelectTrigger>
-                    <SelectValue placeholder="Selecione o regime" />
+                    <SelectValue placeholder="Selecione o regime">{config.regime === "SIMPLES" ? "Simples Nacional" : "Regime Normal"}</SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="SIMPLES">Simples Nacional</SelectItem>
@@ -178,7 +178,7 @@ export default function DocumentosCalculosPage() {
                 <Label>Destino da Mercadoria</Label>
                 <Select value={config.destino} onValueChange={(v) => setConfig(prev => ({ ...prev, destino: v as string }))}>
                   <SelectTrigger>
-                    <SelectValue placeholder="Selecione o destino" />
+                    <SelectValue placeholder="Selecione o destino">{config.destino === "REVENDA" ? "Revenda / Indústria" : "Uso / Consumo / Ativo"}</SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="REVENDA">Revenda / Indústria</SelectItem>
@@ -190,7 +190,7 @@ export default function DocumentosCalculosPage() {
                 <Label>Tipo de Cálculo</Label>
                 <Select value={config.tipo} onValueChange={(v) => setConfig(prev => ({ ...prev, tipo: v as string }))}>
                   <SelectTrigger>
-                    <SelectValue placeholder="Selecione o tipo" />
+                    <SelectValue placeholder="Selecione o tipo">{config.tipo === "DIFAL" ? "DIFAL (Base Dupla)" : config.tipo === "ANTECIPACAO" ? "Antecipação Parcial" : "Substituição Tributária"}</SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="DIFAL">DIFAL (Base Dupla)</SelectItem>
