@@ -165,7 +165,18 @@ export default function DocumentosCalculosPage() {
               <div className="space-y-2">
                 <Label>Regime Tributário</Label>
                 <Select value={config.regime} onValueChange={(v) => setConfig(prev => ({ ...prev, regime: v as string }))}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectTrigger>
+                    <SelectValue>
+                      {(option) => {
+                        if (!option) return "Selecione o regime";
+                        const regimeLabels: Record<string, string> = {
+                          SIMPLES: "Simples Nacional",
+                          NORMAL: "Regime Normal"
+                        };
+                        return regimeLabels[option.value] ?? option.value;
+                      }}
+                    </SelectValue>
+                  </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="SIMPLES">Simples Nacional</SelectItem>
                     <SelectItem value="NORMAL">Regime Normal</SelectItem>
@@ -175,7 +186,18 @@ export default function DocumentosCalculosPage() {
               <div className="space-y-2">
                 <Label>Destino da Mercadoria</Label>
                 <Select value={config.destino} onValueChange={(v) => setConfig(prev => ({ ...prev, destino: v as string }))}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectTrigger>
+                    <SelectValue>
+                      {(option) => {
+                        if (!option) return "Selecione o destino";
+                        const destinoLabels: Record<string, string> = {
+                          REVENDA: "Revenda / Indústria",
+                          USO: "Uso / Consumo / Ativo"
+                        };
+                        return destinoLabels[option.value] ?? option.value;
+                      }}
+                    </SelectValue>
+                  </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="REVENDA">Revenda / Indústria</SelectItem>
                     <SelectItem value="USO">Uso / Consumo / Ativo</SelectItem>
@@ -185,7 +207,19 @@ export default function DocumentosCalculosPage() {
               <div className="space-y-2">
                 <Label>Tipo de Cálculo</Label>
                 <Select value={config.tipo} onValueChange={(v) => setConfig(prev => ({ ...prev, tipo: v as string }))}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectTrigger>
+                    <SelectValue>
+                      {(option) => {
+                        if (!option) return "Selecione o tipo";
+                        const tipoLabels: Record<string, string> = {
+                          DIFAL: "DIFAL (Base Dupla)",
+                          ANTECIPACAO: "Antecipação Parcial",
+                          ST: "Substituição Tributária"
+                        };
+                        return tipoLabels[option.value] ?? option.value;
+                      }}
+                    </SelectValue>
+                  </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="DIFAL">DIFAL (Base Dupla)</SelectItem>
                     <SelectItem value="ANTECIPACAO">Antecipação Parcial</SelectItem>

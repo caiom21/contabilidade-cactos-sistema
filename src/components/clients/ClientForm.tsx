@@ -210,7 +210,13 @@ export function ClientForm({ open, onOpenChange, defaultValues, mode = "create" 
               onValueChange={(v) => setValue("responsibleUserId", v as string)}
             >
               <SelectTrigger id="client-responsible" className="mt-1.5">
-                <SelectValue placeholder="Selecionar contador" />
+                <SelectValue placeholder="Selecionar contador">
+                  {(option) => {
+                    if (!option) return "Selecionar contador";
+                    const user = users?.find((u) => u.id === option.value);
+                    return user ? user.name : option.value;
+                  }}
+                </SelectValue>
               </SelectTrigger>
               <SelectContent>
                 {isLoadingUsers ? (
@@ -236,7 +242,16 @@ export function ClientForm({ open, onOpenChange, defaultValues, mode = "create" 
               onValueChange={(v) => setValue("regime", v as "SN" | "NORMAL")}
             >
               <SelectTrigger id="client-regime" className="mt-1.5 border-accent/30 focus:ring-accent/20">
-                <SelectValue placeholder="Selecionar regime" />
+                <SelectValue placeholder="Selecionar regime">
+                  {(option) => {
+                    if (!option) return "Selecionar regime";
+                    const regimeLabels: Record<string, string> = {
+                      SN: "Simples Nacional (SN)",
+                      NORMAL: "Regime Normal (Lucro Presumido/Real)"
+                    };
+                    return regimeLabels[option.value] ?? option.value;
+                  }}
+                </SelectValue>
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="SN">Simples Nacional (SN)</SelectItem>

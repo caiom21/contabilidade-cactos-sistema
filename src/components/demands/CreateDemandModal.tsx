@@ -229,7 +229,13 @@ export function CreateDemandModal({ isOpen, onClose, onSuccess, sectors }: Creat
                 <FormLabel required icon={Briefcase}>Cliente</FormLabel>
                 <Select value={formData.clientId} onValueChange={(v: any) => handleFieldChange("clientId", v || "")}>
                   <SelectTrigger className="bg-background border border-input h-11 text-xs font-bold rounded-xl focus:ring-accent/20 transition-all w-full shadow-sm">
-                    <SelectValue placeholder="Selecione o cliente" />
+                    <SelectValue placeholder="Selecione o cliente">
+                      {(option) => {
+                        if (!option) return "Selecione o cliente";
+                        const client = clients?.find(c => c.id === option.value);
+                        return client ? client.nomeRazaoSocial : option.value;
+                      }}
+                    </SelectValue>
                   </SelectTrigger>
                   <SelectContent className="bg-card/95 backdrop-blur-lg border-border/40 rounded-xl max-w-[90vw] md:max-w-[400px]">
                     {clients.map(c => (
@@ -245,7 +251,13 @@ export function CreateDemandModal({ isOpen, onClose, onSuccess, sectors }: Creat
                 <FormLabel required icon={Layers}>Setor Operacional</FormLabel>
                 <Select value={formData.sectorId} onValueChange={(v: any) => handleFieldChange("sectorId", v || "")}>
                   <SelectTrigger className="bg-background border border-input h-11 text-xs font-bold rounded-xl focus:ring-accent/20 transition-all w-full shadow-sm">
-                    <SelectValue placeholder="Selecione o setor" />
+                    <SelectValue placeholder="Selecione o setor">
+                      {(option) => {
+                        if (!option) return "Selecione o setor";
+                        const sector = sectors?.find(s => s.id === option.value);
+                        return sector ? sector.name : option.value;
+                      }}
+                    </SelectValue>
                   </SelectTrigger>
                   <SelectContent className="bg-card/95 backdrop-blur-lg border-border/40 rounded-xl max-w-[90vw] md:max-w-[300px]">
                     {sectors.map(s => (
@@ -311,7 +323,13 @@ export function CreateDemandModal({ isOpen, onClose, onSuccess, sectors }: Creat
                           disabled={!formData.clientId || portfolios.length === 0}
                        >
                           <SelectTrigger className="bg-background border border-accent/20 text-xs font-bold h-10 rounded-xl transition-all hover:bg-accent/5 w-full shadow-sm">
-                             <SelectValue placeholder={!formData.clientId ? "Selecione um cliente primeiro" : portfolios.length === 0 ? "Sem carteiras disponíveis" : "Atribuir à Carteira..."} />
+                             <SelectValue placeholder={!formData.clientId ? "Selecione um cliente primeiro" : portfolios.length === 0 ? "Sem carteiras disponíveis" : "Atribuir à Carteira..."}>
+                               {(option) => {
+                                 if (!option || option.value === "none") return !formData.clientId ? "Selecione um cliente primeiro" : portfolios.length === 0 ? "Sem carteiras disponíveis" : "Atribuir à Carteira...";
+                                 const portfolio = portfolios?.find((p) => p.id === option.value);
+                                 return portfolio ? portfolio.name : option.value;
+                               }}
+                             </SelectValue>
                           </SelectTrigger>
                          <SelectContent className="bg-card/95 backdrop-blur-lg border-border/40 rounded-xl">
                             <SelectItem value="none" className="text-xs font-medium py-2 text-muted-foreground cursor-pointer">Não atribuir por carteira</SelectItem>
@@ -336,7 +354,13 @@ export function CreateDemandModal({ isOpen, onClose, onSuccess, sectors }: Creat
                           }}
                        >
                           <SelectTrigger className="bg-background border border-accent/20 text-xs font-bold h-10 rounded-xl transition-all hover:bg-accent/5 w-full shadow-sm">
-                             <SelectValue placeholder="Atribuir a um Setor Inteiro..." />
+                             <SelectValue placeholder="Atribuir a um Setor Inteiro...">
+                               {(option) => {
+                                 if (!option || option.value === "none") return "Atribuir a um Setor Inteiro...";
+                                 const sector = sectors?.find((s) => s.id === option.value);
+                                 return sector ? sector.name : option.value;
+                               }}
+                             </SelectValue>
                           </SelectTrigger>
                          <SelectContent className="bg-card/95 backdrop-blur-lg border-border/40 rounded-xl">
                             <SelectItem value="none" className="text-xs font-medium py-2 text-muted-foreground cursor-pointer">Não atribuir por setor</SelectItem>

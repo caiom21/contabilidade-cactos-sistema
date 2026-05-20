@@ -236,8 +236,14 @@ export function ManualEntryForm({ clientId, onSuccess }: ManualEntryFormProps) {
         <div className="space-y-2">
           <Label htmlFor="manual-uf">UF Origem</Label>
           <Select value={ufOrigem} onValueChange={(v: any) => setUfOrigem(v as string)}>
-
-            <SelectTrigger id="manual-uf"><SelectValue /></SelectTrigger>
+            <SelectTrigger id="manual-uf">
+              <SelectValue>
+                {(option) => {
+                  if (!option) return "Selecione...";
+                  return option.value;
+                }}
+              </SelectValue>
+            </SelectTrigger>
             <SelectContent>
               {['AC','AL','AM','AP','BA','CE','DF','ES','GO','MA','MG','MS','MT','PA','PB','PE','PI','PR','RJ','RN','RO','RR','RS','SC','SE','SP','TO'].map(uf => (
                 <SelectItem key={uf} value={uf}>{uf}</SelectItem>
@@ -248,7 +254,19 @@ export function ManualEntryForm({ clientId, onSuccess }: ManualEntryFormProps) {
         <div className="space-y-2">
           <Label htmlFor="manual-regime">Regime Tributário</Label>
           <Select value={regime} onValueChange={(v: any) => setRegime(v as any)}>
-            <SelectTrigger id="manual-regime"><SelectValue /></SelectTrigger>
+            <SelectTrigger id="manual-regime">
+              <SelectValue>
+                {(option) => {
+                  if (!option) return "Selecione...";
+                  const regimeLabels: Record<string, string> = {
+                    NORMAL: "Normal",
+                    SIMPLES_NACIONAL: "Simples Nacional",
+                    MEI: "MEI"
+                  };
+                  return regimeLabels[option.value] ?? option.value;
+                }}
+              </SelectValue>
+            </SelectTrigger>
             <SelectContent>
               <SelectItem value="NORMAL">Normal</SelectItem>
               <SelectItem value="SIMPLES_NACIONAL">Simples Nacional</SelectItem>

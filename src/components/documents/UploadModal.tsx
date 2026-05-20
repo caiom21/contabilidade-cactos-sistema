@@ -320,7 +320,13 @@ export function UploadModal({ open, onOpenChange }: UploadModalProps) {
               <Label htmlFor="upload-client">Cliente *</Label>
               <Select onValueChange={(v: string | null) => v && setValue("clientId", v)}>
                 <SelectTrigger id="upload-client" className="mt-1.5">
-                  <SelectValue placeholder="Selecionar cliente" />
+                  <SelectValue placeholder="Selecionar cliente">
+                    {(option) => {
+                      if (!option) return "Selecionar cliente";
+                      const client = clients?.find((c) => c.id === option.value);
+                      return client ? client.nomeRazaoSocial : option.value;
+                    }}
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   {isLoadingClients ? (
@@ -380,7 +386,13 @@ export function UploadModal({ open, onOpenChange }: UploadModalProps) {
               </Label>
               <Select onValueChange={(v: string | null) => setValue("versionOf", v === "none" || v === null ? undefined : v)}>
                 <SelectTrigger id="upload-version-of" className="mt-1.5 h-9 text-xs">
-                  <SelectValue placeholder="Upload como documento novo" />
+                  <SelectValue placeholder="Upload como documento novo">
+                    {(option) => {
+                      if (!option || option.value === "none") return "Upload como documento novo (v1)";
+                      const doc = existingDocuments?.find((d: any) => d.id === option.value);
+                      return doc ? `${doc.fileName} (v${doc.versionNumber || 1})` : option.value;
+                    }}
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="none">Upload como documento novo (v1)</SelectItem>

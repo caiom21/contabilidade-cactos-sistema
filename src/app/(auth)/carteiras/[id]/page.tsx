@@ -569,7 +569,13 @@ export default function PortfolioDetailPage({ params }: { params: Promise<{ id: 
               <Label>Selecionar Cliente</Label>
               <Select onValueChange={(val: string | null) => { if (val) setSelectedClientId(val); }}>
                 <SelectTrigger className="bg-black/20 border-border/50">
-                  <SelectValue placeholder="Selecione uma empresa..." />
+                  <SelectValue placeholder="Selecione uma empresa...">
+                    {(option) => {
+                      if (!option) return "Selecione uma empresa...";
+                      const client = availableClients.find((c) => c.id === option.value);
+                      return client ? client.nomeRazaoSocial : option.value;
+                    }}
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent className="bg-[#1A1A1A] border-border/50">
                   {availableClients.map((c) => (
@@ -610,7 +616,13 @@ export default function PortfolioDetailPage({ params }: { params: Promise<{ id: 
                 onValueChange={(val) => { if (val) setSelectedMember({ ...selectedMember, userId: val }); }}
               >
                 <SelectTrigger className="bg-black/20 border-border/50">
-                  <SelectValue placeholder="Selecione um funcionário..." />
+                  <SelectValue placeholder="Selecione um funcionário...">
+                    {(option) => {
+                      if (!option) return "Selecione um funcionário...";
+                      const user = availableUsers.find((u) => u.id === option.value);
+                      return user ? `${user.name} (${user.role})` : option.value;
+                    }}
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent className="bg-[#1A1A1A] border-border/50">
                   {availableUsers.map((u) => (
@@ -626,7 +638,17 @@ export default function PortfolioDetailPage({ params }: { params: Promise<{ id: 
                 defaultValue="VIEW"
               >
                 <SelectTrigger className="bg-black/20 border-border/50">
-                  <SelectValue />
+                  <SelectValue>
+                    {(option) => {
+                      if (!option) return "Selecione...";
+                      const levelLabels: Record<string, string> = {
+                        VIEW: "Visualização (Apenas leitura)",
+                        EDIT: "Edição (Pode alterar dados)",
+                        MANAGE: "Gestão (Pode gerenciar carteira)"
+                      };
+                      return levelLabels[option.value] ?? option.value;
+                    }}
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent className="bg-[#1A1A1A] border-border/50">
                   <SelectItem value="VIEW">Visualização (Apenas leitura)</SelectItem>
