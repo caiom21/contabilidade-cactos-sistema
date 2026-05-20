@@ -210,7 +210,9 @@ export function ClientForm({ open, onOpenChange, defaultValues, mode = "create" 
               onValueChange={(v) => setValue("responsibleUserId", v as string)}
             >
               <SelectTrigger id="client-responsible" className="mt-1.5">
-                <SelectValue placeholder="Selecionar contador" />
+                <SelectValue placeholder="Selecionar contador">
+                  {users?.find((u) => u.id === watch("responsibleUserId"))?.name || "Selecionar contador"}
+                </SelectValue>
               </SelectTrigger>
               <SelectContent>
                 {isLoadingUsers ? (
