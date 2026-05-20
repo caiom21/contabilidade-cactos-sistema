@@ -106,6 +106,7 @@ export class DemandService {
   }
 
   static async acceptDemand(id: string, userId: string, scheduledConclusion: Date, notes?: string) {
+    console.log("DEBUG: AcceptDemand chamado com ID:", id, "UserID:", userId);
     return prisma.$transaction(async (tx) => {
       // 1. Verificar se o usuário é responsável e ainda não aceitou
       const assignment = await tx.demandAssignee.findUnique({
