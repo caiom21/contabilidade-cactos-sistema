@@ -130,25 +130,21 @@ export class DemandService {
         }
       });
 
-      // 3. Verificar se é o primeiro aceite para atualizar o status global
-      const demand = await tx.demand.findUnique({
-        where: { id },
-        select: { firstAcceptedAt: true, status: true }
+      // 3. Atualizar status global usando updateMany condicional para evitar race condition (Atomic check-and-update)
+      const updatedDemand = await tx.demand.updateMany({
+        where: {
+          id,
+          firstAcceptedAt: null, // Condição atômica: só atualiza se ainda não foi aceita
+        },
+        data: {
+          status: DemandStatus.EM_ANDAMENTO,
+          firstAcceptedAt: new Date(),
+          firstAcceptedById: userId,
+          scheduledConclusion,
+        }
       });
 
-      const isFirst = !demand?.firstAcceptedAt;
-
-      if (isFirst) {
-        await tx.demand.update({
-          where: { id },
-          data: {
-            status: DemandStatus.EM_ANDAMENTO,
-            firstAcceptedAt: new Date(),
-            firstAcceptedById: userId,
-            scheduledConclusion, // Espelha o primeiro prazo como prazo global inicial
-          }
-        });
-      }
+      const isFirst = updatedDemand.count > 0;
 
       // 4. Registrar no histórico
       await tx.demandHistory.create({
@@ -157,7 +153,7 @@ export class DemandService {
           userId,
           actionType: 'ACCEPTANCE',
           description: `Demanda aceita por ${userId}. Prazo previsto: ${scheduledConclusion.toLocaleString()}`,
-          changes: { scheduledConclusion, isFirst } as any
+          changes: { scheduledConclusion, isFirst } as Prisma.InputJsonValue
         }
       });
 
@@ -182,7 +178,7 @@ export class DemandService {
             description: notes 
               ? `Status alterado para ${status} com nota: ${notes}`
               : `Status alterado de ${demand.status} para ${status}`,
-            changes: { oldStatus: demand.status, newStatus: status, notes } as any,
+            changes: { oldStatus: demand.status, newStatus: status, notes } as Prisma.InputJsonValue,
           },
         },
       },
