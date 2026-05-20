@@ -4,7 +4,8 @@ import { DemandService } from '@/lib/services/DemandService';
 import { acceptDemandSchema } from '@/lib/validations/demand';
 
 export const POST = withAuth("UPDATE", "DEMANDS", async (req, ctx, session) => {
-  const { id } = ctx.params as { id: string };
+  const params = await ctx.params;
+  const id = params.id as string;
   
   try {
     const body = await req.json();
