@@ -123,7 +123,7 @@ export function CalculationSheet({ onSuccess }: CalculationSheetProps) {
             <Label htmlFor="calc-client">Cliente *</Label>
             <Select onValueChange={(v: string | null) => v && setValue("clientId", v)}>
               <SelectTrigger id="calc-client" className="mt-1.5">
-                <SelectValue placeholder="Selecionar cliente" />
+                <SelectValue placeholder="Selecionar cliente">{clients?.find(c => c.id === watch("clientId"))?.nomeRazaoSocial || "Selecionar cliente"}</SelectValue>
               </SelectTrigger>
               <SelectContent>
                 {isLoadingClients ? (
@@ -144,13 +144,7 @@ export function CalculationSheet({ onSuccess }: CalculationSheetProps) {
             <Label htmlFor="calc-rule">Regra Tributária *</Label>
             <Select onValueChange={(v: string | null) => v && setValue("taxRuleVersionId", v)}>
               <SelectTrigger id="calc-rule" className="mt-1.5">
-                <SelectValue placeholder="Selecionar regra">
-                  {(option) => {
-                    if (!option) return "Selecionar regra";
-                    const rule = taxRules?.find((r) => r.id === option.value);
-                    return rule ? `${rule.name} (${rule.ruleCode})` : option.value;
-                  }}
-                </SelectValue>
+                <SelectValue placeholder="Selecionar regra">{taxRules?.find(r => r.id === watch("taxRuleVersionId"))?.name || "Selecionar regra"}</SelectValue>
               </SelectTrigger>
               <SelectContent>
                 {isLoadingRules ? (
