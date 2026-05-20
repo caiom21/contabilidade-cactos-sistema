@@ -190,12 +190,7 @@ export function NcmRulesManager({ clientId }: NcmRulesManagerProps) {
             <label className="text-xs text-muted-foreground">Finalidade</label>
             <Select value={finalidade} onValueChange={(val) => setFinalidade(val ?? '')}>
               <SelectTrigger id="ncm-rules-finalidade-select" className="w-44 text-xs">
-                <SelectValue placeholder="Selecione...">
-                  {(option) => {
-                    if (!option) return "Selecione...";
-                    return FINALIDADE_LABELS[option.value] ?? option.value;
-                  }}
-                </SelectValue>
+                <SelectValue placeholder="Selecione..." />
               </SelectTrigger>
               <SelectContent>
                 {FINALIDADE_OPTIONS.map(({ value, label }) => (
