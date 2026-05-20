@@ -211,10 +211,9 @@ export function ClientForm({ open, onOpenChange, defaultValues, mode = "create" 
             >
               <SelectTrigger id="client-responsible" className="mt-1.5">
                 <SelectValue placeholder="Selecionar contador">
-                  {users?.find((u) => u.id === watch("responsibleUserId"))?.name || "Selecionar contador"}
+                  {users?.find((u) => u.id === watch("responsibleUserId"))?.name}
                 </SelectValue>
-              </SelectTrigger>
-              <SelectContent>
+              </SelectTrigger>              <SelectContent>
                 {isLoadingUsers ? (
                   <div className="p-2 text-xs text-muted-foreground animate-pulse">Carregando...</div>
                 ) : Array.isArray(users) ? (
