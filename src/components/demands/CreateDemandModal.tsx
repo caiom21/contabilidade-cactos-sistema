@@ -229,7 +229,7 @@ export function CreateDemandModal({ isOpen, onClose, onSuccess, sectors }: Creat
                 <FormLabel required icon={Briefcase}>Cliente</FormLabel>
                 <Select value={formData.clientId} onValueChange={(v: any) => handleFieldChange("clientId", v || "")}>
                   <SelectTrigger className="bg-background border border-input h-11 text-xs font-bold rounded-xl focus:ring-accent/20 transition-all w-full shadow-sm">
-                    <SelectValue placeholder="Selecione o cliente">{clients.find(c => c.id === formData.clientId)?.nomeRazaoSocial || "Selecione o cliente"}</SelectValue>
+                    <SelectValue placeholder="Selecione o cliente" />
                   </SelectTrigger>
                   <SelectContent className="bg-card/95 backdrop-blur-lg border-border/40 rounded-xl max-w-[90vw] md:max-w-[400px]">
                     {clients.map(c => (

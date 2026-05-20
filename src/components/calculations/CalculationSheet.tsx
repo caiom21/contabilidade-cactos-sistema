@@ -123,7 +123,7 @@ export function CalculationSheet({ onSuccess }: CalculationSheetProps) {
             <Label htmlFor="calc-client">Cliente *</Label>
             <Select onValueChange={(v: string | null) => v && setValue("clientId", v)}>
               <SelectTrigger id="calc-client" className="mt-1.5">
-                <SelectValue placeholder="Selecionar cliente">{clients?.find(c => c.id === watch("clientId"))?.nomeRazaoSocial || "Selecionar cliente"}</SelectValue>
+                <SelectValue placeholder="Selecionar cliente" />
               </SelectTrigger>
               <SelectContent>
                 {isLoadingClients ? (

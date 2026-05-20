@@ -569,7 +569,7 @@ export default function PortfolioDetailPage({ params }: { params: Promise<{ id: 
               <Label>Selecionar Cliente</Label>
               <Select onValueChange={(val: string | null) => { if (val) setSelectedClientId(val); }}>
                 <SelectTrigger className="bg-black/20 border-border/50">
-                  <SelectValue placeholder="Selecione uma empresa...">{availableClients.find(c => c.id === selectedClientId)?.nomeRazaoSocial || "Selecione uma empresa..."}</SelectValue>
+                  <SelectValue placeholder="Selecione uma empresa..." />
                 </SelectTrigger>
                 <SelectContent className="bg-[#1A1A1A] border-border/50">
                   {availableClients.map((c) => (
