@@ -109,7 +109,12 @@ export class DemandService {
     return prisma.$transaction(async (tx) => {
       // 1. Verificar se o usuário é responsável e ainda não aceitou
       const assignment = await tx.demandAssignee.findUnique({
-        where: { demandId_userId: { demandId: id, userId } }
+        where: {
+          demandId_userId: {
+            demandId: id,
+            userId: userId
+          }
+        }
       });
 
       if (!assignment) throw new Error('Usuário não é responsável por esta demanda');
