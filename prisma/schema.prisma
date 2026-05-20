@@ -758,6 +758,7 @@ model Demand {
   client          Client             @relation(fields: [clientId], references: [id])
   requester       User               @relation("DemandRequester", fields: [requesterId], references: [id])
   sector          Sector             @relation(fields: [sectorId], references: [id])
+  alerts          DemandAlert[]
 
   @@index([status])
   @@index([sectorId])
@@ -1017,4 +1018,24 @@ model LocalSyncTask {
   @@unique([userId, documentId])
   @@index([userId, status])
   @@map("local_sync_tasks")
+}
+
+model DemandAlert {
+  id          String           @id @default(uuid()) @db.Uuid
+  demandId    String           @map("demand_id") @db.Uuid
+  scheduledAt DateTime         @map("scheduled_at") @db.Timestamptz(6)
+  status      DemandAlertStatus @default(PENDING)
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  demand Demand @relation(fields: [demandId], references: [id], onDelete: Cascade)
+
+  @@index([status, scheduledAt])
+  @@map("demand_alerts")
+}
+
+enum DemandAlertStatus {
+  PENDING
+  PROCESSED
+  CANCELLED
 }
