@@ -628,16 +628,12 @@ export default function PortfolioDetailPage({ params }: { params: Promise<{ id: 
                 defaultValue="VIEW"
               >
                 <SelectTrigger className="bg-black/20 border-border/50">
-                  <SelectValue>
+                  <SelectValue placeholder="Selecione o nível">
                     {{
                       VIEW: "Visualização (Apenas leitura)",
                       EDIT: "Edição (Pode alterar dados)",
                       MANAGE: "Gestão (Pode gerenciar carteira)"
                     }[selectedMember.level] || "Selecione..."}
-                  </SelectValue>
-                      };
-                      return levelLabels[option.value] ?? option.value;
-                    }}
                   </SelectValue>
                 </SelectTrigger>
                 <SelectContent className="bg-[#1A1A1A] border-border/50">

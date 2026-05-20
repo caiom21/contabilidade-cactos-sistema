@@ -198,7 +198,6 @@ export default function DocumentosCalculosPage() {
                     <SelectItem value="ST">Substituição Tributária</SelectItem>
                   </SelectContent>
                 </Select>
-                </Select>
               </div>
             </div>
 
