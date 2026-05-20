@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/db";
 import { DemandAlertStatus } from "@prisma/client";
-import { getBoss } from "@/lib/queue/boss";
+import { getBoss, QUEUE_DEMAND_ALERT } from "@/lib/queue/boss";
 
 export class DemandAlertService {
   /**
@@ -20,7 +20,7 @@ export class DemandAlertService {
 
       // 2. Agendar job no pg-boss
       const boss = await getBoss();
-      await boss.send('demand-alert', { alertId: alert.id }, {
+      await boss.send(QUEUE_DEMAND_ALERT, { alertId: alert.id }, {
         startAfter: Math.max(0, (alertTime.getTime() - Date.now()) / 1000),
       });
 

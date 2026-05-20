@@ -48,7 +48,7 @@ export class PernambucoFiscalResolver {
       return {
         calculationType: "ISENTO_REDUZIDO",
         mva: 0,
-        aliquota: 1800, // Standard PE modal rate (18%) in Basis Points
+        aliquota: 2300, // Standard PE modal rate (23%) in Basis Points
         legalBase: "Art. Xº do RICMS/PE - Operação com redução de base de cálculo ou isenção padrão.",
       };
     }
@@ -57,7 +57,7 @@ export class PernambucoFiscalResolver {
     return {
       calculationType: "NORMAL",
       mva: 0,
-      aliquota: 1800, // Standard PE modal rate (18%) in Basis Points
+      aliquota: 2300, // Standard PE modal rate (23%) in Basis Points
       legalBase: "Lei nº 15.730/2016, Art. 14, I - Alíquota modal padrão do Estado de Pernambuco.",
     };
   }

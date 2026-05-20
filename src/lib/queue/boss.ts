@@ -43,6 +43,7 @@ export interface SefazSyncJobData {
 export const QUEUE_FISCAL_DISPATCH = 'fiscal-dispatch' as const;
 export const QUEUE_CONFERENCE_REPORT = 'generate-conference-report' as const;
 export const QUEUE_SEFAZ_SYNC = 'generate-sefaz-sync' as const;
+export const QUEUE_DEMAND_ALERT = 'demand-alert-queue' as const;
 
 // ── Singleton ─────────────────────────────────────────────────────────────────
 

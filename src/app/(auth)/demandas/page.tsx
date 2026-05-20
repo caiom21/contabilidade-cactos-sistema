@@ -1,6 +1,7 @@
 "use client";
 
 import { useSession } from "next-auth/react";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useState, useCallback, memo } from "react";
 import { 
   ClipboardList, 
@@ -99,14 +100,22 @@ const DemandCard = memo(({ demand, onClick }: { demand: any, onClick: () => void
 });
 DemandCard.displayName = "DemandCard";
 
-export default function UserDemandDashboard() {
+function UserDemandDashboardContent() {
   const { data: session } = useSession();
+  const searchParams = useSearchParams();
   const [demands, setDemands] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedDemandId, setSelectedDemandId] = useState<string | null>(null);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [sectors, setSectors] = useState<any[]>([]);
+
+  useEffect(() => {
+    const demandIdFromUrl = searchParams.get("demandId");
+    if (demandIdFromUrl) {
+      setSelectedDemandId(demandIdFromUrl);
+    }
+  }, [searchParams]);
 
   const fetchDemands = useCallback(async (silent = false) => {
     if (!session?.user?.id) return;
@@ -255,5 +264,22 @@ export default function UserDemandDashboard() {
         sectors={sectors}
       />
     </div>
+  );
+}
+
+import { Suspense } from "react";
+
+export default function UserDemandDashboard() {
+  return (
+    <Suspense fallback={
+      <div className="flex flex-col items-center justify-center min-h-[70vh] gap-6">
+        <div className="relative">
+          <Loader2 className="w-12 h-12 animate-spin text-accent" />
+          <div className="absolute inset-0 w-12 h-12 bg-accent/20 blur-xl animate-pulse" />
+        </div>
+      </div>
+    }>
+      <UserDemandDashboardContent />
+    </Suspense>
   );
 }

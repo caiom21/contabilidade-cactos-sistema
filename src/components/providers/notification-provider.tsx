@@ -124,7 +124,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
             title, 
             description: desc, 
             type: "DEMAND",
-            link: `/demandas/${demand.id}` 
+            link: `/demandas?demandId=${demand.id}` 
           });
           toast.info(title, { description: desc });
         }

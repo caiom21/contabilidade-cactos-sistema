@@ -14,23 +14,30 @@ export class DemandService {
 
     if (filters.status) where.status = filters.status;
     
-    // Controle de acesso multitenant por setor
+    // Controle de acesso multitenant por setor e atribuição direta
     if (filters.allowedSectorIds) {
-      if (filters.sectorId && !filters.allowedSectorIds.includes(filters.sectorId)) {
-        where.sectorId = '00000000-0000-0000-0000-000000000000'; // Força vazio se não tiver permissão
+      const sectorCondition = filters.sectorId 
+        ? (filters.allowedSectorIds.includes(filters.sectorId) ? filters.sectorId : '00000000-0000-0000-0000-000000000000')
+        : { in: filters.allowedSectorIds };
+
+      if (filters.responsibleId) {
+        where.OR = [
+          { sectorId: sectorCondition },
+          { assignees: { some: { userId: filters.responsibleId } } }
+        ];
       } else {
-        where.sectorId = filters.sectorId || { in: filters.allowedSectorIds };
+        where.sectorId = sectorCondition;
       }
-    } else if (filters.sectorId) {
-      where.sectorId = filters.sectorId;
+    } else {
+      if (filters.sectorId) where.sectorId = filters.sectorId;
+      if (filters.responsibleId) {
+        where.assignees = {
+          some: { userId: filters.responsibleId },
+        };
+      }
     }
 
     if (filters.clientId) where.clientId = filters.clientId;
-    if (filters.responsibleId) {
-      where.assignees = {
-        some: { userId: filters.responsibleId },
-      };
-    }
 
     if (filters.searchTerm) {
       where.OR = [
