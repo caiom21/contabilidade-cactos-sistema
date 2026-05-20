@@ -8,8 +8,9 @@ import { addMinutes } from 'date-fns';
 export const acceptDemandSchema = z.object({
   scheduledConclusion: z
     .string()
-    .datetime({ message: 'Informe uma data e horário válidos' })
+    .min(1, { message: 'Informe uma data e horário válidos' })
     .transform((val) => new Date(val))
+    .refine((date) => !isNaN(date.getTime()), { message: 'Data inválida' })
     .refine(
       (date) => date > addMinutes(new Date(), 14), // 14 para dar margem de erro de segundos
       { message: 'O prazo deve ser pelo menos 15 minutos no futuro' }
