@@ -320,13 +320,7 @@ export function UploadModal({ open, onOpenChange }: UploadModalProps) {
               <Label htmlFor="upload-client">Cliente *</Label>
               <Select onValueChange={(v: string | null) => v && setValue("clientId", v)}>
                 <SelectTrigger id="upload-client" className="mt-1.5">
-                  <SelectValue placeholder="Selecionar cliente">
-                    {(option) => {
-                      if (!option) return "Selecionar cliente";
-                      const client = clients?.find((c) => c.id === option.value);
-                      return client ? client.nomeRazaoSocial : option.value;
-                    }}
-                  </SelectValue>
+                  <SelectValue placeholder="Selecionar cliente" />
                 </SelectTrigger>
                 <SelectContent>
                   {isLoadingClients ? (

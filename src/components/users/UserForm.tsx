@@ -143,20 +143,7 @@ export function UserForm({ user, onSuccess }: UserFormProps) {
           onValueChange={(val) => setValue("role", val as Role)}
         >
           <SelectTrigger className="bg-muted/50 border-input">
-            <SelectValue placeholder="Selecione um papel">
-              {(option) => {
-                if (!option) return "Selecione um papel";
-                const roleLabels: Record<string, string> = {
-                  MASTER: "Master (Dono)",
-                  ADMIN: "Administrador",
-                  GERENTE: "Gerente",
-                  COORDENADOR: "Coordenador",
-                  USUARIO_COMUM: "Usuário Comum",
-                  ATENDE: "Atendente"
-                };
-                return roleLabels[option.value] ?? option.value;
-              }}
-            </SelectValue>
+            <SelectValue placeholder="Selecione um papel" />
           </SelectTrigger>
           <SelectContent className="bg-card border-border/50">
             <SelectItem value={Role.MASTER}>Master (Dono)</SelectItem>

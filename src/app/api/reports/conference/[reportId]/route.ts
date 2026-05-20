@@ -30,14 +30,15 @@ export const GET = withAuth<{ reportId: string }>("READ", "REPORTS", async (req,
     }
 
     // Multitenant & Resource Ownership Protection: users can only fetch their own reports
-    // Admin/Master can bypass ownership checks
+    // Admin/Master can only fetch reports within their own tenant
     const isOwner = report.userId === session.user.id;
-    const isAdmin = session.user.role === "ADMIN" || session.user.role === "MASTER";
+    const isTenantAdmin = (session.user.role === "ADMIN" || session.user.role === "MASTER") 
+                          && (report as any).tenantId === session.user.tenantId;
 
-    if (!isOwner && !isAdmin) {
-      console.warn(`[API] 403 Forbidden: User ${session.user.email} tried to access report ${reportId} belonging to user ${report.userId}`);
+    if (!isOwner && !isTenantAdmin) {
+      console.warn(`[API] 403 Forbidden: User ${session.user.email} (Tenant: ${session.user.tenantId}) tried to access report ${reportId} belonging to user ${report.userId} (Tenant: ${(report as any).tenantId})`);
       return NextResponse.json(
-        { error: "Acesso negado. Você não tem permissão para visualizar este relatório." },
+        { error: "Acesso negado. Este recurso pertence a outro tenant." },
         { status: 403 }
       );
     }
