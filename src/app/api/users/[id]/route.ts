@@ -25,7 +25,6 @@ export const GET = withAuth("READ", "USER", async (req, ctx, _session) => {
         name: true,
         role: true,
         isActive: true,
-        mfaEnabled: true,
         createdAt: true,
         lastLoginAt: true,
         _count: { select: { clients: true, documents: true } },
@@ -66,16 +65,10 @@ export const PATCH = withAuth("UPDATE", "USER", async (req, ctx, session) => {
     }
     const updateData: any = { ...validation.data };
 
-    // Suporte ao Reset de MFA (Somente Admin)
-    if (body.resetMfa === true) {
-      updateData.mfaEnabled = false;
-      updateData.mfaSecret = null;
-    }
-
     const updated = await prisma.user.update({
       where: { id },
       data: updateData,
-      select: { id: true, email: true, name: true, role: true, isActive: true, mfaEnabled: true },
+      select: { id: true, email: true, name: true, role: true, isActive: true },
     });
 
     await createAuditLog({
@@ -83,9 +76,8 @@ export const PATCH = withAuth("UPDATE", "USER", async (req, ctx, session) => {
       action: "UPDATE",
       resource: "USER",
       details: { 
-        before: { id: before.id, role: before.role, isActive: before.isActive, mfaEnabled: before.mfaEnabled }, 
+        before: { id: before.id, role: before.role, isActive: before.isActive }, 
         after: updated,
-        mfaReset: body.resetMfa === true
       },
       ipAddress: req.headers.get("x-forwarded-for"),
       userAgent: req.headers.get("user-agent"),

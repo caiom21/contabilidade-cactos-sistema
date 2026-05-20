@@ -11,48 +11,46 @@ datasource db {
 }
 
 model Tenant {
-  id          String   @id @default(uuid()) @db.Uuid
-  name        String   @db.VarChar(100)
-  slug        String   @unique @db.VarChar(100)
-  isActive    Boolean  @default(true) @map("is_active")
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String   @db.VarChar(100)
+  slug      String   @unique @db.VarChar(100)
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
 
-  users       User[]
-  clients     Client[]
-  sectors     Sector[]
-  demands     Demand[]
+  users   User[]
+  clients Client[]
+  sectors Sector[]
+  demands Demand[]
 
   @@map("tenants")
 }
 
 model User {
-  email                String                      @unique
-  passwordHash         String                      @map("password_hash")
-  name                 String
-  role                 Role                        @default(USUARIO_COMUM)
-  status               UserStatus                  @default(OFFLINE)
-  isActive             Boolean                     @default(true) @map("is_active")
-  mfaEnabled           Boolean                     @default(false) @map("mfa_enabled")
-  mfaSecret            String?                     @map("mfa_secret")
-  createdAt            DateTime                    @default(now()) @map("created_at")
-  updatedAt            DateTime                    @updatedAt @map("updated_at")
-  lastLoginAt          DateTime?                   @map("last_login_at")
-  id                   String                      @id @default(uuid()) @db.Uuid
-  
+  email        String     @unique
+  passwordHash String     @map("password_hash")
+  name         String
+  role         Role       @default(USUARIO_COMUM)
+  status       UserStatus @default(OFFLINE)
+  isActive     Boolean    @default(true) @map("is_active")
+  createdAt    DateTime   @default(now()) @map("created_at")
+  updatedAt    DateTime   @updatedAt @map("updated_at")
+  lastLoginAt  DateTime?  @map("last_login_at")
+  id           String     @id @default(uuid()) @db.Uuid
+
   // ========== HIERARQUIA DIRETA ==========
-  reportsToId          String?                     @map("reports_to_id") @db.Uuid
-  reportsTo            User?                       @relation("UserHierarchy", fields: [reportsToId], references: [id])
-  subordinates         User[]                      @relation("UserHierarchy")
-  
+  reportsToId  String? @map("reports_to_id") @db.Uuid
+  reportsTo    User?   @relation("UserHierarchy", fields: [reportsToId], references: [id])
+  subordinates User[]  @relation("UserHierarchy")
+
   // ========== TENANT ==========
-  tenantId             String                      @map("tenant_id") @db.Uuid
-  tenant               Tenant                      @relation(fields: [tenantId], references: [id])
+  tenantId String @map("tenant_id") @db.Uuid
+  tenant   Tenant @relation(fields: [tenantId], references: [id])
 
   // ========== AUDIT / CREATION ==========
-  createdById          String?                     @map("created_by_id") @db.Uuid
-  createdBy            User?                       @relation("UserCreator", fields: [createdById], references: [id])
-  createdUsers         User[]                      @relation("UserCreator")
+  createdById  String? @map("created_by_id") @db.Uuid
+  createdBy    User?   @relation("UserCreator", fields: [createdById], references: [id])
+  createdUsers User[]  @relation("UserCreator")
 
   auditLogs            AuditLog[]
   approvedCalculations CalculationSheet[]          @relation("CalcApprovedBy")
@@ -73,6 +71,10 @@ model User {
   sectors              UserSector[]
   coordinatedSectors   SectorCoordinator[]
   demandAssignments    DemandAssignee[]
+
+  // ========== LOCAL SYNC ==========
+  syncConfigs UserSyncConfig?
+  syncTasks   LocalSyncTask[]
 
   @@index([tenantId, role])
   @@index([reportsToId])
@@ -98,20 +100,20 @@ model AuditLog {
 }
 
 model Client {
-  cnpj                 String                      @unique
-  nomeRazaoSocial      String                      @map("nome_razao_social")
-  nomeFantasia         String?                     @map("nome_fantasia")
-  email                String?
-  telefone             String?
-  isActive             Boolean                     @default(true) @map("is_active")
-  createdAt            DateTime                    @default(now()) @map("created_at")
-  updatedAt            DateTime                    @updatedAt @map("updated_at")
-  id                   String                      @id @default(uuid()) @db.Uuid
-  responsibleUserId    String                      @map("responsible_user_id") @db.Uuid
-  
+  cnpj              String   @unique
+  nomeRazaoSocial   String   @map("nome_razao_social")
+  nomeFantasia      String?  @map("nome_fantasia")
+  email             String?
+  telefone          String?
+  isActive          Boolean  @default(true) @map("is_active")
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+  id                String   @id @default(uuid()) @db.Uuid
+  responsibleUserId String   @map("responsible_user_id") @db.Uuid
+
   // ========== TENANT ==========
-  tenantId             String                      @map("tenant_id") @db.Uuid
-  tenant               Tenant                      @relation(fields: [tenantId], references: [id])
+  tenantId String @map("tenant_id") @db.Uuid
+  tenant   Tenant @relation(fields: [tenantId], references: [id])
 
   extraMetadata        Json?                       @default("{}") @map("extra_metadata")
   /// @since v9.0 - Systax Integration
@@ -219,6 +221,7 @@ model Document {
   versions            Document[]               @relation("DocumentVersions")
   systaxQueryLogs     SystaxQueryLog[]
   parseJobs           XmlParseJob[]
+  syncTasks           LocalSyncTask[]
 
   @@index([versionOf])
   @@index([categoryId])
@@ -240,26 +243,27 @@ model ClientPortfolio {
   owner       User                        @relation("PortfolioOwner", fields: [ownerUserId], references: [id])
   sector      Sector?                     @relation(fields: [sectorId], references: [id])
   members     PortfolioMember[]
+  syncLogs    SyncLog[]
 
   @@map("client_portfolios")
 }
 
 model Sector {
-  id          String            @id @default(uuid()) @db.Uuid
-  name        String            @db.VarChar(100)
-  slug        String            @db.VarChar(100)
+  id          String   @id @default(uuid()) @db.Uuid
+  name        String   @db.VarChar(100)
+  slug        String   @db.VarChar(100)
   description String?
-  isActive    Boolean           @default(true) @map("is_active")
-  createdAt   DateTime          @default(now()) @map("created_at")
-  updatedAt   DateTime          @updatedAt @map("updated_at")
-  
-  // ========== TENANT ==========
-  tenantId    String            @map("tenant_id") @db.Uuid
-  tenant      Tenant            @relation(fields: [tenantId], references: [id])
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
 
-  portfolios  ClientPortfolio[]
-  demands     Demand[]
-  users       UserSector[]
+  // ========== TENANT ==========
+  tenantId String @map("tenant_id") @db.Uuid
+  tenant   Tenant @relation(fields: [tenantId], references: [id])
+
+  portfolios   ClientPortfolio[]
+  demands      Demand[]
+  users        UserSector[]
   coordinators SectorCoordinator[]
 
   @@unique([tenantId, slug])
@@ -280,15 +284,15 @@ model UserSector {
 }
 
 model SectorCoordinator {
-  id        String   @id @default(uuid()) @db.Uuid
-  userId    String   @map("user_id") @db.Uuid
-  sectorId  String   @map("sector_id") @db.Uuid
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  sectorId   String   @map("sector_id") @db.Uuid
   assignedAt DateTime @default(now()) @map("assigned_at")
   assignedBy String?  @map("assigned_by") @db.Uuid
-  
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  sector    Sector   @relation(fields: [sectorId], references: [id], onDelete: Cascade)
-  
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sector Sector @relation(fields: [sectorId], references: [id], onDelete: Cascade)
+
   @@unique([userId, sectorId])
   @@map("sector_coordinators")
 }
@@ -583,49 +587,49 @@ model TaxRule {
 /// Cada re-cálculo (ex: correção de bug ou mudança legal) incrementa `version`.
 /// Substitui a dependência de auditoria direta acoplada ao modelo Document.
 model FiscalCalculation {
-  id                String   @id @default(uuid()) @db.Uuid
-  documentId        String   @map("document_id") @db.Uuid
-  clientId          String   @map("client_id") @db.Uuid
+  id         String @id @default(uuid()) @db.Uuid
+  documentId String @map("document_id") @db.Uuid
+  clientId   String @map("client_id") @db.Uuid
 
   /// Versão do cálculo para este documento (começa em 1, incrementa a cada re-cálculo)
-  version           Int      @default(1)
+  version Int @default(1)
 
   /// Cenário tributário identificado pelo Despachante
   /// Valores: DIFAL | ST | ANTECIPACAO_PARCIAL | DIFAL_SIMPLES | ISS | INTERNAL | OUTBOUND | NEEDS_REVIEW
-  scenarioType      String   @map("scenario_type") @db.VarChar(30)
+  scenarioType String @map("scenario_type") @db.VarChar(30)
 
   /// Score de confiança (0-100). Abaixo de 70 → reviewRequired = true
-  confidenceScore   Int      @map("confidence_score")
-  reviewRequired    Boolean  @default(false) @map("review_required")
-  reviewReason      String?  @map("review_reason")
+  confidenceScore Int     @map("confidence_score")
+  reviewRequired  Boolean @default(false) @map("review_required")
+  reviewReason    String? @map("review_reason")
 
   /// Valores calculados em centavos (BigInt)
-  baseCalculo       BigInt   @map("base_calculo")
-  novaBaseCalculo   BigInt   @map("nova_base_calculo")
-  icmsCalculado     BigInt   @map("icms_calculado")
-  icmsFcp           BigInt   @default(0) @map("icms_fcp")
-  icmsStCalculado   BigInt?  @map("icms_st_calculado")
+  baseCalculo     BigInt  @map("base_calculo")
+  novaBaseCalculo BigInt  @map("nova_base_calculo")
+  icmsCalculado   BigInt  @map("icms_calculado")
+  icmsFcp         BigInt  @default(0) @map("icms_fcp")
+  icmsStCalculado BigInt? @map("icms_st_calculado")
 
   /// Parâmetros usados em Basis Points (10000 = 100%)
-  mvaAplicada       BigInt?  @map("mva_aplicada")
-  aliquotaInterna   BigInt   @map("aliquota_interna")
-  aliquotaInterest  BigInt?  @map("aliquota_interestadual")
+  mvaAplicada      BigInt? @map("mva_aplicada")
+  aliquotaInterna  BigInt  @map("aliquota_interna")
+  aliquotaInterest BigInt? @map("aliquota_interestadual")
 
   /// Rastreabilidade da decisão
   /// ruleSource: NCM_SPECIFIC | MODAL_DEFAULT | SUBST_TRIB | CONFIDENCE_FAILED
-  ruleSource        String   @map("rule_source") @db.VarChar(30)
-  decretoAplicado   String?  @map("decreto_aplicado") @db.VarChar(100)
+  ruleSource      String   @map("rule_source") @db.VarChar(30)
+  decretoAplicado String?  @map("decreto_aplicado") @db.VarChar(100)
   /// Array de avisos gerados pelo motor (ex: "NCM sem regra específica")
-  warnings          String[]
+  warnings        String[]
   /// Versão do motor de cálculo que gerou este registro
-  calculatedByVer   String   @map("calculated_by_version") @db.VarChar(20)
-  calculatedAt      DateTime @default(now()) @map("calculated_at")
+  calculatedByVer String   @map("calculated_by_version") @db.VarChar(20)
+  calculatedAt    DateTime @default(now()) @map("calculated_at")
 
-  document          Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
 
+  @@unique([documentId, version])
   @@index([documentId])
   @@index([clientId, calculatedAt])
-  @@unique([documentId, version])
   @@map("fiscal_calculations")
 }
 
@@ -644,7 +648,7 @@ model NcmClientRule {
   observacao       String?
   createdAt        DateTime @default(now()) @map("created_at")
 
-  client           Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  client Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
 
   @@unique([clientId, ncm])
   @@index([clientId])
@@ -724,36 +728,36 @@ model ClientConfiguration {
 }
 
 model Demand {
-  id                   String             @id @default(uuid()) @db.Uuid
-  code                 Int                @default(autoincrement())
+  id                   String       @id @default(uuid()) @db.Uuid
+  code                 Int          @default(autoincrement())
   description          String
-  status               DemandStatus       @default(NOVA)
-  deadline             DateTime           @db.Timestamptz(6)
-  scheduledConclusion  DateTime?          @map("scheduled_conclusion") @db.Timestamptz(6)
-  finishedAt           DateTime?          @map("finished_at") @db.Timestamptz(6)
+  status               DemandStatus @default(NOVA)
+  deadline             DateTime     @db.Timestamptz(6)
+  scheduledConclusion  DateTime?    @map("scheduled_conclusion") @db.Timestamptz(6)
+  finishedAt           DateTime?    @map("finished_at") @db.Timestamptz(6)
   observations         String?
-  internalObservations String?            @map("internal_observations")
-  createdAt            DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt            DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
-  requesterId          String             @map("requester_id") @db.Uuid
-  clientId             String             @map("client_id") @db.Uuid
-  sectorId             String             @map("sector_id") @db.Uuid
-  
-  // ========== TENANT ==========
-  tenantId             String             @map("tenant_id") @db.Uuid
-  tenant               Tenant             @relation(fields: [tenantId], references: [id])
+  internalObservations String?      @map("internal_observations")
+  createdAt            DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+  requesterId          String       @map("requester_id") @db.Uuid
+  clientId             String       @map("client_id") @db.Uuid
+  sectorId             String       @map("sector_id") @db.Uuid
 
-  completionNotes      String?            @map("completion_notes")
-  firstAcceptedAt      DateTime?          @map("first_accepted_at") @db.Timestamptz(6)
-  firstAcceptedById    String?            @map("first_accepted_by_id") @db.Uuid
-  
-  attachments          DemandAttachment[]
-  linkedDocuments      DemandDocument[]
-  history              DemandHistory[]
-  assignees            DemandAssignee[]
-  client               Client             @relation(fields: [clientId], references: [id])
-  requester            User               @relation("DemandRequester", fields: [requesterId], references: [id])
-  sector               Sector             @relation(fields: [sectorId], references: [id])
+  // ========== TENANT ==========
+  tenantId String @map("tenant_id") @db.Uuid
+  tenant   Tenant @relation(fields: [tenantId], references: [id])
+
+  completionNotes   String?   @map("completion_notes")
+  firstAcceptedAt   DateTime? @map("first_accepted_at") @db.Timestamptz(6)
+  firstAcceptedById String?   @map("first_accepted_by_id") @db.Uuid
+
+  attachments     DemandAttachment[]
+  linkedDocuments DemandDocument[]
+  history         DemandHistory[]
+  assignees       DemandAssignee[]
+  client          Client             @relation(fields: [clientId], references: [id])
+  requester       User               @relation("DemandRequester", fields: [requesterId], references: [id])
+  sector          Sector             @relation(fields: [sectorId], references: [id])
 
   @@index([status])
   @@index([sectorId])
@@ -805,19 +809,19 @@ model DemandAttachment {
 }
 
 model DemandAssignee {
-  id                   String    @id @default(uuid()) @db.Uuid
-  demandId             String    @map("demand_id") @db.Uuid
-  userId               String    @map("user_id") @db.Uuid
-  
-  acceptedAt           DateTime? @map("accepted_at") @db.Timestamptz(6)
-  acceptedById         String?   @map("accepted_by_id") @db.Uuid
-  scheduledConclusion  DateTime? @map("scheduled_conclusion") @db.Timestamptz(6)
-  
-  assignedAt           DateTime  @default(now()) @map("assigned_at") @db.Timestamptz(6)
-  assignedById         String?   @map("assigned_by_id") @db.Uuid
-  
-  demand               Demand    @relation(fields: [demandId], references: [id], onDelete: Cascade)
-  user                 User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id       String @id @default(uuid()) @db.Uuid
+  demandId String @map("demand_id") @db.Uuid
+  userId   String @map("user_id") @db.Uuid
+
+  acceptedAt          DateTime? @map("accepted_at") @db.Timestamptz(6)
+  acceptedById        String?   @map("accepted_by_id") @db.Uuid
+  scheduledConclusion DateTime? @map("scheduled_conclusion") @db.Timestamptz(6)
+
+  assignedAt   DateTime @default(now()) @map("assigned_at") @db.Timestamptz(6)
+  assignedById String?  @map("assigned_by_id") @db.Uuid
+
+  demand Demand @relation(fields: [demandId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([demandId, userId])
   @@map("demand_assignees")
@@ -901,7 +905,7 @@ model DecretoNcm {
   ncm           String
   estadoDestino String   @map("estado_destino")
   segmento      String
-  aliquota      Int      // Basis Points
+  aliquota      Int // Basis Points
   createdAt     DateTime @default(now()) @map("created_at")
   updatedAt     DateTime @updatedAt @map("updated_at")
 
@@ -911,16 +915,16 @@ model DecretoNcm {
 }
 
 model RegulamentoIcmsPE {
-  id                 String   @id @default(uuid()) @db.Uuid
-  ncm                String   @db.VarChar(8)
-  cest               String?  @db.VarChar(7)
-  cstCsosn           String   @map("cst_csosn") @db.VarChar(3)
-  mvaSubstitute      Int?     @map("mva_substitute") // MVA in Basis Points (e.g. 4530 = 45.3%)
-  internalRate       Int      @map("internal_rate") // Internal rate in Basis Points (e.g. 1800 = 18.00%)
-  hasReduction       Boolean  @default(false) @map("has_reduction")
-  reductionPercentage Int?    @map("reduction_percentage") // Reduction in Basis Points
-  legalBaseText      String   @map("legal_base_text") @db.Text // RICMS Article/Decreto/Inciso
-  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  id                  String   @id @default(uuid()) @db.Uuid
+  ncm                 String   @db.VarChar(8)
+  cest                String?  @db.VarChar(7)
+  cstCsosn            String   @map("cst_csosn") @db.VarChar(3)
+  mvaSubstitute       Int?     @map("mva_substitute") // MVA in Basis Points (e.g. 4530 = 45.3%)
+  internalRate        Int      @map("internal_rate") // Internal rate in Basis Points (e.g. 1800 = 18.00%)
+  hasReduction        Boolean  @default(false) @map("has_reduction")
+  reductionPercentage Int?     @map("reduction_percentage") // Reduction in Basis Points
+  legalBaseText       String   @map("legal_base_text") @db.Text // RICMS Article/Decreto/Inciso
+  createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
   @@unique([ncm, cstCsosn])
   @@index([ncm])
@@ -942,4 +946,75 @@ model RelatorioConferencia {
   @@index([userId, status])
   @@index([tenantId])
   @@map("relatorios_conferencia")
+}
+
+enum SyncDocumentType {
+  NFE
+  NFSE
+}
+
+enum SyncStatus {
+  SUCCESS
+  PARTIAL
+  FAILED
+  PROCESSING
+}
+
+model SyncLog {
+  id             String           @id @default(uuid()) @db.Uuid
+  portfolioId    String           @map("portfolio_id") @db.Uuid
+  documentType   SyncDocumentType @map("document_type")
+  status         SyncStatus
+  startedAt      DateTime         @default(now()) @map("started_at")
+  finishedAt     DateTime?        @map("finished_at")
+  lastNsuFetched String?          @map("last_nsu_fetched") @db.VarChar(15)
+  documentsCount Int              @default(0) @map("documents_count")
+  errorMessage   String?          @map("error_message") @db.Text
+  retryCount     Int              @default(0) @map("retry_count")
+
+  // Relations
+  portfolio ClientPortfolio @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
+
+  @@index([portfolioId, startedAt])
+  @@map("sync_logs")
+}
+
+// ========== LOCAL AGENT SYNC ==========
+
+model UserSyncConfig {
+  id              String   @id @default(uuid()) @db.Uuid
+  userId          String   @unique @map("user_id") @db.Uuid
+  localPath       String   @map("local_path") @db.VarChar(500)
+  deviceOs        String?  @map("device_os") @db.VarChar(50)
+  lastHeartbeatAt DateTime @default(now()) @map("last_heartbeat_at") @db.Timestamptz(6)
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_sync_configs")
+}
+
+enum LocalSyncTaskStatus {
+  PENDING
+  DOWNLOADING
+  COMPLETED
+  FAILED
+}
+
+model LocalSyncTask {
+  id           String              @id @default(uuid()) @db.Uuid
+  userId       String              @map("user_id") @db.Uuid
+  documentId   String              @map("document_id") @db.Uuid
+  status       LocalSyncTaskStatus @default(PENDING)
+  errorMessage String?             @map("error_message") @db.Text
+  createdAt    DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, documentId])
+  @@index([userId, status])
+  @@map("local_sync_tasks")
 }

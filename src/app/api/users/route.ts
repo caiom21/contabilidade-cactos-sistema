@@ -36,8 +36,6 @@ export const GET = withAuth("READ", "USER", async (req, ctx, session) => {
         role: true,
         status: true,
         isActive: true,
-        mfaEnabled: true,
-        mfaSecret: role === Role.MASTER,
         lastLoginAt: true,
         createdAt: true,
         sectors: {

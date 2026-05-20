@@ -83,24 +83,6 @@ export default function UsuariosPage() {
     if (sessionStatus === "authenticated") fetchUsers();
   }, [sessionStatus, session]);
 
-  async function handleResetMfa(user: any) {
-    if (!confirm(`Deseja realmente resetar o MFA de ${user.name}? O usuário perderá o acesso secundário atual.`)) return;
-
-    try {
-      const res = await fetch(`/api/users/${user.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ resetMfa: true })
-      });
-
-      if (!res.ok) throw new Error();
-      toast.success("MFA resetado com sucesso");
-      fetchUsers();
-    } catch (error) {
-      toast.error("Erro ao resetar MFA");
-    }
-  }
-
   async function handleToggleStatus(user: any) {
     const action = user.isActive ? "desativar" : "ativar";
     if (!confirm(`Tem certeza que deseja ${action} este usuário?`)) return;
@@ -207,17 +189,6 @@ export default function UsuariosPage() {
                     >
                       Editar
                     </Button>
-                    {u.mfaEnabled && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="text-warning hover:bg-warning/10"
-                        onClick={() => handleResetMfa(u)}
-                        title="Resetar MFA"
-                      >
-                        <RefreshCw className="w-4 h-4" />
-                      </Button>
-                    )}
                     <Button
                       variant="ghost"
                       size="sm"

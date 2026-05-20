@@ -33,8 +33,16 @@ export interface ConferenceReportJobData {
   estadoDestino: string;
 }
 
+export interface SefazSyncJobData {
+  portfolioId: string;
+  clientId: string;
+  pfxBase64Encrypted: string;
+  passphraseEncrypted: string;
+}
+
 export const QUEUE_FISCAL_DISPATCH = 'fiscal-dispatch' as const;
 export const QUEUE_CONFERENCE_REPORT = 'generate-conference-report' as const;
+export const QUEUE_SEFAZ_SYNC = 'generate-sefaz-sync' as const;
 
 // ── Singleton ─────────────────────────────────────────────────────────────────
 

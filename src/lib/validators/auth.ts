@@ -3,7 +3,6 @@ import { z } from "zod";
 export const loginSchema = z.object({
   email: z.string().email("Email inválido"),
   password: z.string().min(1, "Senha obrigatória"),
-  totpCode: z.string().length(6).regex(/^\d+$/).optional(),
 });
 export type LoginInput = z.infer<typeof loginSchema>;
 

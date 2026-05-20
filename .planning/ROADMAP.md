@@ -155,6 +155,14 @@
 - [x] Create `PernambucoFiscalResolver` using absolute BigInt and Basis Points.
 - [x] UI buttons, toaster status hook, and realtime update tracking.
 
+### Phase 4.2: Automated SEFAZ Daily Collector (Completed)
+- [x] Database Schema: Added `SyncDocumentType`, `SyncStatus` enums and `SyncLog` model for tracking.
+- [x] Domain Orchestrator: Built `CollectorSyncService` managing secure certificate decryption, last NSU retrieval, and database upserts.
+- [x] SOAP Infrastructure Gateway: Built `SefazSoapGateway` with standard mTLS agents and staging sandbox fallback logic.
+- [x] Background Worker: Implemented `SefazCollectorWorker` in pg-boss to consume and run isolated tenant capture tasks.
+- [x] Trigger Architecture: Created API Routes for cron execution and serverless queue draining (`/api/cron/collector-trigger` and `/api/workers/sefaz-sync`).
+- [x] E2E Unit Tests: Designed and ran robust Jest unit tests validating decryption, gateway captures, and fail-safe logs.
+
 ## System Health
 - **Architecture**: Next.js 16 (App Router), Prisma, Supabase.
 - **Precision**: 100% BigInt-based monetary logic.

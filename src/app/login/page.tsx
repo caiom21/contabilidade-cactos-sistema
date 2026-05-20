@@ -17,7 +17,6 @@ export default function LoginPage() {
   const router = useRouter();
   const [showPass, setShowPass] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [mfaRequired, setMfaRequired] = useState(false);
 
   const {
     register,
@@ -33,22 +32,6 @@ export default function LoginPage() {
       ...data,
       redirect: false,
     })) as any;
-
-    if (result?.error === "MFA_REQUIRED" || result?.error === "ADMIN_MFA_REQUIRED") {
-      setMfaRequired(true);
-      setError("Código MFA obrigatório para esta conta.");
-      return;
-    }
-
-    if (result?.error === "MFA_NOT_CONFIGURED") {
-      setError("MFA não configurado. Entre em contato com o suporte.");
-      return;
-    }
-
-    if (result?.error === "INVALID_TOTP_CODE") {
-      setError("Código MFA inválido ou expirado. Verifique o horário do seu dispositivo.");
-      return;
-    }
 
     if (result?.error) {
       setError(`Erro: ${result.error === "CredentialsSignin" ? "E-mail ou senha inválidos" : result.error}`);
@@ -142,20 +125,6 @@ export default function LoginPage() {
               {errors.password && (
                 <p className="text-xs text-destructive mt-1" role="alert">{errors.password.message}</p>
               )}
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="login-totp">Código MFA (Obrigatório para Admins)</Label>
-              <Input
-                id="login-totp"
-                type="text"
-                inputMode="numeric"
-                maxLength={6}
-                placeholder="000000"
-                className="mt-1.5 font-mono tracking-widest border-accent/20 focus:border-accent"
-                {...register("totpCode")}
-              />
-              <p className="text-[10px] text-muted-foreground">Insira o código de 6 dígitos do seu aplicativo autenticador.</p>
             </div>
 
             <Button

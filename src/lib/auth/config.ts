@@ -4,7 +4,6 @@ import { verifyPassword } from "@/lib/auth/password";
 import { loginSchema } from "@/lib/validators/auth";
 import { Role } from "@prisma/client";
 import { prisma } from "@/lib/db/index";
-import { verifyTOTP } from "@/lib/auth/mfa";
 
 class CustomAuthError extends CredentialsSignin {
   constructor(code: string) {
@@ -21,7 +20,6 @@ export const authConfig: NextAuthConfig = {
       credentials: {
         email: { label: "Email", type: "email" },
         password: { label: "Password", type: "password" },
-        totpCode: { label: "TOTP Code", type: "text", optional: true },
       },
       async authorize(credentials) {
         try {
@@ -34,7 +32,7 @@ export const authConfig: NextAuthConfig = {
             return null;
           }
 
-          const { email, password, totpCode } = validated.data;
+          const { email, password } = validated.data;
 
           // Garantir instância do Prisma (específico para serverless)
           const { prisma: db } = await import("@/lib/db/index");
@@ -76,24 +74,6 @@ export const authConfig: NextAuthConfig = {
             }
           }
 
-          // MFA é OBRIGATÓRIO
-          if (!user.mfaEnabled || !user.mfaSecret) {
-            console.warn("[AUTH] MFA não configurado para:", email);
-            throw new CustomAuthError("MFA_NOT_CONFIGURED");
-          }
-
-          if (!totpCode) {
-            console.warn("[AUTH] Código MFA ausente para:", email);
-            throw new CustomAuthError("MFA_REQUIRED");
-          }
-
-          const validTotp = verifyTOTP(user.mfaSecret, totpCode);
-          
-          if (!validTotp) {
-            console.warn("[AUTH] Código MFA inválido para:", email);
-            throw new CustomAuthError("INVALID_TOTP_CODE");
-          }
-
           // Atualizar último login (Não-crítico)
           try {
             await prisma.user.update({
@@ -111,7 +91,6 @@ export const authConfig: NextAuthConfig = {
             name: user.name,
             role: user.role,
             tenantId: user.tenantId,
-            mfaEnabled: user.mfaEnabled,
           };
         } catch (error) {
           if (error instanceof CustomAuthError || (error as any).code) {
@@ -145,7 +124,6 @@ export const authConfig: NextAuthConfig = {
         token.id = user.id;
         token.role = user.role;
         token.tenantId = user.tenantId;
-        token.mfaEnabled = user.mfaEnabled;
       }
 
       // Permitir atualização de sessão
@@ -161,7 +139,6 @@ export const authConfig: NextAuthConfig = {
         session.user.id = token.id as string;
         session.user.role = token.role as Role;
         session.user.tenantId = token.tenantId as string;
-        session.user.mfaEnabled = token.mfaEnabled as boolean;
       }
       return session;
     },

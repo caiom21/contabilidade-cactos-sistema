@@ -49,6 +49,41 @@ export function DocumentsHeader() {
   }, [debouncedSearch, setSearch]);
 
   // Data Fetching
+  const { data: syncConfig, refetch: refetchSyncConfig } = useQuery({
+    queryKey: ["sync-config"],
+    queryFn: async () => {
+      const res = await fetch("/api/sync-config");
+      const json = await res.json();
+      return json.data || null;
+    },
+  });
+
+  const [localPathInput, setLocalPathInput] = useState("");
+
+  useEffect(() => {
+    if (syncConfig?.localPath) {
+      setLocalPathInput(syncConfig.localPath);
+    }
+  }, [syncConfig]);
+
+  const saveConfigMutation = useMutation({
+    mutationFn: async (path: string) => {
+      const res = await fetch("/api/sync-config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ localPath: path, deviceOs: navigator.platform }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Erro ao salvar config");
+      return data;
+    },
+    onSuccess: () => {
+      toast.success("Pasta local configurada com sucesso!");
+      refetchSyncConfig();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
   const { data: clients } = useQuery<any[]>({
     queryKey: ["clients-select"],
     queryFn: async () => {
@@ -57,7 +92,6 @@ export function DocumentsHeader() {
       return Array.isArray(json) ? json : (json.data || []);
     },
   });
-
   const { data: portfolios } = useQuery<any[]>({
     queryKey: ["portfolios-select"],
     queryFn: async () => {
@@ -234,8 +268,29 @@ export function DocumentsHeader() {
             </div>
           </div>
 
+          {/* Local Sync Folder Config Row */}
+          <div className="pt-6 border-t border-white/5">
+            <FilterLabel>Pasta de Sincronização Local (Agent)</FilterLabel>
+            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 max-w-2xl">
+              <Input
+                placeholder="Ex: C:\Notas_Fiscais ou /Users/caio/XMLs"
+                value={localPathInput}
+                onChange={(e) => setLocalPathInput(e.target.value)}
+                className="h-12 bg-background border border-input rounded-xl focus:ring-accent/20 flex-1 shadow-sm transition-all text-foreground w-full"
+              />
+              <Button
+                onClick={() => saveConfigMutation.mutate(localPathInput)}
+                disabled={saveConfigMutation.isPending || !localPathInput || localPathInput === syncConfig?.localPath}
+                variant="outline"
+                className="h-12 bg-accent/10 border-accent/30 text-accent hover:bg-accent/20 rounded-xl px-6 font-black uppercase tracking-widest transition-all w-full sm:w-auto"
+              >
+                {saveConfigMutation.isPending ? "Salvando..." : "Salvar Endereço"}
+              </Button>
+            </div>
+          </div>
+
           {/* Sefaz Sync & Heartbeat Row */}
-          <div className="pt-8 border-t border-white/5 flex flex-col md:flex-row items-center justify-between gap-6">
+          <div className="pt-6 border-t border-white/5 flex flex-col md:flex-row items-center justify-between gap-6">
             <div className="flex items-center gap-8">
               <div className="flex items-center gap-3">
                 <div className={cn(
