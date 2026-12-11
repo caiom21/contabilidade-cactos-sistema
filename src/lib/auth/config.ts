@@ -13,7 +13,7 @@ class CustomAuthError extends CredentialsSignin {
 }
 
 export const authConfig: NextAuthConfig = {
-  secret: process.env.AUTH_SECRET || "default_local_secret_cactos_2024_auth_js_bypass_netlify_bugs_9999",
+  secret: process.env.AUTH_SECRET,
   trustHost: true,
   providers: [
     CredentialsProvider({

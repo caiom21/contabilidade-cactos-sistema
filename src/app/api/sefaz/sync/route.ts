@@ -64,12 +64,6 @@ export const POST = withAuth("UPDATE", "DOCUMENT", async (req, _ctx, session) =>
     });
   } catch (error: any) {
     console.error("[SefazSyncError]", error);
-    
-    // Debug: Write error to a file for investigation
-    try {
-      const fs = require('node:fs');
-      fs.appendFileSync('sync-error.log', `\n[${new Date().toISOString()}] ${error.stack}\n`);
-    } catch (e) {}
 
     const errorMessage = error.message || "";
     let message = "Erro ao comunicar com o SEFAZ. Verifique o certificado e a disponibilidade do serviço.";
@@ -81,7 +75,7 @@ export const POST = withAuth("UPDATE", "DOCUMENT", async (req, _ctx, session) =>
     }
 
     return NextResponse.json(
-      { error: message, details: error.message, stack: error.stack },
+      { error: message },
       { status: 500 }
     );
   }

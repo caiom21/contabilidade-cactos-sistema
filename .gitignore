@@ -30,15 +30,13 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
-# .env*
+# env files
+.env*
+!.env.example
 
-# ...
-
-# Ambiente
-# .env
-# .env.local
-# .env.production
+# Debug artifacts / cookies
+cookies.txt
+sync-error.log
 
 # Cache
 .cache/

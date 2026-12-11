@@ -45,11 +45,9 @@ export abstract class BaseCaptureEngine {
 
     try {
       // 2. Decrypt
-      const crypto = require('crypto');
-      const rawKey = process.env.CERTIFICATE_MASTER_KEY || "";
-      const keyHash = crypto.createHash('sha256').update(rawKey.trim()).digest('hex');
+      const hasMasterKey = Boolean(process.env.CERTIFICATE_MASTER_KEY?.trim());
 
-      console.log(`[CaptureEngine] Decrypting for ${clientId}. KeyHash: ${keyHash}, FileLen: ${cert.encryptedFile.length}, PassLen: ${cert.encryptedPassword.length}`);
+      console.log(`[CaptureEngine] Decrypting for ${clientId}. HasKey: ${hasMasterKey}, FileLen: ${cert.encryptedFile.length}, PassLen: ${cert.encryptedPassword.length}`);
 
       pfxBuffer = decryptPayload(cert.encryptedFile);
       pfxPassword = decryptToString(cert.encryptedPassword);
@@ -94,10 +92,8 @@ export abstract class BaseCaptureEngine {
       });
 
     } catch (error: any) {
-      // Log diagnostic info to help identify decryption issues
-      const crypto = require('crypto');
-      const rawKey = process.env.CERTIFICATE_MASTER_KEY || "";
-      const keyHash = crypto.createHash('sha256').update(rawKey.trim()).digest('hex');
+      // Log diagnostic info to help identify decryption issues without exposing derived key material
+      const hasMasterKey = Boolean(process.env.CERTIFICATE_MASTER_KEY?.trim());
 
       await logCertificateEvent({
         clientId,
@@ -107,7 +103,7 @@ export abstract class BaseCaptureEngine {
         success: false,
         details: {
           errorMessage: error.message,
-          keyHash: rawKey ? keyHash : 'missing',
+          hasMasterKey,
           fileLen: cert.encryptedFile.length,
           passLen: cert.encryptedPassword.length,
           env: process.env.NODE_ENV,

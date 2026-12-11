@@ -1,20 +1,25 @@
 import { NextResponse } from "next/server";
+import { Role } from "@prisma/client";
+import { withAuth } from "@/lib/auth/withAuth";
 import { prisma } from "@/lib/db";
-import crypto from "crypto";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
-  const rawKey = process.env.CERTIFICATE_MASTER_KEY || "";
-  const keyHash = crypto.createHash("sha256").update(rawKey.trim()).digest("hex");
+export const GET = withAuth("ALL", "ALL", async (_req, _ctx, session) => {
+  if (session.user.role !== Role.MASTER && session.user.role !== Role.ADMIN) {
+    return NextResponse.json({ error: "Acesso negado." }, { status: 403 });
+  }
 
-  const diag: any = {
+  const diag: {
+    timestamp: string;
+    env: Record<string, boolean | string | undefined>;
+    database: string;
+  } = {
     timestamp: new Date().toISOString(),
     env: {
       hasDatabaseUrl: !!process.env.DATABASE_URL,
       hasAuthSecret: !!process.env.AUTH_SECRET,
       hasSefazKey: !!process.env.CERTIFICATE_MASTER_KEY,
-      keyHash: rawKey ? keyHash : "missing",
       hasSefazAmbiente: !!process.env.SEFAZ_AMBIENTE,
       nodeEnv: process.env.NODE_ENV,
     },
@@ -22,12 +27,11 @@ export async function GET() {
   };
 
   try {
-    // Testar conexão simples com o banco
-    const userCount = await prisma.user.count();
-    diag.database = `OK (Users: ${userCount})`;
-  } catch (e: any) {
-    diag.database = `ERROR: ${e.message}`;
+    await prisma.$queryRaw`SELECT 1`;
+    diag.database = "OK";
+  } catch {
+    diag.database = "ERROR";
   }
 
   return NextResponse.json(diag);
-}
+});
