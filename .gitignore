@@ -37,6 +37,16 @@ yarn-error.log*
 # Debug artifacts / cookies
 cookies.txt
 sync-error.log
+tsc_errors.txt
+fresh_tsc_errors.txt
+tsc_output.txt
+ts_errors.log
+current_ts_errors*.log
+jest_out*.txt
+eslint_results.txt
+knip_results.txt
+diff.sql
+full_schema.sql
 
 # Cache
 .cache/
