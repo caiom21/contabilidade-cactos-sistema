@@ -81,6 +81,11 @@ export class OnboardingService {
     userId: string,
   ): Promise<Step1Result> {
     const validated = Step1Schema.parse(input);
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { tenantId: true },
+    });
+    if (!user) throw new Error("Usuário responsável não encontrado");
 
     const client = await prisma.client.create({
       data: {
@@ -90,6 +95,7 @@ export class OnboardingService {
         email:            validated.email,
         telefone:         validated.telefone,
         responsibleUserId: userId,
+        tenantId:         user.tenantId,
         configuration: {
           create: {
             regimeTributario: validated.regimeTributario,
@@ -240,6 +246,12 @@ export class OnboardingService {
 
       // 3. Persist everything in a transaction
       const result = await prisma.$transaction(async (tx) => {
+        const user = await tx.user.findUnique({
+          where: { id: userId },
+          select: { tenantId: true },
+        });
+        if (!user) throw new Error("Usuário responsável não encontrado");
+
         // Create Client
         const client = await tx.client.create({
           data: {
@@ -249,6 +261,7 @@ export class OnboardingService {
             email:            input.email,
             telefone:         input.telefone,
             responsibleUserId: userId,
+            tenantId:         user.tenantId,
           }
         });
 

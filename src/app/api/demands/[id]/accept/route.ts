@@ -24,7 +24,7 @@ export const POST = withAuth("UPDATE", "DEMANDS", async (req, ctx, session) => {
     const result = await DemandService.acceptDemand(
       id,
       session.user.id,
-      scheduledConclusion,
+      new Date(scheduledConclusion),
       observation
     );
 

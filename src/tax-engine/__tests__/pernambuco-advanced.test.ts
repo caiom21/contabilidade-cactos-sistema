@@ -1,35 +1,60 @@
 import { describe, it, expect, jest as jest_vi, beforeEach } from '@jest/globals';
 
 // ─── Mocks ───────────────────────────────────────────────────────────────────
-jest_vi.mock('../tax-rule.repository');
 jest_vi.mock('@/lib/db', () => ({
   prisma: {
     clientTaxBenefit: { findMany: jest_vi.fn(), findFirst: jest_vi.fn() },
+    taxRule: { findFirst: jest_vi.fn() },
   },
 }));
 
 import { PernambucoTaxEngine } from '../pernambuco-tax-engine';
 import { TaxEngineInput } from '../types';
-import * as taxRuleRepo from '../tax-rule.repository';
 import { prisma } from '@/lib/db';
 
-const mockResolveTaxRule = taxRuleRepo.resolveTaxRule as jest_vi.MockedFunction<typeof taxRuleRepo.resolveTaxRule>;
-const mockDb = prisma as jest_vi.Mocked<typeof prisma>;
+type MockedDatabase = jest_vi.Mocked<{
+  clientTaxBenefit: {
+    findMany: jest.Mock;
+    findFirst: jest.Mock;
+  };
+  taxRule: {
+    findFirst: jest.Mock;
+  };
+}>;
+
+const mockDb = prisma as unknown as MockedDatabase;
 
 describe('PernambucoTaxEngine — Advanced PE Rules (Base Dupla / DIFAL)', () => {
   beforeEach(() => {
     jest_vi.clearAllMocks();
-    mockResolveTaxRule.mockImplementation(async (ncm: string) => ({
-      source: 'NCM_EXACT',
-      ncm: ncm || '00000000',
-      aliquotaInterna: ncm === 'ST_25_PERCENT' ? 2500n : 2050n,
-      aliquotaFcp: 0n,
-      mvaOriginal: (ncm === 'ST_TEST' || ncm === 'ST_25_PERCENT') ? 5145n : 0n,
-      mvaNaoAjustada: ncm === 'ST_25_PERCENT',
-      isSubstTrib: ncm === 'ST_TEST' || ncm === 'ST_25_PERCENT',
-      reducaoBase: 0n,
-      validFrom: new Date(),
-    }));
+    if (
+      !mockDb.clientTaxBenefit ||
+      typeof (mockDb.clientTaxBenefit.findMany as jest_vi.Mock).mockResolvedValue !== 'function'
+    ) {
+      mockDb.clientTaxBenefit = { findMany: jest_vi.fn(), findFirst: jest_vi.fn() };
+    }
+    if (
+      !mockDb.taxRule ||
+      typeof (mockDb.taxRule.findFirst as jest_vi.Mock).mockImplementation !== 'function'
+    ) {
+      mockDb.taxRule = { findFirst: jest_vi.fn() };
+    }
+    (mockDb.taxRule.findFirst as jest_vi.Mock).mockImplementation(async ({ where }: any) => {
+      const ncm = where.ncm === 'equals' ? '' : String(where.ncm);
+      if (ncm === '00000025') {
+        return {
+          ncm,
+          aliquotaInterna: 2500n,
+          aliquotaFcp: 0n,
+          mvaOriginal: 5145n,
+          mvaNaoAjustada: ncm === '00000025',
+          isSubstTrib: true,
+          reducaoBase: 0n,
+          validFrom: new Date(),
+        };
+      }
+      return null;
+    });
     // Default no benefits
     (mockDb.clientTaxBenefit.findMany as jest_vi.Mock).mockResolvedValue([]);
   });

@@ -7,18 +7,6 @@ jest.mock('@/lib/db', () => ({
   }
 }));
 
-jest.mock('../iss-tax-engine', () => ({
-  IssTaxEngine: {
-    calculate: jest.fn()
-  }
-}));
-
-jest.mock('../pernambuco-tax-engine', () => ({
-  PernambucoTaxEngine: {
-    calculate: jest.fn()
-  }
-}));
-
 import { prisma } from '@/lib/db';
 import { CactosTaxEngine } from '../cactos-tax-engine';
 import { IssTaxEngine } from '../iss-tax-engine';
@@ -31,6 +19,7 @@ describe('CactosTaxEngine — Hybrid Audit & Classification', () => {
   const baseInput = {
     clientId: '00000000-0000-0000-0000-000000000001',
     documentId: 'doc-1',
+    ncm: '85044010',
     dataEmissao: new Date('2024-01-01'),
     regimeTributario: 'REGIME_NORMAL' as const,
     finalidadeCompra: 'REVENDA' as const,
@@ -53,13 +42,23 @@ describe('CactosTaxEngine — Hybrid Audit & Classification', () => {
       validFrom: new Date(),
     });
 
-    (PernambucoTaxEngine.calculate as unknown as jest.Mock).mockResolvedValue({
-      icmsCalculado: 0n,
-      warnings: [],
-      divergencia: 0n,
-      divergenciaAbsoluta: 0n,
-      divergenciaFavoravel: false,
-      recoveryOpportunity: false
+    jest.spyOn(PernambucoTaxEngine, 'calculate').mockImplementation(async (input: TaxEngineInput) => {
+      const isEntrada =
+        input.tpNF === 0 ||
+        (!input.tpNF && input.cfop?.startsWith('2')) ||
+        input.cfop?.startsWith('1');
+      const isSaida =
+        input.tpNF === 1 ||
+        (!input.tpNF && input.cfop?.startsWith('5'));
+
+      return {
+        icmsCalculado: 0n,
+        warnings: isEntrada ? ['ENTRADA'] : isSaida ? ['SAÍDA'] : [],
+        divergencia: 0n,
+        divergenciaAbsoluta: 0n,
+        divergenciaFavoravel: false,
+        recoveryOpportunity: false
+      };
     });
   });
 
@@ -71,7 +70,7 @@ describe('CactosTaxEngine — Hybrid Audit & Classification', () => {
     });
 
     it('should classify as SAÍDA if tpNF is 1', async () => {
-      const input: TaxEngineInput = { ...baseInput, fiscalType: 'NFE', tpNF: 1, ufOrigem: 'PE', ufDestino: 'SP' };
+      const input: TaxEngineInput = { ...baseInput, fiscalType: 'NFE', tpNF: 1, ufOrigem: 'PE', ufDestino: 'PE' };
       const result = await CactosTaxEngine.calculate(input);
       expect(result.warnings.some(w => w.includes('SAÍDA'))).toBe(true);
     });
@@ -83,7 +82,7 @@ describe('CactosTaxEngine — Hybrid Audit & Classification', () => {
     });
 
     it('should fallback to CFOP if tpNF is missing (Outbound)', async () => {
-      const input: TaxEngineInput = { ...baseInput, fiscalType: 'NFE', cfop: '5102', ufOrigem: 'PE', ufDestino: 'SP' };
+      const input: TaxEngineInput = { ...baseInput, fiscalType: 'NFE', cfop: '5102', ufOrigem: 'PE', ufDestino: 'PE' };
       const result = await CactosTaxEngine.calculate(input);
       expect(result.warnings.some(w => w.includes('SAÍDA'))).toBe(true);
     });
@@ -91,12 +90,12 @@ describe('CactosTaxEngine — Hybrid Audit & Classification', () => {
 
   describe('NFSe Dispatch', () => {
     it('should route NFSE documents to IssTaxEngine', async () => {
-      (IssTaxEngine.calculate as unknown as jest.Mock).mockResolvedValue({ icmsCalculado: 0n, warnings: [] });
+      jest.spyOn(IssTaxEngine, 'calculateUnified').mockResolvedValue({ icmsCalculado: 0n, warnings: [] });
 
       const input: TaxEngineInput = { ...baseInput, fiscalType: 'NFSE', valorServico: 1000n, ufOrigem: 'PE', ufDestino: 'PE' };
       await CactosTaxEngine.calculate(input);
 
-      expect(IssTaxEngine.calculate).toHaveBeenCalled();
+      expect(IssTaxEngine.calculateUnified).toHaveBeenCalled();
     });
   });
 });

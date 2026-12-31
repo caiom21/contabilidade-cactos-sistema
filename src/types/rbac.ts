@@ -3,7 +3,19 @@ import { ROLE_PERMISSIONS, Action as MatrixAction, Resource as MatrixResource } 
 import { ROLE_HIERARCHY_LEVEL } from "@/lib/permissions/hierarchy-rules";
 
 export type Action = MatrixAction | "ALL" | "APPROVE";
-export type Resource = MatrixResource | "DASHBOARD" | "PORTFOLIO" | "CATEGORY" | "CALCULATION" | "TAX_RULE" | "PERMISSION" | "SEFAZ" | "ALL";
+export type Resource =
+  | MatrixResource
+  | "CLIENT" | "DOCUMENT" | "DEMAND" | "USER" | "SECTOR"
+  | "AUDIT" | "DASHBOARD" | "PORTFOLIO" | "CATEGORY"
+  | "CALCULATION" | "TAX_RULE" | "PERMISSION" | "SEFAZ" | "ALL";
+
+const resourceAliases: Partial<Record<Resource, MatrixResource>> = {
+  CLIENT: "CLIENTS",
+  DOCUMENT: "DOCUMENTS",
+  DEMAND: "DEMANDS",
+  USER: "USERS",
+  SECTOR: "SECTORS",
+};
 
 /**
  * Verificação centralizada de permissões RBAC.
@@ -18,7 +30,7 @@ export function hasPermission(
 
   // Busca na matriz de permissões
   // Nota: Mapeamento de recursos legado se necessário
-  const matrixResource = resource as MatrixResource;
+  const matrixResource = resourceAliases[resource] ?? resource as MatrixResource;
   const permissions = ROLE_PERMISSIONS[role];
   
   if (!permissions) return false;

@@ -162,17 +162,18 @@ export default function DocumentosPage() {
           <div className="flex items-center gap-3">
             {/* @since v4.1 — Fiscal Conference Report Button & Popover Selection */}
             <Popover>
-              <PopoverTrigger asChild>
-                <Button 
-                  variant="outline" 
-                  size="sm" 
-                  disabled={loading}
-                  className="h-11 px-6 rounded-2xl border-border/40 bg-background/50 hover:bg-accent/10 hover:text-accent font-black text-[10px] uppercase tracking-widest transition-all gap-2"
-                >
-                  <FileText className="w-4 h-4 shrink-0" />
-                  Conferência Fiscal
-                </Button>
-              </PopoverTrigger>
+              <PopoverTrigger
+                render={
+                  <button
+                    type="button"
+                    disabled={loading}
+                    className="h-11 px-6 rounded-2xl border border-border/40 bg-background/50 hover:bg-accent/10 hover:text-accent font-black text-[10px] uppercase tracking-widest transition-all gap-2 inline-flex items-center justify-center"
+                  >
+                    <FileText className="w-4 h-4 shrink-0" />
+                    Conferência Fiscal
+                  </button>
+                }
+              />
               <PopoverContent 
                 className="w-56 p-4 rounded-2xl border border-border bg-popover/90 backdrop-blur-xl shadow-xl space-y-3 z-[100]" 
                 align="center" 

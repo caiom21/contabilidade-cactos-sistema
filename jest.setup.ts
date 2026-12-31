@@ -1,17 +1,17 @@
 import '@testing-library/jest-dom';
+import { TextEncoder, TextDecoder } from 'util';
 
 // Simple polyfills for standard Web APIs in Node
 if (typeof TextEncoder === 'undefined') {
-  const { TextEncoder, TextDecoder } = require('util');
-  global.TextEncoder = TextEncoder;
-  global.TextDecoder = TextDecoder;
+  global.TextEncoder = TextEncoder as unknown as typeof globalThis.TextEncoder;
+  global.TextDecoder = TextDecoder as unknown as typeof globalThis.TextDecoder;
 }
 
 // Next.js 15+ API testing basics
 if (typeof Request === 'undefined') {
   global.Request = class {
     headers = new Map();
-    constructor(input: any, init: any) {
+    constructor(input: string | URL | Request, init?: RequestInit) {
       if (init?.headers) {
         Object.entries(init.headers).forEach(([k, v]) => this.headers.set(k, v));
       }
@@ -21,8 +21,8 @@ if (typeof Request === 'undefined') {
 
 if (typeof Response === 'undefined') {
   global.Response = class {
-    constructor(body: any, init: any) {}
-    static json(data: any, init: any) {
+    constructor(_body?: unknown, _init?: ResponseInit) {}
+    static json(data: unknown, init?: ResponseInit) {
       return new Response(JSON.stringify(data), init);
     }
   } as any;

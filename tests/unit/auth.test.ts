@@ -1,19 +1,17 @@
-import { expect, it, test, describe, beforeAll, beforeEach, afterAll, afterEach } from '@jest/globals';
+import { expect, it, describe } from '@jest/globals';
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { generateMFASecret, verifyTOTP } from "@/lib/auth/mfa";
 import { TOTP, Secret } from "otpauth";
 
 describe("Password Hashing", () => {
-  it("should hash password with Argon2id", async () => {
+  it("should hash password with a supported password hash", async () => {
     const password = "SecureP@ssw0rd123";
     const hash = await hashPassword(password);
     
-    expect(hash).toMatch(/^\$argon2id\$/);
-    const result1 = await verifyPassword(hash, password) as any;
-    expect(result1.valid ?? result1).toBe(true);
-    const result2 = await verifyPassword(hash, "wrong") as any;
-    expect(result2.valid ?? result2).toBe(false);
-  });
+    expect(hash).toMatch(/^\$2[aby]\$/);
+    expect((await verifyPassword(hash, password)).valid).toBe(true);
+    expect((await verifyPassword(hash, "wrong")).valid).toBe(false);
+  }, 15000);
 });
 
 describe("MFA TOTP", () => {

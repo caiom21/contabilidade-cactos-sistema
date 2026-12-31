@@ -5,17 +5,26 @@ export class SectorService {
   /**
    * Cria um novo setor
    */
-  static async createSector(name: string) {
+  static async createSector(name: string, tenantId: string) {
+    const slug = name
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .trim()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "");
+
     return prisma.sector.create({
-      data: { name },
+      data: { name, slug, tenantId },
     });
   }
 
   /**
    * Lista todos os setores com contagem de membros e carteiras
    */
-  static async listSectors() {
+  static async listSectors(tenantId: string) {
     return prisma.sector.findMany({
+      where: { tenantId },
       include: {
         _count: {
           select: {

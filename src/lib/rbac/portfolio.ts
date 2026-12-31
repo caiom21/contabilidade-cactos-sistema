@@ -155,7 +155,7 @@ export async function userIsLeadForClient(userId: string, clientId: string): Pro
         // Se o usuário for MANAGER global e o portfólio estiver no setor dele
         { 
           sectorId: { in: userSectorIds },
-          owner: { id: user.role === "MANAGER" ? userId : undefined } // Simplificação para o MVP
+          owner: { id: user.role === "GERENTE" ? userId : undefined } // Simplificação para o MVP
         }
       ]
     }

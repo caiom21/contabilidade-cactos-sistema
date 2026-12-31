@@ -5,7 +5,7 @@ import { DemandAlertService } from '@/services/demand-alert-service';
 import { DemandStatus } from '@prisma/client';
 
 export const POST = withAuth("UPDATE", "DEMANDS", async (req, ctx, session) => {
-  const { id } = ctx.params as { id: string };
+  const { id } = await ctx.params as { id: string };
   
   try {
     const body = await req.json();

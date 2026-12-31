@@ -27,7 +27,11 @@ export function canPerformDemandAction(
 ): { allowed: boolean; reason?: string } {
   const { status, userRole, isAssignee, hasAccepted } = ctx;
   
-  const isManager = [Role.MASTER, Role.ADMIN, Role.GERENTE, Role.COORDENADOR].includes(userRole);
+  const isManager =
+    userRole === Role.MASTER ||
+    userRole === Role.ADMIN ||
+    userRole === Role.GERENTE ||
+    userRole === Role.COORDENADOR;
 
   // Status terminais bloqueiam a maioria das ações
   if (status === DemandStatus.CANCELADA || status === DemandStatus.FINALIZADA) {

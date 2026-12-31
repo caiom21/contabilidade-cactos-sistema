@@ -293,7 +293,7 @@ export class SefazCaptureService extends BaseCaptureEngine {
     });
 
     const uf = client.configuration?.ufPrincipal || 'PE';
-    const endpoint = resolveEndpoint(uf, this.ambiente === 1 ? 'producao' : 'homologacao');
+    const endpoint = resolveEndpoint('DIST_DFE', this.ambiente === 1 ? 'producao' : 'homologacao');
     const soapBody = SefazSoapBuilder.buildConsChNFe({
       cnpj: client.cnpj, uf,
       chave, ambiente: this.ambiente,

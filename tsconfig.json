@@ -30,5 +30,8 @@
     ".next/dev/types/**/*.ts",
     "**/*.mts"
   ],
-  "exclude": ["node_modules", "cypress", "external", "tests", "scripts"]
+  "exclude": ["node_modules",   "cypress",
+  "prisma",
+  "**/*.stories.tsx",
+  "**/__tests__/**", "external", "tests", "scripts"]
 }

@@ -1,4 +1,4 @@
-import PgBoss from 'pg-boss';
+import { PgBoss } from 'pg-boss';
 
 const connectionString = process.env.DATABASE_URL;
 
@@ -9,7 +9,7 @@ if (!connectionString) {
 // Inicializa o pg-boss
 const boss = new PgBoss(connectionString);
 
-boss.on('error', (error) => console.error(error));
+boss.on('error', (error: Error) => console.error(error));
 
 export const initPgBoss = async () => {
   await boss.start();

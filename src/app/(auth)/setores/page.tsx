@@ -67,16 +67,16 @@ export default function SetoresPage() {
     }
   }, []);
 
-  const { isAdmin, status: permissionStatus } = usePermissions();
+  const { isAdmin } = usePermissions();
   
   useEffect(() => {
     if (sessionStatus === "unauthenticated") router.push("/login");
-    if (permissionStatus === "authenticated" && !isAdmin) {
+    if (sessionStatus === "authenticated" && !isAdmin) {
       toast.error("Você não tem permissão para acessar esta página");
       router.push("/dashboard");
     }
     if (sessionStatus === "authenticated" && isAdmin) initData();
-  }, [sessionStatus, permissionStatus, isAdmin, router, initData]);
+  }, [sessionStatus, isAdmin, router, initData]);
 
   const handleCreateSector = useCallback(async (e: React.FormEvent) => {
     e.preventDefault();
@@ -103,11 +103,6 @@ export default function SetoresPage() {
       setIsCreating(false);
     }
   }, [newSectorName, fetchSectors]);
-
-  const handleViewDetails = useCallback((id: string) => {
-    setSelectedDemandId(id);
-    setIsDetailsOpen(true);
-  }, []);
 
   if (loading && sectors.length === 0) {
     return (

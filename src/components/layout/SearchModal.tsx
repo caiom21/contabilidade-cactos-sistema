@@ -177,7 +177,7 @@ export function SearchModal() {
               <div className="w-12 h-12 rounded-full bg-neutral-500/10 flex items-center justify-center mb-4">
                 <Search className="w-6 h-6" />
               </div>
-              <p className="text-sm font-medium">Nenhum resultado encontrado para "{query}"</p>
+              <p className="text-sm font-medium">Nenhum resultado encontrado para &quot;{query}&quot;</p>
               <p className="text-xs mt-1">Tente buscar por termos mais genéricos.</p>
             </div>
           )}

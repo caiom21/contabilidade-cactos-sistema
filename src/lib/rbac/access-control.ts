@@ -144,7 +144,7 @@ export async function checkDocumentPermission(
   }
 
   // MANAGER pode tudo exceto DELETE (Regra v11.2)
-  if (user.role === "MANAGER" && action !== "DELETE") {
+  if (user.role === "GERENTE" && action !== "DELETE") {
     setCache(cacheKey, true);
     return true;
   }

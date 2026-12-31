@@ -126,11 +126,6 @@ export const authConfig: NextAuthConfig = {
         token.tenantId = user.tenantId;
       }
 
-      // Permitir atualização de sessão
-      if (trigger === "update" && session) {
-        token = { ...token, ...session };
-      }
-
       return token;
     },
 

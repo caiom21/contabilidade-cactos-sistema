@@ -37,6 +37,7 @@ export const POST = withAuth(
           email,
           telefone,
           responsibleUserId,
+          tenantId: session.user.tenantId,
         },
       });
 

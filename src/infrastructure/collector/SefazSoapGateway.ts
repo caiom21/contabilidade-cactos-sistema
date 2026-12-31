@@ -38,9 +38,8 @@ export class SefazSoapGateway implements ISefazGateway {
           "SOAPAction": "http://www.portalfiscal.inf.br/nfe/wsdl/NfeDistribuicaoDFe/nfeDistDFeInteresse",
         },
         body: soapEnvelope,
-        // @ts-ignore: inject the mTLS agent into node-fetch/undici options
-        agent: agent,
-      });
+        agent,
+      } as RequestInit & { agent: https.Agent });
 
       if (!response.ok) {
         throw new Error(`SEFAZ HTTP error: ${response.status} - ${response.statusText}`);

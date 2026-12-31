@@ -36,7 +36,7 @@ export function AcceptDemandModal({ demand, isOpen, onClose, onSuccess }: Accept
   const { register, handleSubmit, formState: { errors } } = useForm<AcceptDemandInput>({
     resolver: zodResolver(acceptDemandSchema),
     defaultValues: {
-      scheduledConclusion: format(addMinutes(new Date(), 60), "yyyy-MM-dd'T'HH:mm") as any,
+      scheduledConclusion: format(addMinutes(new Date(), 60), "yyyy-MM-dd'T'HH:mm"),
       observation: "",
     }
   });
@@ -48,7 +48,7 @@ export function AcceptDemandModal({ demand, isOpen, onClose, onSuccess }: Accept
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          scheduledConclusion: data.scheduledConclusion.toISOString(),
+          scheduledConclusion: data.scheduledConclusion,
           observation: data.observation
         }),
       });
@@ -85,7 +85,9 @@ export function AcceptDemandModal({ demand, isOpen, onClose, onSuccess }: Accept
         <div className="bg-white/[0.03] p-4 rounded-2xl border border-white/5 space-y-2">
           <p className="text-[10px] font-black uppercase tracking-widest text-accent/70">Resumo</p>
           <p className="text-sm font-bold text-foreground/90">{demand?.client?.nomeRazaoSocial}</p>
-          <p className="text-xs text-muted-foreground line-clamp-2 italic">"{demand?.description}"</p>
+          <p className="text-xs text-muted-foreground line-clamp-2 italic">
+            &quot;{demand?.description}&quot;
+          </p>
         </div>
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-6 pt-4">

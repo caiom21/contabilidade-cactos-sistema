@@ -9,10 +9,11 @@ export const acceptDemandSchema = z.object({
   scheduledConclusion: z
     .string()
     .min(1, { message: 'Informe uma data e horário válidos' })
-    .transform((val) => new Date(val))
-    .refine((date) => !isNaN(date.getTime()), { message: 'Data inválida' })
     .refine(
-      (date) => date > addMinutes(new Date(), 14), // 14 para dar margem de erro de segundos
+      (value) => {
+        const date = new Date(value);
+        return !isNaN(date.getTime()) && date > addMinutes(new Date(), 14);
+      },
       { message: 'O prazo deve ser pelo menos 15 minutos no futuro' }
     ),
   observation: z

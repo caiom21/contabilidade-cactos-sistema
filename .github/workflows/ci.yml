@@ -62,7 +62,7 @@ jobs:
         run: npm ci
       
       - name: Run tests
-        run: npm run test:ci || echo 'Tests missing'
+        run: npm run test:ci
       
   build:
     name: 🏗️ Build Check
@@ -84,4 +84,4 @@ jobs:
         run: npm run build
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-          NEXTAUTH_SECRET: ${{ secrets.NEXTAUTH_SECRET }}
+          AUTH_SECRET: ${{ secrets.AUTH_SECRET }}

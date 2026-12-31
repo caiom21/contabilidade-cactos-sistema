@@ -1,4 +1,5 @@
 import https from 'node:https';
+import { Agent, type Dispatcher } from 'undici';
 import { prisma as db } from '@/lib/db';
 import {
   decryptPayload,
@@ -11,7 +12,7 @@ export interface CaptureContext {
   clientId: string;
   certificateId: string;
   httpsAgent: https.Agent;
-  dispatcher: any; // undici.Agent
+  dispatcher: Dispatcher;
   pfxBuffer: Buffer;
   pfxPassword: string;
 }
@@ -67,17 +68,14 @@ export abstract class BaseCaptureEngine {
       });
 
       // 4.1 Create Undici Dispatcher (Session-scoped)
-      const { Agent } = require('undici');
       dispatcher = new Agent({
         connect: {
           pfx: pfxBuffer,
           passphrase: pfxPassword,
-          extraCA: [],
           rejectUnauthorized: false,
         },
         pipelining: 1,
         connections: 10,
-        maxRedirections: 0,
         allowH2: false,
       });
 

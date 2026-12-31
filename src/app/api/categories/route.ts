@@ -14,7 +14,7 @@ export const GET = withAuth("READ", "CATEGORY", async (req, _ctx, session) => {
       orderBy: [{ level: "asc" }, { code: "asc" }],
     });
 
-    if (session.user.role === "AUXILIARY") {
+    if (session.user.role === "ATENDE") {
       categories = categories.filter((c: any) => !c.name.includes("Cálculos e Honorários"));
     }
 

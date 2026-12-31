@@ -10,7 +10,7 @@ declare global {
   var _redis: Redis | undefined;
 }
 
-let redisClient: Redis | null = null;
+const redisClient: Redis | null = null;
 let isRedisOffline = false;
 
 export function getRedis(): Redis | null {

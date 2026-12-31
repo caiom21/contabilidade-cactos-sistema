@@ -52,7 +52,7 @@ export function withAuth<T = Record<string, string | string[]>>(
     } catch (error: any) {
       console.error(`[AUTH] Erro interno no wrapper withAuth:`, error);
       return NextResponse.json(
-        { error: "Erro interno de autenticação.", details: error.message },
+        { error: "Erro interno de autenticação." },
         { status: 500 }
       );
     }
