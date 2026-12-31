@@ -25,7 +25,7 @@ export default function AuthLayout({
   }
 
   return (
-    <div className="flex min-h-screen bg-background">
+    <div className="flex min-h-screen min-w-0 max-w-full bg-background">
       {/* Skip link for WCAG 2.1 AA */}
       <a href="#main-content" className="skip-link">
         Pular para o conteúdo principal
@@ -37,14 +37,14 @@ export default function AuthLayout({
       {/* Content offset: dynamic based on sidebar state */}
       <div 
         className={cn(
-          "flex flex-col flex-1 transition-all duration-300 ease-in-out",
+          "flex min-w-0 max-w-full flex-1 flex-col transition-all duration-300 ease-in-out",
           sidebarCollapsed ? "lg:ml-20" : "lg:ml-[280px]"
         )}
       >
         <Header />
         
         {/* Content below fixed header */}
-        <main className="flex-1 pt-16" id="main-content" role="main">
+        <main className="min-w-0 max-w-full flex-1 pt-16" id="main-content" role="main">
           {children}
         </main>
       </div>

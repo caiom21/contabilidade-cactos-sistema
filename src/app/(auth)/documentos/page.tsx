@@ -143,23 +143,23 @@ export default function DocumentosPage() {
 
       {/* Floating Selection Toolbar (Premium Edition) */}
       <div className={cn(
-        "fixed bottom-10 left-1/2 -translate-x-1/2 z-50 transition-all duration-700 ease-[cubic-bezier(0.23,1,0.32,1)]",
+        "fixed bottom-4 left-3 right-3 z-50 max-w-[calc(100vw-1.5rem)] transition-all duration-700 ease-[cubic-bezier(0.23,1,0.32,1)] sm:bottom-10 sm:left-1/2 sm:right-auto sm:-translate-x-1/2",
         selected.length > 0 ? "translate-y-0 opacity-100" : "translate-y-20 opacity-0 pointer-events-none"
       )}>
-        <div className="bg-background/80 backdrop-blur-3xl rounded-3xl py-4 px-8 flex items-center gap-8 shadow-[0_30px_60px_-15px_rgba(16,185,129,0.3)] border border-accent/30">
-          <div className="flex items-center gap-4">
+        <div className="flex max-w-full flex-wrap items-center justify-center gap-3 rounded-3xl border border-accent/30 bg-background/90 px-3 py-3 shadow-[0_30px_60px_-15px_rgba(16,185,129,0.3)] backdrop-blur-3xl sm:gap-8 sm:px-8 sm:py-4">
+          <div className="flex min-w-0 items-center gap-3 sm:gap-4">
             <div className="w-10 h-10 rounded-2xl bg-accent flex items-center justify-center text-accent-foreground font-black text-sm shadow-lg shadow-accent/20 animate-in zoom-in-50 duration-300">
               {selected.length}
             </div>
             <div className="flex flex-col">
               <span className="text-xs font-black uppercase tracking-widest text-accent">Selecionado{selected.length > 1 ? "s" : ""}</span>
-              <span className="text-[10px] font-bold text-muted-foreground/60 tracking-tight">Pronto para operação em lote</span>
+              <span className="hidden text-[10px] font-bold tracking-tight text-muted-foreground/60 sm:inline">Pronto para operação em lote</span>
             </div>
           </div>
           
-          <div className="h-10 w-px bg-border/40" />
+          <div className="hidden h-10 w-px bg-border/40 sm:block" />
           
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
             {/* @since v4.1 — Fiscal Conference Report Button & Popover Selection */}
             <Popover>
               <PopoverTrigger
@@ -167,7 +167,7 @@ export default function DocumentosPage() {
                   <button
                     type="button"
                     disabled={loading}
-                    className="h-11 px-6 rounded-2xl border border-border/40 bg-background/50 hover:bg-accent/10 hover:text-accent font-black text-[10px] uppercase tracking-widest transition-all gap-2 inline-flex items-center justify-center"
+                    className="inline-flex h-10 items-center justify-center gap-2 rounded-2xl border border-border/40 bg-background/50 px-3 text-[10px] font-black uppercase tracking-widest transition-all hover:bg-accent/10 hover:text-accent sm:h-11 sm:px-6"
                   >
                     <FileText className="w-4 h-4 shrink-0" />
                     Conferência Fiscal
@@ -212,7 +212,7 @@ export default function DocumentosPage() {
             <Button 
               variant="outline" 
               size="sm" 
-              className="h-11 px-6 rounded-2xl border-border/40 bg-background/50 hover:bg-accent/10 hover:text-accent font-black text-[10px] uppercase tracking-widest transition-all"
+              className="h-10 rounded-2xl border-border/40 bg-background/50 px-3 text-[10px] font-black uppercase tracking-widest transition-all hover:bg-accent/10 hover:text-accent sm:h-11 sm:px-6"
               onClick={handleBatchDownload}
             >
               <Download className="w-4 h-4 mr-2" />

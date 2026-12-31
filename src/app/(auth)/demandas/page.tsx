@@ -182,15 +182,15 @@ function UserDemandDashboardContent() {
   }
 
   return (
-    <div className="container max-w-7xl mx-auto p-6 lg:p-10 space-y-12 animate-in fade-in slide-in-from-bottom-4 duration-700">
-      <header className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-8">
+    <div className="mx-auto w-full min-w-0 max-w-7xl space-y-6 p-4 animate-in fade-in slide-in-from-bottom-4 duration-700 sm:space-y-12 sm:p-6 lg:p-10">
+      <header className="flex min-w-0 flex-col items-start justify-between gap-5 lg:flex-row lg:items-center lg:gap-8">
         <div className="space-y-2">
           <div className="flex items-center gap-3">
             <div className="p-3 rounded-2xl bg-accent/10 border border-accent/20">
               <ClipboardList className="w-8 h-8 text-accent" />
             </div>
             <div>
-              <h1 className="text-4xl font-black tracking-tighter leading-none">
+              <h1 className="text-3xl font-black tracking-tighter leading-none sm:text-4xl">
                 Minhas <span className="text-accent">Demandas</span>
               </h1>
               <p className="text-muted-foreground/80 font-medium tracking-tight mt-1">

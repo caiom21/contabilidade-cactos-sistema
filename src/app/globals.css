@@ -153,6 +153,13 @@
   * {
     @apply border-border outline-ring/50;
   }
+
+  html,
+  body {
+    min-width: 320px;
+    max-width: 100%;
+  }
+
   body {
     @apply bg-background text-foreground transition-colors duration-200 antialiased;
     font-feature-settings: "ss01", "ss02", "cv01", "cv02";
@@ -215,5 +222,35 @@
 
   .skip-link {
     @apply absolute left-[-9999px] top-0 z-[100] bg-primary text-primary-foreground p-3 focus:left-0 focus:top-0;
+  }
+}
+
+:where(
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="hidden"]),
+  textarea,
+  select
+) {
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease,
+    background-color 150ms ease;
+}
+
+:where(
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="hidden"]),
+  textarea,
+  select
+):not(:disabled):not([aria-invalid="true"]):hover {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--input));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="hidden"]),
+    textarea,
+    select
+  ) {
+    transition: none;
   }
 }
