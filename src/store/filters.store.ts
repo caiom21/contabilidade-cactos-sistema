@@ -24,6 +24,7 @@ interface FiltersState {
   setPortfolioId: (id: string | null) => void;
   setDateRange: (from: Date | null, to: Date | null) => void;
   setPage: (page: number) => void;
+  setLimit: (limit: number) => void;
   resetFilters: () => void;
 }
 
@@ -66,6 +67,9 @@ export const useFiltersStore = create<FiltersState>((set) => ({
 
   setPage: (page) =>
     set((s) => ({ filters: { ...s.filters, page } })),
+
+  setLimit: (limit) =>
+    set((s) => ({ filters: { ...s.filters, limit, page: 1 } })),
 
   resetFilters: () => set({ filters: { ...defaultFilters } }),
 }));

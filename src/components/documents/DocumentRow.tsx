@@ -1,22 +1,34 @@
 "use client";
 
 import { memo } from "react";
-import Link from "next/link";
 import { TableRow, TableCell } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { 
-  Eye, Download, Trash2, Zap, ShieldCheck, 
-  Calculator, AlertTriangle, FileText, RefreshCw 
-} from "lucide-react";
+import { Zap, ShieldCheck, Calculator, AlertTriangle, FileText, RefreshCw } from "lucide-react";
 import { formatDate, formatFileSize } from "@/lib/utils/formatters";
 import { formatMoney } from "@/lib/utils/money";
 import { cn } from "@/lib/utils";
 import { StatusBadge } from "./StatusBadge";
+import { DocumentActions } from "./DocumentActions";
+import type { DocumentStatus } from "@prisma/client";
+
+export interface DocumentListItem {
+  id: string;
+  fileName: string;
+  fileSize: number;
+  mimeType: string;
+  status: DocumentStatus;
+  archived?: boolean;
+  dueDate: string | null;
+  client?: { nomeRazaoSocial: string; cnpj: string } | null;
+  category?: { name: string; code?: string } | null;
+  auditStatus?: string | null;
+  auditedAt: string | null;
+  divergenceValue: string | number | bigint | null;
+}
 
 interface DocumentRowProps {
-  doc: any;
+  doc: DocumentListItem;
   selected: boolean;
   onToggleSelect: (id: string) => void;
   onDelete?: (id: string) => void;
@@ -30,7 +42,7 @@ export const DocumentRow = memo(({
   onDelete,
   onProcess
 }: DocumentRowProps) => {
-  const divergence = doc.divergenceValue ?? 0n;
+  const divergence = BigInt(doc.divergenceValue ?? 0);
   const hasDivergence = divergence !== 0n;
   const isUnderpaid = divergence > 0n;
   const isAudited = !!doc.auditedAt;
@@ -41,12 +53,12 @@ export const DocumentRow = memo(({
         "border-border/40 hover:bg-white/5 transition-all duration-300 group relative",
         selected && "bg-accent/5 border-l-4 border-accent"
       )}
-      onClick={() => onToggleSelect(doc.id)}
     >
-      <TableCell className="w-10 pl-6" onClick={(e) => e.stopPropagation()}>
+      <TableCell className="w-10 pl-6">
         <Checkbox
           checked={selected}
           onCheckedChange={() => onToggleSelect(doc.id)}
+          aria-label={`Selecionar ${doc.fileName}`}
           className="border-white/20 data-[state=checked]:bg-accent data-[state=checked]:border-accent"
         />
       </TableCell>
@@ -158,47 +170,15 @@ export const DocumentRow = memo(({
         <StatusBadge status={doc.status} />
       </TableCell>
 
-      <TableCell className="text-right pr-6" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center justify-end gap-1">
-          <Button
-            variant="ghost"
-            size="icon"
-            render={<Link href={`/documentos/${doc.id}`} />}
-            className="h-8 w-8 rounded-full hover:bg-accent/15 hover:text-accent transition-all"
-          >
-            <Eye className="w-4 h-4" />
-          </Button>
-          
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-8 w-8 rounded-full hover:bg-accent/15 hover:text-accent transition-all"
-          >
-            <Download className="w-4 h-4" />
-          </Button>
-
-          {onProcess && doc.status === "SCANNING" && (
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => onProcess(doc.id)}
-              className="h-8 w-8 rounded-full bg-accent/10 text-accent hover:bg-accent hover:text-accent-foreground animate-pulse"
-            >
-              <ShieldCheck className="w-4 h-4" />
-            </Button>
-          )}
-
-          {onDelete && (
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => onDelete(doc.id)}
-              className="h-8 w-8 rounded-full hover:bg-red-500/10 hover:text-red-500"
-            >
-              <Trash2 className="w-4 h-4" />
-            </Button>
-          )}
-        </div>
+      <TableCell className="pr-6 text-right">
+        <DocumentActions
+          documentId={doc.id}
+          fileName={doc.fileName}
+          fileAvailable={doc.status !== "SCANNING" && doc.status !== "VIRUS_DETECTED"}
+          canProcess={doc.status === "SCANNING"}
+          onProcess={onProcess}
+          onDelete={onDelete}
+        />
       </TableCell>
     </TableRow>
   );

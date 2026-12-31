@@ -9,9 +9,7 @@
  */
 
 import { memo } from "react";
-import { 
-  FileText, Loader2, CheckCircle2, AlertTriangle, Download, X 
-} from "lucide-react";
+import { Loader2, CheckCircle2, AlertTriangle, Download, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
@@ -38,7 +36,7 @@ export const ConferenceReportStatus = memo(({
   const isFailure = status === "FAILED";
 
   return (
-    <div className="fixed bottom-6 right-6 z-50 animate-in slide-in-from-bottom-5 fade-in duration-500 max-w-sm w-full">
+    <div className="fixed bottom-32 left-3 right-3 z-50 w-auto max-w-sm animate-in slide-in-from-bottom-5 fade-in duration-500 sm:bottom-6 sm:left-auto sm:right-6">
       <Card className={cn(
         "relative overflow-hidden p-5 shadow-2xl backdrop-blur-3xl border transition-all duration-300 rounded-[1.5rem]",
         isWorking && "bg-slate-950/90 border-accent/30 shadow-accent/10",
@@ -57,6 +55,7 @@ export const ConferenceReportStatus = memo(({
         {!isWorking && (
           <button 
             onClick={onClose}
+            aria-label="Fechar status do relatório"
             className="absolute top-4 right-4 p-1 rounded-full text-muted-foreground/50 hover:bg-white/10 hover:text-foreground transition-colors"
           >
             <X className="w-4 h-4" />

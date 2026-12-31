@@ -19,6 +19,7 @@ interface CategoryTreeSelectProps {
   value?: string;
   onChange: (categoryId: string, category: Category) => void;
   className?: string;
+  ariaLabel?: string;
 }
 
 function CategoryNode({
@@ -95,6 +96,7 @@ export function CategoryTreeSelect({
   value,
   onChange,
   className,
+  ariaLabel = "Selecionar categoria",
 }: CategoryTreeSelectProps) {
   const [open, setOpen] = useState(false);
 
@@ -126,6 +128,8 @@ export function CategoryTreeSelect({
       <button
         type="button"
         onClick={() => setOpen(!open)}
+        aria-label={ariaLabel}
+        aria-expanded={open}
         className={cn(
           "w-full flex items-center justify-between gap-2 h-10 px-3 rounded-lg border text-sm transition-all duration-200",
           "bg-background hover:border-accent/50",

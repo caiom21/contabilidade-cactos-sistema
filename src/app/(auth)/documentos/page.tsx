@@ -2,20 +2,20 @@
 
 import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, Download, Calculator, FileText, ChevronLeft, ChevronRight, X } from "lucide-react";
+import { useDebounce } from "@/hooks/useDebounce";
+import { Plus, Download, FileText, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { DocumentList } from "@/components/documents/DocumentList";
+import type { DocumentListItem } from "@/components/documents/DocumentRow";
 import { DocumentsHeader } from "@/components/documents/DocumentsHeader";
 import { UploadModal } from "@/components/documents/UploadModal";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
-import { useFiltersStore } from "@/store/filters.store";
+import { useFiltersStore, type DocumentFilters } from "@/store/filters.store";
 import { toast } from "sonner";
-import { useSession } from "next-auth/react";
 import { useUIStore } from "@/store/ui.store";
 import { cn } from "@/lib/utils";
 import { usePermissions } from "@/hooks/usePermissions";
-import Link from "next/link";
 
 // @since v4.1 — Imports for the Fiscal Conference Report
 import { useConferenceReport } from "@/hooks/useConferenceReport";
@@ -25,12 +25,27 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 export default function DocumentosPage() {
   const [uploadOpen, setUploadOpen] = useState(false);
   const [deleteId, setDeleteId] = useState<string | null>(null);
-  const [selected, setSelected] = useState<string[]>([]);
-  const { filters, setPage } = useFiltersStore();
+  const [selectionState, setSelectionState] = useState<{ scope: DocumentFilters | null; ids: string[] }>({
+    scope: null,
+    ids: [],
+  });
+  const {
+    filters,
+    setPage,
+    setLimit,
+    resetFilters,
+  } = useFiltersStore();
   const { setSelectionModeActive } = useUIStore();
   const queryClient = useQueryClient();
   const { isManager } = usePermissions();
   const canDelete = isManager;
+  const selectionScope = filters;
+  const selected = selectionState.scope === selectionScope ? selectionState.ids : [];
+  const debouncedSearch = useDebounce(filters.search, 300);
+
+  function updateSelection(update: (current: string[]) => string[]) {
+    setSelectionState({ scope: selectionScope, ids: update(selected) });
+  }
 
   // @since v4.1 — Hook for Fiscal Conference Report
   const {
@@ -43,18 +58,28 @@ export default function DocumentosPage() {
     reset,
   } = useConferenceReport();
 
-  const queryKey = ["documents", filters];
+  const queryFilters = { ...filters, search: debouncedSearch };
+  const queryKey = ["documents", queryFilters];
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery<{
+    data: DocumentListItem[];
+    pagination: { page: number; limit: number; total: number; totalPages: number };
+  }>({
     queryKey,
     queryFn: async () => {
       const params = new URLSearchParams();
-      if (filters.search) params.set("search", filters.search);
+      if (debouncedSearch) params.set("search", debouncedSearch);
       if (filters.clientId) params.set("clientId", filters.clientId);
       if (filters.documentType) params.set("documentType", filters.documentType);
       if (filters.status) params.set("status", filters.status);
       if (filters.categoryId) params.set("categoryId", filters.categoryId);
       if (filters.portfolioId) params.set("portfolioId", filters.portfolioId);
+      if (filters.dueDateFrom) {
+        params.set("dueDateFrom", filters.dueDateFrom.toISOString().slice(0, 10));
+      }
+      if (filters.dueDateTo) {
+        params.set("dueDateTo", filters.dueDateTo.toISOString().slice(0, 10));
+      }
       params.set("page", String(filters.page));
       params.set("limit", String(filters.limit));
       const res = await fetch(`/api/documents?${params}`);
@@ -65,37 +90,66 @@ export default function DocumentosPage() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (id: string) =>
-      fetch(`/api/documents/${id}`, { method: "DELETE" }),
+    mutationFn: async (id: string) => {
+      const response = await fetch(`/api/documents/${id}`, { method: "DELETE" });
+      if (!response.ok) {
+        const result = await response.json();
+        throw new Error(result.error || "Erro ao excluir documento");
+      }
+    },
     onSuccess: () => {
       toast.success("Documento excluído");
       queryClient.invalidateQueries({ queryKey: ["documents"] });
       setDeleteId(null);
     },
-    onError: () => toast.error("Erro ao excluir documento"),
+    onError: (error: Error) => toast.error(error.message),
   });
 
   const documents = data?.data ?? [];
   const pagination = data?.pagination;
+  const selectedDocuments = documents.filter((doc) => selected.includes(doc.id));
+  const selectedXmlIds = selectedDocuments
+    .filter((doc) =>
+      (doc.mimeType.toLowerCase().includes("xml") ||
+        doc.fileName.toLowerCase().endsWith(".xml")) &&
+      doc.status !== "SCANNING" &&
+      doc.status !== "VIRUS_DETECTED"
+    )
+    .map((doc) => doc.id);
+  const hasUnavailableSelection = selectedDocuments.some(
+    (doc) => doc.status === "SCANNING" || doc.status === "VIRUS_DETECTED"
+  );
 
   useEffect(() => {
     setSelectionModeActive(selected.length > 0);
   }, [selected.length, setSelectionModeActive]);
 
   function toggleSelect(id: string) {
-    setSelected((prev) =>
+    updateSelection((prev) =>
       prev.includes(id) ? prev.filter((s) => s !== id) : [...prev, id]
     );
   }
 
   function toggleAll() {
-    setSelected((prev) =>
-      prev.length === documents.length ? [] : documents.map((d: any) => d.id)
+    const pageIds = documents.map((doc) => doc.id);
+    const pageIsSelected = pageIds.length > 0 && pageIds.every((id) => selected.includes(id));
+    updateSelection((current) =>
+      pageIsSelected
+        ? current.filter((id) => !pageIds.includes(id))
+        : Array.from(new Set([...current, ...pageIds]))
     );
   }
 
   async function handleBatchDownload() {
     if (selected.length === 0) return;
+    if (selected.length > 50) {
+      toast.error("Selecione no máximo 50 documentos para gerar um ZIP.");
+      return;
+    }
+    if (hasUnavailableSelection) {
+      toast.error("Remova da seleção os arquivos em verificação ou bloqueados.");
+      return;
+    }
 
     const promise = async () => {
       const res = await fetch("/api/documents/batch-download", {
@@ -104,7 +158,10 @@ export default function DocumentosPage() {
         body: JSON.stringify({ ids: selected }),
       });
 
-      if (!res.ok) throw new Error("Erro ao baixar arquivos");
+      if (!res.ok) {
+        const result = await res.json();
+        throw new Error(result.error || "Erro ao baixar arquivos");
+      }
 
       const blob = await res.blob();
       const url = window.URL.createObjectURL(blob);
@@ -153,7 +210,7 @@ export default function DocumentosPage() {
             </div>
             <div className="flex flex-col">
               <span className="text-xs font-black uppercase tracking-widest text-accent">Selecionado{selected.length > 1 ? "s" : ""}</span>
-              <span className="hidden text-[10px] font-bold tracking-tight text-muted-foreground/60 sm:inline">Pronto para operação em lote</span>
+              <span className="hidden text-[10px] font-bold tracking-tight text-muted-foreground/60 sm:inline">Selecionados nesta página</span>
             </div>
           </div>
           
@@ -166,7 +223,7 @@ export default function DocumentosPage() {
                 render={
                   <button
                     type="button"
-                    disabled={loading}
+                    disabled={loading || selectedXmlIds.length === 0}
                     className="inline-flex h-10 items-center justify-center gap-2 rounded-2xl border border-border/40 bg-background/50 px-3 text-[10px] font-black uppercase tracking-widest transition-all hover:bg-accent/10 hover:text-accent sm:h-11 sm:px-6"
                   >
                     <FileText className="w-4 h-4 shrink-0" />
@@ -182,28 +239,29 @@ export default function DocumentosPage() {
               >
                 <div className="space-y-1">
                   <h4 className="text-xs font-black uppercase tracking-wider text-foreground">Estado Destino</h4>
-                  <p className="text-[10px] text-muted-foreground">Selecione o estado para aplicação das alíquotas fiscais e decretos.</p>
+                  <p className="text-[10px] text-muted-foreground">
+                    O relatório considera apenas XMLs liberados da seleção.
+                    {selectedXmlIds.length === 0 && " Selecione ao menos um XML disponível."}
+                  </p>
                 </div>
                 <div className="grid gap-1.5 pt-1">
                   <Button 
                     size="sm"
                     variant="ghost"
                     className="justify-start h-9 text-xs rounded-xl font-bold hover:bg-accent hover:text-accent-foreground text-foreground gap-2"
-                    onClick={() => {
-                      generateReport(selected, "PE");
-                    }}
+                    disabled={loading || selectedXmlIds.length === 0}
+                    onClick={() => generateReport(selectedXmlIds, "PE")}
                   >
-                    🚀 Pernambuco (PE)
+                    Pernambuco (PE)
                   </Button>
                   <Button 
                     size="sm"
                     variant="ghost"
                     className="justify-start h-9 text-xs rounded-xl font-bold hover:bg-accent hover:text-accent-foreground text-foreground gap-2"
-                    onClick={() => {
-                      generateReport(selected, "AL"); // Uses default fallback chain
-                    }}
+                    disabled={loading || selectedXmlIds.length === 0}
+                    onClick={() => generateReport(selectedXmlIds, "AL")}
                   >
-                    🇧🇷 Outro Estado (Modal 18%)
+                    Alagoas (AL)
                   </Button>
                 </div>
               </PopoverContent>
@@ -212,6 +270,14 @@ export default function DocumentosPage() {
             <Button 
               variant="outline" 
               size="sm" 
+              disabled={selected.length > 50 || hasUnavailableSelection}
+              title={
+                selected.length > 50
+                  ? "O limite é de 50 documentos por ZIP"
+                  : hasUnavailableSelection
+                    ? "Arquivos em verificação ou bloqueados não podem ser baixados"
+                    : "Baixar arquivos selecionados em ZIP"
+              }
               className="h-10 rounded-2xl border-border/40 bg-background/50 px-3 text-[10px] font-black uppercase tracking-widest transition-all hover:bg-accent/10 hover:text-accent sm:h-11 sm:px-6"
               onClick={handleBatchDownload}
             >
@@ -223,56 +289,100 @@ export default function DocumentosPage() {
               variant="ghost" 
               size="sm" 
               className="h-11 px-4 rounded-2xl text-muted-foreground/40 hover:text-destructive font-black text-[10px] uppercase tracking-widest transition-all"
-              onClick={() => setSelected([])}
+              onClick={() => updateSelection(() => [])}
+              aria-label="Limpar seleção de documentos"
             >
               <X className="w-4 h-4 mr-1.5" />
               Limpar
             </Button>
           </div>
+          {(selected.length > 50 || hasUnavailableSelection) && (
+            <p role="status" className="w-full text-center text-xs text-muted-foreground">
+              {selected.length > 50
+                ? "O ZIP aceita até 50 documentos por vez."
+                : "Remova arquivos em verificação ou bloqueados para gerar o ZIP."}
+            </p>
+          )}
         </div>
       </div>
 
       <DocumentList
         documents={documents}
         isLoading={isLoading}
+        isError={isError}
+        errorMessage={error instanceof Error ? error.message : undefined}
+        onRetry={() => { void refetch(); }}
         selected={selected}
         onToggleSelect={toggleSelect}
         onToggleAll={toggleAll}
         onDelete={canDelete ? (id) => setDeleteId(id) : undefined}
+        hasFilters={Boolean(
+          filters.search ||
+          filters.clientId ||
+          filters.documentType ||
+          filters.status ||
+          filters.categoryId ||
+          filters.portfolioId ||
+          filters.dueDateFrom ||
+          filters.dueDateTo
+        )}
+        onClearFilters={resetFilters}
+        onUpload={() => setUploadOpen(true)}
       />
 
-      {/* Premium Pagination */}
-      {pagination && pagination.totalPages > 1 && (
-        <div className="flex items-center justify-center gap-6 mt-12 mb-8 animate-in fade-in slide-in-from-bottom-2 duration-1000">
-          <Button
-            variant="ghost"
-            size="icon"
-            disabled={filters.page <= 1}
-            onClick={() => setPage(filters.page - 1)}
-            className="h-12 w-12 rounded-2xl border border-border/40 hover:bg-accent/5 disabled:opacity-20 transition-all text-foreground"
-          >
-            <ChevronLeft className="w-5 h-5" />
-          </Button>
-          
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-accent/10 border border-accent/20 flex items-center justify-center text-accent font-black text-xs">
-              {filters.page}
-            </div>
-            <span className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground/30">de</span>
-            <div className="w-10 h-10 rounded-xl bg-background/50 border border-border/40 flex items-center justify-center text-muted-foreground font-black text-xs">
-              {pagination.totalPages}
-            </div>
-          </div>
+      {pagination && (
+        <div className="mt-6 mb-8 flex flex-col gap-4 rounded-2xl border border-border/40 bg-card/30 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-muted-foreground" aria-live="polite">
+            Mostrando{" "}
+            {pagination.total === 0 ? 0 : (filters.page - 1) * filters.limit + 1}
+            {"–"}
+            {Math.min(filters.page * filters.limit, pagination.total)}
+            {" de "}
+            {pagination.total} documentos
+          </p>
 
-          <Button
-            variant="ghost"
-            size="icon"
-            disabled={filters.page >= pagination.totalPages}
-            onClick={() => setPage(filters.page + 1)}
-            className="h-12 w-12 rounded-2xl border border-border/40 hover:bg-accent/5 disabled:opacity-20 transition-all text-foreground"
-          >
-            <ChevronRight className="w-5 h-5" />
-          </Button>
+          <label className="flex items-center gap-2 text-sm text-muted-foreground">
+            Itens por página
+            <select
+              value={filters.limit}
+              onChange={(event) => setLimit(Number(event.target.value))}
+              className="h-10 rounded-lg border border-input bg-background px-3 text-foreground hover:bg-accent/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
+            >
+              {[20, 50, 100].map((limit) => (
+                <option key={limit} value={limit}>{limit}</option>
+              ))}
+            </select>
+          </label>
+
+          {pagination.totalPages > 1 && (
+            <div className="flex items-center justify-center gap-4">
+              <Button
+                variant="ghost"
+                size="icon"
+                disabled={filters.page <= 1}
+                onClick={() => setPage(filters.page - 1)}
+                aria-label="Página anterior"
+                className="h-10 w-10 rounded-xl border border-border/40 text-foreground hover:bg-accent/5 disabled:opacity-40"
+              >
+                <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+              </Button>
+
+              <span className="text-sm text-muted-foreground">
+                Página {filters.page} de {pagination.totalPages}
+              </span>
+
+              <Button
+                variant="ghost"
+                size="icon"
+                disabled={filters.page >= pagination.totalPages}
+                onClick={() => setPage(filters.page + 1)}
+                aria-label="Próxima página"
+                className="h-10 w-10 rounded-xl border border-border/40 text-foreground hover:bg-accent/5 disabled:opacity-40"
+              >
+                <ChevronRight className="h-5 w-5" aria-hidden="true" />
+              </Button>
+            </div>
+          )}
         </div>
       )}
 

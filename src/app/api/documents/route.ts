@@ -5,7 +5,9 @@ import { createAuditLog as logAudit } from "@/lib/db/audit";
 import { UpdateDocumentSchema } from "@/lib/validators/document.schema";
 import { userCanAccessClient } from "@/lib/rbac/access-control";
 import { getAccessibleClientIds } from "@/lib/rbac/portfolio";
+import type { DocumentStatus, DocumentType } from "@prisma/client";
 import { detectDuplicate } from "@/lib/documents/duplicate-check";
+import { buildDocumentWhere } from "@/lib/documents/build-document-where";
 import { syncDocumentCalculation } from "@/lib/calculations/sync";
 import { xmlParser } from "@/lib/services/xml-parser";
 import { downloadDocument } from "@/lib/storage";
@@ -20,48 +22,68 @@ export const GET = withAuth("READ", "DOCUMENT", async (req, _ctx, session) => {
     const search = url.searchParams.get("search") ?? "";
     const clientId = url.searchParams.get("clientId");
     const categoryId = url.searchParams.get("categoryId");
-    const documentType = url.searchParams.get("documentType") as
-      | "FGTS" | "NF" | "ICMS" | "CERT" | "OUTROS" | null;
-    const status = url.searchParams.get("status") as
-      | "PENDENTE" | "PROCESSANDO" | "CONCLUIDO" | "VENCIDO" | null;
+    const documentTypeValue = url.searchParams.get("documentType");
+    const statusValue = url.searchParams.get("status");
+    const documentTypes: DocumentType[] = ["FGTS", "NF", "ICMS", "CERT", "OUTROS"];
+    const documentStatuses: DocumentStatus[] = [
+      "PENDENTE",
+      "PROCESSANDO",
+      "CONCLUIDO",
+      "VENCIDO",
+      "SCANNING",
+      "VIRUS_DETECTED",
+      "METADATA_MISMATCH",
+    ];
+    if (
+      (documentTypeValue && !documentTypes.includes(documentTypeValue as DocumentType)) ||
+      (statusValue && !documentStatuses.includes(statusValue as DocumentStatus))
+    ) {
+      return NextResponse.json({ error: "Tipo ou status de documento inválido" }, { status: 400 });
+    }
+    const documentType = documentTypeValue as DocumentType | null;
+    const status = statusValue as DocumentStatus | null;
     const archived = url.searchParams.get("archived") === "true";
     const portfolioId = url.searchParams.get("portfolioId");
+    const dueDateFromValue = url.searchParams.get("dueDateFrom");
+    const dueDateToValue = url.searchParams.get("dueDateTo");
     const page = Math.max(1, parseInt(url.searchParams.get("page") ?? "1", 10));
     const limit = Math.min(
       100,
       Math.max(1, parseInt(url.searchParams.get("limit") ?? "20", 10))
     );
 
+    const parseDate = (value: string | null) => {
+      if (!value) return null;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return undefined;
+      const date = new Date(`${value}T00:00:00.000Z`);
+      return Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value
+        ? undefined
+        : date;
+    };
+    const dueDateFrom = parseDate(dueDateFromValue);
+    const dueDateTo = parseDate(dueDateToValue);
+    if (dueDateFrom === undefined || dueDateTo === undefined) {
+      return NextResponse.json({ error: "Intervalo de vencimento inválido" }, { status: 400 });
+    }
+    if (dueDateFrom && dueDateTo && dueDateFrom > dueDateTo) {
+      return NextResponse.json({ error: "A data inicial deve ser anterior à data final" }, { status: 400 });
+    }
+
     // v5.0 — Filtrar apenas clientes acessíveis pelo usuário (isolamento multitenant)
     const accessibleClientIds = await getAccessibleClientIds(session.user.id);
 
-    const where = {
-      // Isolamento: apenas clientes que o usuário pode ver
-      clientId: clientId
-        ? (accessibleClientIds.includes(clientId) ? clientId : "DENIED")
-        : { in: accessibleClientIds },
+    const where = buildDocumentWhere({
+      accessibleClientIds,
+      clientId,
       archived,
-      ...(search && {
-        OR: [
-          { fileName: { contains: search, mode: "insensitive" as const } },
-          {
-            client: {
-              nomeRazaoSocial: { contains: search, mode: "insensitive" as const },
-            },
-          },
-        ],
-      }),
-      ...(categoryId && { categoryId }),
-      ...(documentType && { documentType }),
-      ...(status && { status }),
-      ...(portfolioId && {
-        client: {
-          portfolioAssignments: {
-            some: { portfolioId }
-          }
-        }
-      }),
-    };
+      search,
+      categoryId,
+      documentType,
+      status,
+      portfolioId,
+      dueDateFrom,
+      dueDateTo,
+    });
 
     const { prisma } = await import("@/lib/db");
     const [documents, total] = await Promise.all([
