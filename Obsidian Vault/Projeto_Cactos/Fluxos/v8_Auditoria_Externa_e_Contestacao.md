@@ -28,7 +28,7 @@ Sistema de Gestão Documental
 
 ## **1.1 Objetivo**
 
-A SDD v8.0 especifica o **Módulo de Auditoria Externa e Contestação** do Sistema Cactos. Esta versão fecha o ciclo documental iniciado com o upload do XML (v6.0) e o cálculo tributário (v7.0), introduzindo a **validação cruzada** entre o valor de ICMS destacado na Nota Fiscal e o valor calculado pelo motor interno, utilizando dados externos do portal **Econet** como fonte de verdade das alíquotas vigentes.
+A SDD v8.0 especifica o **Módulo de Auditoria Externa e Contestação** do Sistema Renova. Esta versão fecha o ciclo documental iniciado com o upload do XML (v6.0) e o cálculo tributário (v7.0), introduzindo a **validação cruzada** entre o valor de ICMS destacado na Nota Fiscal e o valor calculado pelo motor interno, utilizando dados externos do portal **Econet** como fonte de verdade das alíquotas vigentes.
 
 O módulo responde a uma necessidade prática da contabilidade: identificar automaticamente cobranças indevidas de ICMS em compras interestaduais e gerar subsídios técnicos para **contestação administrativa junto ao fornecedor ou ao fisco**.
 
@@ -670,7 +670,7 @@ O modal existente da v6.0 recebe uma segunda aba **"Auditoria"** que se torna at
   │  UF de Referência: [ Pernambuco (PE) ▼ ]  [Recalcular] │
   │                                                         │
   │  ┌─────────────────────┐  ┌─────────────────────────┐  │
-  │  │   Valor na NF       │  │   Cálculo Cactos        │  │
+  │  │   Valor na NF       │  │   Cálculo Renova        │  │
   │  │   (XML Original)    │  │   (Base: Econet)        │  │
   │  │                     │  │                         │  │
   │  │   R$ 3.080,00       │  │   R$ 7.471,70           │  │
@@ -964,5 +964,5 @@ model ContestationDraft {
 
 ---
 
-| SDD v8.0 — Módulo de Auditoria Externa & Contestação · Contabilidade Cactos *"A tecnologia valida o que o papel omite."* |
+| SDD v8.0 — Módulo de Auditoria Externa & Contestação · Contabilidade Renova *"A tecnologia valida o que o papel omite."* |
 | :---: |

@@ -266,7 +266,7 @@ export function ExtractionReviewModal({
                       <p className="text-xl font-bold mt-1">{formatMoney(data.financials.icmsValue)}</p>
                     </div>
                     <div className="p-4 bg-accent/5 border border-accent/20 rounded-lg">
-                      <Label className="text-[10px] text-accent uppercase font-bold tracking-wider">Cálculo Cactos</Label>
+                      <Label className="text-[10px] text-accent uppercase font-bold tracking-wider">Cálculo Renova</Label>
                       <p className="text-xl font-bold text-accent mt-1">{formatMoney(auditData.icmsCalculado / 100)}</p>
                     </div>
                   </div>

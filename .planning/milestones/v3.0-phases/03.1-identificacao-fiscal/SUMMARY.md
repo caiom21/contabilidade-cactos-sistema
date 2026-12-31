@@ -1,7 +1,7 @@
 # Resumo da Fase 3.1: Lógica de Identificação Fiscal (tpNF, CFOP, Modelo)
 
 ## Objetivo Concluído
-Implementada a lógica de identificação de direção (Entrada/Saída) e modelo do documento no motor fiscal Cactos, resolvendo a ambiguidade nos cálculos de auditoria.
+Implementada a lógica de identificação de direção (Entrada/Saída) e modelo do documento no motor fiscal Renova, resolvendo a ambiguidade nos cálculos de auditoria.
 
 ## Entregas Técnicas
 - **Tipos**: Adicionado campo `modelo` ao `TaxEngineInput`.

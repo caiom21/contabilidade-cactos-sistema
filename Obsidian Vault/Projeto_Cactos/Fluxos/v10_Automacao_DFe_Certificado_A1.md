@@ -1,4 +1,4 @@
-**CONTABILIDADE CACTOS**
+**CONTABILIDADE RENOVA**
 
 Sistema de Gestão Documental
 
@@ -24,7 +24,7 @@ Sistema de Gestão Documental
 
 ## **1.1 Objetivo**
 
-A SDD v10.0 especifica a **camada de automação completa do DF-e (Documentos Fiscais Eletrônicos)** no Sistema Cactos. Esta versão fecha o ciclo operacional iniciado no upload manual (v4.0) e evoluído pelo parsing (v6.0), cálculo (v7.0/v9.0) e auditoria (v8.0), substituindo a intervenção humana no processo de **captura de notas fiscais** por um sistema de escuta ativa no SEFAZ via Certificado Digital A1.
+A SDD v10.0 especifica a **camada de automação completa do DF-e (Documentos Fiscais Eletrônicos)** no Sistema Renova. Esta versão fecha o ciclo operacional iniciado no upload manual (v4.0) e evoluído pelo parsing (v6.0), cálculo (v7.0/v9.0) e auditoria (v8.0), substituindo a intervenção humana no processo de **captura de notas fiscais** por um sistema de escuta ativa no SEFAZ via Certificado Digital A1.
 
 Dois grandes blocos compõem esta versão:
 
@@ -182,7 +182,7 @@ CERTIFICATE_EXPIRY_ALERT_DAYS="30,15,7"
 
 ---
 
-| SDD v10.0 — Automação DF-e & Segurança de Dados · Certificado A1 · Auditoria em Lote · Contabilidade Cactos |
+| SDD v10.0 — Automação DF-e & Segurança de Dados · Certificado A1 · Auditoria em Lote · Contabilidade Renova |
 | :---: |
 
 ---
@@ -244,6 +244,6 @@ O link `/auditoria` já existia na `Sidebar.tsx` mas estava restrito apenas a `A
 
 ---
 
-| SDD v10.0 — Automação DF-e & Segurança de Dados · Certificado A1 · Auditoria em Lote · Contabilidade Cactos |
+| SDD v10.0 — Automação DF-e & Segurança de Dados · Certificado A1 · Auditoria em Lote · Contabilidade Renova |
 | :---: |
 

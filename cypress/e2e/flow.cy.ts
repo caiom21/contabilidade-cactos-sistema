@@ -3,7 +3,7 @@ describe("Login Flow", () => {
     cy.visit("/login");
     
     // Check brand title
-    cy.contains("h1", "Cactos Contabilidade").should("be.visible");
+    cy.contains("h1", "Renova Contabilidade").should("be.visible");
     cy.contains("p", "Sistema de Gestão Documental").should("be.visible");
     
     // Check form elements

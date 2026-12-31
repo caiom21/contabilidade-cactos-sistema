@@ -1,6 +1,6 @@
 # Getting Started
 
-Welcome to the Cactos Contabilidade project. This guide will help you set up your local development environment.
+Welcome to the Renova Contabilidade project. This guide will help you set up your local development environment.
 
 ## Prerequisites
 - **Node.js**: v18.17 or newer.

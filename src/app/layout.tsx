@@ -27,8 +27,8 @@ const fontDisplay = Plus_Jakarta_Sans({
 
 export const metadata: Metadata = {
   title: {
-    default: "Cactos Contabilidade",
-    template: "%s | Cactos Contabilidade",
+    default: "Renova Contabilidade",
+    template: "%s | Renova Contabilidade",
   },
   description: "Sistema de Gestão Documental & Contábil Integrado",
 };

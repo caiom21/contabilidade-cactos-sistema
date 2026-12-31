@@ -1,6 +1,6 @@
 
 
-**CONTABILIDADE CACTOS**
+**CONTABILIDADE RENOVA**
 
 Sistema de Gestão Documental
 
@@ -11,7 +11,7 @@ Sistema de Gestão Documental
 | Versão | SDD\_Testes\_Cactos\_v1 |
 | :---- | :---- |
 | **Tipo** | Documento de Testes de Desenvolvimento e Segurança |
-| **Baseado em** | SDD v2.0 a v5.0 — Contabilidade Cactos |
+| **Baseado em** | SDD v2.0 a v5.0 — Contabilidade Renova |
 | **Ambiente** | **DESENVOLVIMENTO — Nunca usar em produção** |
 | **Responsável** | Caio Miranda de Vasconcelos |
 | **Data** | 2025 |
@@ -24,7 +24,7 @@ Sistema de Gestão Documental
 
 ## **1.1 Propósito**
 
-Este documento consolida todos os dados necessários para executar testes de desenvolvimento do Sistema de Gestão Documental da Contabilidade Cactos. Inclui credenciais de usuários mockados com hashes bcrypt reais, estrutura de carteiras para validar isolamento multitenant (RBAC v5.0), dados documentais com metadados JSONB por categoria (Taxonomia v5.0), planilhas de cálculo tributário com resultado verificado e cenários de auditoria com comportamento esperado.
+Este documento consolida todos os dados necessários para executar testes de desenvolvimento do Sistema de Gestão Documental da Contabilidade Renova. Inclui credenciais de usuários mockados com hashes bcrypt reais, estrutura de carteiras para validar isolamento multitenant (RBAC v5.0), dados documentais com metadados JSONB por categoria (Taxonomia v5.0), planilhas de cálculo tributário com resultado verificado e cenários de auditoria com comportamento esperado.
 
 ## **1.2 Cobertura por Módulo do SDD**
 
@@ -123,7 +123,7 @@ for (const tc of testCases) {
 ## **3.1 Diagrama de Carteiras e Membros**
 
 ┌─────────────────────────────────────────────────────────────────┐  
-│                    SISTEMA CACTOS (DEV)                         │  
+│                    SISTEMA RENOVA (DEV)                         │
 │                                                                 │  
 │  ★ Carlos Admin (admin@cactos.com.br) — Acesso a TUDO          │  
 │    Não pertence a nenhuma carteira — bypassa user\_can\_access()  │  
@@ -787,7 +787,7 @@ SELECT COUNT(\*) AS permissoes   FROM document\_permissions;
 | **7** | **Presigned URLs em teste** | As URLs geradas em dev apontam para o Supabase de dev. Nunca misturar projetos. |
 | **8** | **Hash bcrypt em .env.test** | Se precisar das senhas no código de teste, usar variáveis de ambiente: process.env.TEST\_ADMIN\_PWD |
 
-**SDD\_Testes\_Cactos\_v1 — Dados de Desenvolvimento & Segurança · Contabilidade Cactos**
+**SDD\_Testes\_Cactos\_v1 — Dados de Desenvolvimento & Segurança · Contabilidade Renova**
 
 "Testes bem documentados hoje evitam incidentes de segurança amanhã."
 

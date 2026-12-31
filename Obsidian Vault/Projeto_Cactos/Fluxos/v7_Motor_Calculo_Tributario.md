@@ -1,7 +1,7 @@
-# CONTABILIDADE CACTOS - SDD v7.0 — Engine de Cálculo Tributário
+# CONTABILIDADE RENOVA - SDD v7.0 — Engine de Cálculo Tributário
 
 ## Contexto e Objetivo
-Formalizar as fórmulas matemáticas e regras de cálculo para o ICMS Fronteira e Substituição Tributária (ST) no ambiente Node.js/TypeScript. Este motor consome os dados extraídos pela etapa de Ingestão de XML (SDD v6.0) para gerar as guias e apurações tributárias com precisão decimal estrita, garantindo a conformidade fiscal do Sistema Cactos.
+Formalizar as fórmulas matemáticas e regras de cálculo para o ICMS Fronteira e Substituição Tributária (ST) no ambiente Node.js/TypeScript. Este motor consome os dados extraídos pela etapa de Ingestão de XML (SDD v6.0) para gerar as guias e apurações tributárias com precisão decimal estrita, garantindo a conformidade fiscal do Sistema Renova.
 
 ## 🔗 Notas Correlacionadas
 - [[v6_Automacao_XML_Ingestao]] (Extração de dados e `extra_metadata` base)
@@ -70,7 +70,7 @@ No caso de aquisição para uso, consumo ou ativo imobilizado, a empresa não va
 ## 3. Tipagem, Precisão e Arredondamento Fiscal
 
 ### Uso Estrito de `BigInt` (Centavos)
-Como estabelecido na SDD v6.0 e nos padrões do Sistema Cactos, todo valor financeiro deve ser convertido em centavos (integer base) no momento da ingestão e mantido como `BigInt` ou um tipo inteiro robusto durante o cálculo para evitar falhas de precisão de floating-point.
+Como estabelecido na SDD v6.0 e nos padrões do Sistema Renova, todo valor financeiro deve ser convertido em centavos (integer base) no momento da ingestão e mantido como `BigInt` ou um tipo inteiro robusto durante o cálculo para evitar falhas de precisão de floating-point.
 
 ```typescript
 // Exemplo de representação em Centavos

@@ -1,4 +1,4 @@
-# CONTABILIDADE CACTOS — Plano de Implementação
+# CONTABILIDADE RENOVA — Plano de Implementação
 
 ## SDD v11.0 · Integração SEFAZ WebService · mTLS + Certificado A1 + CactosTaxEngine
 
@@ -182,7 +182,7 @@ export function resolveEndpoint(uf: string, ambiente: 'producao' | 'homologacao'
 | 1 | `pfxBuffer.fill(0)` em bloco `finally` — **sempre** | PFX fica na heap, risco de dump de memória |
 | 2 | `CERTIFICATE_MASTER_KEY` **nunca** no banco | Toda criptografia se torna inútil |
 | 3 | Nunca logar `pfxBuffer`, `pfxPassword` ou a chave | Exposição do certificado em logs |
-| 4 | `rejectUnauthorized: true` no `https.Agent` | MITM entre Cactos e SEFAZ |
+| 4 | `rejectUnauthorized: true` no `https.Agent` | MITM entre Renova e SEFAZ |
 | 5 | `encryptedFile` e `encryptedPassword` com **IVs distintos** | Ataque de correlação entre os dois ciphertexts |
 | 6 | Validar expiração do A1 **antes** de descriptografar | Evita tentativas com certificado expirado |
 | 7 | `https.Agent` nunca reutilizado entre clientes diferentes | Vazamento de identidade entre tenants |
@@ -763,7 +763,7 @@ export class SefazCaptureService {
         headers: {
           'Content-Type': 'application/soap+xml;charset=UTF-8',
           'SOAPAction':   SOAP_ACTION,
-          'User-Agent':   `Cactos/11.0 Node.js/${process.version}`,
+          'User-Agent':   `Renova/11.0 Node.js/${process.version}`,
         },
         body: soapBody,
       });
@@ -810,7 +810,7 @@ export class SefazCaptureService {
           'Content-Type':   'application/soap+xml;charset=UTF-8',
           'SOAPAction':     SOAP_ACTION,
           'Content-Length': bodyBuffer.length,
-          'User-Agent':     `Cactos/11.0 Node.js/${process.version}`,
+          'User-Agent':     `Renova/11.0 Node.js/${process.version}`,
         },
       }, (res) => {
         const chunks: Buffer[] = [];
@@ -1467,7 +1467,7 @@ Antes do deploy em produção, validar manualmente:
 
 ---
 
-*Plano de Implementação — SDD v11.0 · SEFAZ mTLS · Contabilidade Cactos*
+*Plano de Implementação — SDD v11.0 · SEFAZ mTLS · Contabilidade Renova*
 
 *"Segurança não é uma camada — é a estrutura."*
 

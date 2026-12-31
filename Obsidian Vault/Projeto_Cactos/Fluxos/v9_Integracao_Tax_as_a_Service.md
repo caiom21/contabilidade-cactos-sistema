@@ -1,4 +1,4 @@
-**CONTABILIDADE CACTOS**
+**CONTABILIDADE RENOVA**
 
 Sistema de Gestão Documental
 
@@ -193,7 +193,7 @@ export interface SystaxItemPayload {
 }
 
 export interface SystaxConsultaPayload {
-  operacao:       'E' | 'S';          // Sempre "E" (Entrada) para o Cactos
+  operacao:       'E' | 'S';          // Sempre "E" (Entrada) para o Renova
   data:           string;             // ISO 8601. Ex: "2026-04-25T19:22:03.000Z"
   emitente:       SystaxParticipante;
   destinatario:   SystaxParticipante;
@@ -1165,7 +1165,7 @@ model Client {
 
 ```
   ┌──────────────────────────────────────────────────────────────────────┐
-  │              FLUXO COMPLETO DO SISTEMA CACTOS — v9.0                  │
+  │              FLUXO COMPLETO DO SISTEMA RENOVA — v9.0                  │
   └──────────────────────────────────────────────────────────────────────┘
 
   [Upload XML]
@@ -1280,5 +1280,5 @@ model Client {
 
 ---
 
-| SDD v9.0 — Integração Tax-as-a-Service · Systax API · Contabilidade Cactos *"Conformidade tributária não é um ponto de chegada — é uma integração contínua."* |
+| SDD v9.0 — Integração Tax-as-a-Service · Systax API · Contabilidade Renova *"Conformidade tributária não é um ponto de chegada — é uma integração contínua."* |
 | :---: |

@@ -50,7 +50,7 @@ export default function LoginPage() {
             <CactusIcon className="w-8 h-8 text-[#1A1A1A]" aria-hidden="true" />
           </div>
           <div className="text-center">
-            <h1 className="text-2xl font-bold tracking-tight">Cactos Contabilidade</h1>
+            <h1 className="text-2xl font-bold tracking-tight">Renova Contabilidade</h1>
             <p className="text-sm text-muted-foreground mt-1">Sistema de Gestão Documental</p>
           </div>
         </div>
@@ -77,7 +77,7 @@ export default function LoginPage() {
                 id="login-email"
                 type="email"
                 autoComplete="email"
-                placeholder="usuario@cactos.com.br"
+                placeholder="usuario@empresa.com.br"
                 className="mt-1.5"
                 aria-invalid={!!errors.email}
                 {...register("email")}

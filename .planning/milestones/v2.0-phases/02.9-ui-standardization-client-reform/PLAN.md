@@ -1,7 +1,7 @@
 # Implementation Plan: Phase 2.9 — UI Standardization & Client Onboarding Reform
 
 ## Goal
-Standardize the Client Management and Onboarding flows with the "Premium Cactos" design system established in the Demand modules.
+Standardize the Client Management and Onboarding flows with the "Premium Renova" design system established in the Demand modules.
 
 ## Proposed Changes
 

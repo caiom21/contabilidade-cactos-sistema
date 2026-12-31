@@ -34,7 +34,7 @@ export const POST = withAuth('UPDATE', 'DOCUMENT', async (req: NextRequest, ctx,
 
     // Map UI config to engine format
     const overrides: any = {
-      ufDestino: "PE" // Foco inicial do sistema Cactos (PE)
+      ufDestino: "PE" // Foco inicial do sistema Renova (PE)
     };
     if (body.regime === "SIMPLES") overrides.regimeTributario = "SIMPLES_NACIONAL";
     if (body.regime === "NORMAL") overrides.regimeTributario = "NORMAL";

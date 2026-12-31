@@ -26,7 +26,7 @@ async function main() {
     {
       id: "00000000-0000-4000-a000-000000000001",
       email: "admin@cactos.com.br",
-      name: "Administrador Cactos",
+      name: "Administrador Renova",
       passwordHash: "$2a$10$r9m0L.m8GzM08i3D9M6YMe6oD.ZqR/7.V9zG.e1.V9k7.v1.V9k7.", // admin123
       role: UserRole.ADMIN,
       mfaEnabled: false, 

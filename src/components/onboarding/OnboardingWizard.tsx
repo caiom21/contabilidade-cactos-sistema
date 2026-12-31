@@ -278,7 +278,7 @@ function StepConfirmData({ extracted, file, password, onComplete, onBack }: { ex
                         value={data.nomeFantasia} 
                         onChange={e => setData({ ...data, nomeFantasia: e.target.value })} 
                         className="w-full h-12 px-4 bg-white/[0.03] border border-white/10 rounded-xl focus:border-accent/40 outline-none transition-all text-sm font-medium" 
-                        placeholder="Ex: Cactos Contabilidade"
+                        placeholder="Ex: Renova Contabilidade"
                     />
                 </div>
 

@@ -1,4 +1,4 @@
-# Diretrizes do Projeto - Contabilidade Cactos
+# Diretrizes do Projeto - Contabilidade Renova
 
 ## Convenções de Idioma
 - Sempre que descrever ou listar os sub-agentes GSD via chat, utilize as seguintes traduções para português brasileiro:

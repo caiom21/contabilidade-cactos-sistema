@@ -1,7 +1,7 @@
-# Cactos Architecture
+# Renova Architecture
 
 ## System Overview
-Cactos Contabilidade is a Next.js 16 App Router application designed for high-performance fiscal automation. It features a proprietary hybrid tax engine (**CactosTaxEngine**) and a robust document extraction pipeline.
+Renova Contabilidade is a Next.js 16 App Router application designed for high-performance fiscal automation. It features a proprietary hybrid tax engine (**CactosTaxEngine**) and a robust document extraction pipeline.
 
 ## Core Components
 

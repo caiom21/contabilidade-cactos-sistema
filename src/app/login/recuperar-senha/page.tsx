@@ -57,7 +57,7 @@ export default function RecuperarSenhaPage() {
                   <Input
                     id="recover-email"
                     type="email"
-                    placeholder="usuario@cactos.com.br"
+                    placeholder="usuario@empresa.com.br"
                     className="mt-1.5"
                     {...register("email")}
                     aria-invalid={!!errors.email}

@@ -1,6 +1,6 @@
 # UI-SPEC: Phase 2.10 — UI Standardization & Document Management Reform
 
-## 1. Visual Strategy: "Cactos Premium" (Document Scope)
+## 1. Visual Strategy: "Renova Premium" (Document Scope)
 - **Glassmorphism**: 
   - Filter Card: `bg-card/40 backdrop-blur-2xl border-white/10 shadow-2xl`.
   - Document Table: `bg-card/30 backdrop-blur-md border-border/40 shadow-black/5`.

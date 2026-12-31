@@ -89,7 +89,7 @@ export class SefazSoapGateway implements ISefazGateway {
       </emit>
       <dest>
         <CNPJ>98765432000101</CNPJ>
-        <xNome>Cactos Client Ltda</xNome>
+        <xNome>Renova Client Ltda</xNome>
       </dest>
       <total>
         <ICMSTot>

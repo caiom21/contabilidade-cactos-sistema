@@ -167,7 +167,7 @@ export default function DocumentosPage() {
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `cactos_lote_${new Date().getTime()}.zip`;
+      a.download = `renova_lote_${new Date().getTime()}.zip`;
       document.body.appendChild(a);
       a.click();
       window.URL.revokeObjectURL(url);

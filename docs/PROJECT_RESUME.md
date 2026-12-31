@@ -1,4 +1,4 @@
-# Projeto: Sistema de Contabilidade Cactos
+# Projeto: Sistema de Contabilidade Renova
 
 Este documento resume as principais competências técnicas, arquiteturais e metodológicas aplicadas no desenvolvimento deste sistema de contabilidade de alta complexidade.
 

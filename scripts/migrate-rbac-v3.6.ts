@@ -10,7 +10,7 @@ async function main() {
     where: { slug: "cactos-contabilidade" },
     update: {},
     create: {
-      name: "Cactos Contabilidade",
+      name: "Renova Contabilidade",
       slug: "cactos-contabilidade",
     },
   });

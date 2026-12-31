@@ -115,7 +115,7 @@ export function UserForm({ user, onSuccess }: UserFormProps) {
             <Input
               id="user-email"
               type="email"
-              placeholder="email@cactos.com.br"
+              placeholder="email@empresa.com.br"
               {...register("email")}
               className="bg-muted/50 border-input"
             />

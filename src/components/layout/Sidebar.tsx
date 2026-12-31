@@ -114,7 +114,7 @@ export function Sidebar() {
             {!sidebarCollapsed && (
               <div className="flex flex-col">
                 <span className="font-bold text-accent text-sm tracking-tight leading-none">
-                  Cactos
+                  Renova
                 </span>
                 <span className="font-bold text-foreground text-sm tracking-tight">
                   Contabilidade

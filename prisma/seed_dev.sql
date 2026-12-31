@@ -1,5 +1,5 @@
 -- ============================================================
--- SEED DE DESENVOLVIMENTO (v5.0) — Contabilidade Cactos
+-- SEED DE DESENVOLVIMENTO (v5.0) — Contabilidade Renova
 -- Objetivo: Consolidar dados de teste, multitenancy e cálculos.
 -- ============================================================
 

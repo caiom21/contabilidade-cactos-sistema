@@ -1,7 +1,7 @@
-# Technical Case Study: Contabilidade Cactos v11.0 🌵
+# Technical Case Study: Contabilidade Renova v11.0 🌵
 
 ## 📌 Visão Geral
-O **Contabilidade Cactos** é uma plataforma SaaS (Software as a Service) de alta performance projetada para automatizar a captura, gestão e auditoria de documentos fiscais eletrônicos (NF-e e NFS-e). O sistema resolve o problema crítico de conformidade fiscal e recuperação de tributos, integrando-se diretamente com os ambientes governamentais (SEFAZ e Ambiente Nacional NFS-e).
+O **Contabilidade Renova** é uma plataforma SaaS (Software as a Service) de alta performance projetada para automatizar a captura, gestão e auditoria de documentos fiscais eletrônicos (NF-e e NFS-e). O sistema resolve o problema crítico de conformidade fiscal e recuperação de tributos, integrando-se diretamente com os ambientes governamentais (SEFAZ e Ambiente Nacional NFS-e).
 
 ---
 
@@ -37,7 +37,7 @@ Configuração otimizada para ambientes Serverless:
 
 ## ⚙️ Mecânicas Principais
 
-### Motor Fiscal (CactosTaxEngine)
+### Motor Fiscal Renova (classe interna `CactosTaxEngine`)
 Implementação de cálculos complexos de impostos (PIS, COFINS, CSLL, IR, ISS) utilizando:
 - **BigInt (Centavos):** Eliminação total de erros de ponto flutuante (float) em cálculos financeiros.
 - **Basis Points (BPS):** Alíquotas representadas em pontos base para precisão milimétrica.

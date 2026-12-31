@@ -103,7 +103,7 @@ export const POST = withAuth(
         status: 200,
         headers: {
           "Content-Type": "application/zip",
-          "Content-Disposition": `attachment; filename="cactos_documentos_${new Date().getTime()}.zip"`,
+          "Content-Disposition": `attachment; filename="renova_documentos_${new Date().getTime()}.zip"`,
         },
       });
     } catch (error) {

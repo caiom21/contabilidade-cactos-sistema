@@ -1,7 +1,7 @@
 # Implementation Plan: Phase 2.10 — UI Standardization & Document Management Reform
 
 ## Goal
-Standardize the Document Management and Sefaz Synchronization flows with the "Premium Cactos" design system.
+Standardize the Document Management and Sefaz Synchronization flows with the "Premium Renova" design system.
 
 ## Proposed Changes
 

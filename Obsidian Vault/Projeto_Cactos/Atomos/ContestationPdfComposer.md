@@ -30,7 +30,7 @@ Serviço especializado na geração de documentos PDF em lote para contestação
 3. **Elementos Visuais**:
    - Marca d'água "RASCUNHO" em todas as páginas (configurável).
    - Numeração de páginas (Ex: Pág. 1 de 5).
-   - Cores institucionais (Verde Cactos: `#15803d`).
+   - Cores institucionais (Verde Renova: `#15803d`).
 
 ## 📄 Exemplo de Implementação (v11.1)
 

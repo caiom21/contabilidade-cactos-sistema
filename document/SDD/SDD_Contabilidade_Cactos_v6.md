@@ -1,5 +1,5 @@
   
-**CONTABILIDADE CACTOS**
+**CONTABILIDADE RENOVA**
 
 Sistema de Gestão Documental
 
@@ -21,7 +21,7 @@ Sistema de Gestão Documental
 
 ## **1.1 Objetivo**
 
-A SDD v6.0 especifica a camada de **automação de ingestão documental** do Sistema Cactos. Esta versão introduz o **XML Parser Engine**, responsável por: processar automaticamente XMLs de Notas Fiscais Eletrônicas (NFe e NFSe) imediatamente após a aprovação do scan antivírus; extrair e normalizar metadados tributários relevantes; popular o campo extra\_metadata (JSONB) sem intervenção manual do contador; e disparar a criação de rascunhos de cálculo na tabela calculation\_sheets da v5.0, eliminando o retrabalho de digitação.
+A SDD v6.0 especifica a camada de **automação de ingestão documental** do Sistema Renova. Esta versão introduz o **XML Parser Engine**, responsável por: processar automaticamente XMLs de Notas Fiscais Eletrônicas (NFe e NFSe) imediatamente após a aprovação do scan antivírus; extrair e normalizar metadados tributários relevantes; popular o campo extra\_metadata (JSONB) sem intervenção manual do contador; e disparar a criação de rascunhos de cálculo na tabela calculation\_sheets da v5.0, eliminando o retrabalho de digitação.
 
 Esta versão atua como a ***"ponte de inteligência"*** entre o **Bucket de Storage (v4.0)** e o **Módulo de Cálculo Tributário (v5.0)**, respeitando integralmente a arquitetura em camadas estabelecida. Nenhuma entidade das versões anteriores é removida ou renomeada.
 
@@ -359,7 +359,7 @@ model XmlParseJob {
 
 # **8\. Diagrama de Fluxo — Upload → Scan → Parsing → Auto-Calculation**
 
-O diagrama abaixo representa o fluxo completo de ingestão de uma Nota Fiscal Eletrônica no Sistema Cactos, desde o upload pelo usuário até a geração automática do rascunho de cálculo tributário:
+O diagrama abaixo representa o fluxo completo de ingestão de uma Nota Fiscal Eletrônica no Sistema Renova, desde o upload pelo usuário até a geração automática do rascunho de cálculo tributário:
 
   ┌─────────────────────────────────────────────────────────────────────┐  
   │                  FLUXO DE INGESTÃO v6.0 — XML PARSER               │  
@@ -472,6 +472,6 @@ O diagrama abaixo representa o fluxo completo de ingestão de uma Nota Fiscal El
 | toCentavos() (novo) | SDD v6.0 | §2.3 — normalização monetária |
 | ExtractionReviewModal (novo) | SDD v6.0 | §5.2 — interface de conferência |
 
-| SDD v6.0 — Automação de Ingestão & Extração de Metadados · Contabilidade Cactos *"A automação não elimina o contador — ela libera o contador para pensar."* |
+| SDD v6.0 — Automação de Ingestão & Extração de Metadados · Contabilidade Renova *"A automação não elimina o contador — ela libera o contador para pensar."* |
 | :---: |
 

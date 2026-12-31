@@ -50,7 +50,7 @@ export class ConferencePdfGenerator {
       });
 
       // Branding Title
-      p.drawText("CACTOS CONTABILIDADE", {
+      p.drawText("RENOVA CONTABILIDADE", {
         x: 32,
         y: pageHeight - 32,
         size: 10,

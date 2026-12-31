@@ -308,7 +308,7 @@ export default function DocumentosCalculosPage() {
               <div className="pt-6 mt-6 border-t border-border/20 flex gap-4">
                  <div className="flex-1 text-xs text-muted-foreground flex items-center gap-2">
                     <div className="w-2 h-2 rounded-full bg-primary animate-ping" />
-                    Auditor Fiscal Cactos v11.2 Ativo
+                    Auditor Fiscal Renova v11.2 Ativo
                  </div>
                  <Button disabled className="bg-primary/50 cursor-not-allowed">
                     Finalizar

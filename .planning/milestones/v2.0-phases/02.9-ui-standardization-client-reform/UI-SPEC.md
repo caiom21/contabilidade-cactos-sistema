@@ -1,6 +1,6 @@
 # UI-SPEC: Phase 2.9 — UI Standardization & Client Onboarding Reform
 
-## 1. Visual Strategy: "Cactos Premium"
+## 1. Visual Strategy: "Renova Premium"
 - **Glassmorphism**: Every card/modal must use `bg-card/30 backdrop-blur-md border-border/40`.
 - **Typography**: 
   - Subheaders: `text-[10px] font-black uppercase tracking-[0.15em] text-muted-foreground/70`.

@@ -112,7 +112,7 @@ export function AuditPanelModal({
 
                 <div className="p-4 rounded-xl bg-accent/5 border border-accent/20">
                   <Label className="text-[10px] text-accent font-bold uppercase tracking-wider flex items-center gap-2">
-                    <Calculator className="w-3 h-3" /> Cálculo Cactos (Base: Econet)
+                    <Calculator className="w-3 h-3" /> Cálculo Renova (Base: Econet)
                   </Label>
                   <p className="text-2xl font-bold text-accent mt-2">{formatMoney(icmsCalculado / 100)}</p>
                 </div>

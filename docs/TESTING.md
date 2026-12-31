@@ -1,7 +1,7 @@
 # Testing Strategy
 
 ## Frameworks
-Cactos Contabilidade utilizes a dual-layer testing strategy to ensure both unit-level precision and end-to-end reliability.
+Renova Contabilidade utilizes a dual-layer testing strategy to ensure both unit-level precision and end-to-end reliability.
 
 - **Jest**: Used for unit tests, specifically for the `CactosTaxEngine` where mathematical precision is critical.
 - **Cypress**: Used for E2E flows (Onboarding, Document extraction, Demand lifecycle).

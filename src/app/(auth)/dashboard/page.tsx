@@ -19,7 +19,7 @@ import {
 import { formatDate } from "@/lib/utils/formatters";
 import { getAccessibleClientIds } from "@/lib/rbac/portfolio";
 
-export const metadata: Metadata = { title: "Dashboard · Cactos v5.0" };
+export const metadata: Metadata = { title: "Dashboard · Renova v5.0" };
 
 // v5.0 — Revalidação a cada 5 minutos
 export const revalidate = 300;

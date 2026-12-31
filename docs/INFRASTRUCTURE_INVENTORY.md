@@ -1,12 +1,12 @@
 # 📑 Inventário Técnico de Infraestrutura (Cláusula 5.5 (iv) + Anexo I A.3.4)
 
-Este documento constitui o **Inventário Técnico de Infraestrutura** do Sistema **Cactos Contabilidade**, em conformidade estrita com as exigências de governança de segurança, isolamento multitenant, resiliência operacional e conformidade com a LGPD/ICP-Brasil. Seu objetivo é prover uma visão clara e acionável de todos os componentes de rede, hospedagem, persistência, criptografia e esteiras de automação de entrega que sustentam o ambiente de produção.
+Este documento constitui o **Inventário Técnico de Infraestrutura** do Sistema **Renova Contabilidade**, em conformidade estrita com as exigências de governança de segurança, isolamento multitenant, resiliência operacional e conformidade com a LGPD/ICP-Brasil. Seu objetivo é prover uma visão clara e acionável de todos os componentes de rede, hospedagem, persistência, criptografia e esteiras de automação de entrega que sustentam o ambiente de produção.
 
 ---
 
 ## 1. 🏗️ Hospedagem & Servidor de Aplicação (Netlify)
 
-O frontend e os handlers de API Serverless do sistema Cactos Contabilidade são implantados sob uma arquitetura Jamstack e SSR moderna na plataforma global de borda da **Netlify**.
+O frontend e os handlers de API Serverless do sistema Renova Contabilidade são implantados sob uma arquitetura Jamstack e SSR moderna na plataforma global de borda da **Netlify**.
 
 - **Plano de Hospedagem:** Netlify Pro ou Enterprise (garantindo SLAs de disponibilidade elevados e tempos estendidos para execução de funções).
 - **Domínio Principal:** Gerenciado com DNS apontando para CDN e balanceadores de carga integrados da Netlify.
@@ -84,7 +84,7 @@ Garante testes de segurança contínuos e análise de dependências antes da pro
 
 ## 6. 🗝️ Variáveis de Ambiente (Config Ledger)
 
-Tabela completa das configurações requeridas pelo runtime de produção da aplicação Cactos Contabilidade.
+Tabela completa das configurações requeridas pelo runtime de produção da aplicação Renova Contabilidade.
 
 > [!WARNING]
 > Nunca comite ou compartilhe os valores reais associados a estas chaves. Os valores são injetados em produção diretamente pelo painel de controle da Netlify ou pelas secrets do GitHub Actions.

@@ -1,6 +1,6 @@
 # 🚀 Guia de Deploy e Restore (Cláusula 5.5 (v) + Cláusula 11.2 (iv))
 
-Este documento constitui o **Guia de Deploy e Recuperação (Restore)** do Sistema **Cactos Contabilidade**, em conformidade estrita com as cláusulas regulatórias de governança operacional e resiliência de desastres de sistemas em produção. Destina-se a engenheiros e administradores de sistema responsáveis pela manutenção da infraestrutura e pela integridade dos serviços.
+Este documento constitui o **Guia de Deploy e Recuperação (Restore)** do Sistema **Renova Contabilidade**, em conformidade estrita com as cláusulas regulatórias de governança operacional e resiliência de desastres de sistemas em produção. Destina-se a engenheiros e administradores de sistema responsáveis pela manutenção da infraestrutura e pela integridade dos serviços.
 
 ---
 
@@ -33,7 +33,7 @@ Siga estes passos para clonar e rodar o projeto localmente para testes e depura�
    cp .env.example .env
    ```
    Abra o arquivo `.env` e configure as chaves essenciais:
-   - `DATABASE_URL`: String de conexão direta com o PostgreSQL (Ex: `postgresql://postgres:senha@localhost:5432/cactos`).
+   - `DATABASE_URL`: String de conexão direta com o PostgreSQL (Ex: `postgresql://postgres:senha@localhost:5432/renova`).
    - `AUTH_SECRET`: Gere com `openssl rand -base64 32`.
    - `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY` (Se usando Supabase Storage local).
    - `CERTIFICATE_MASTER_KEY`: Chave simétrica de no mínimo 32 caracteres (Ex: `12345678901234567890123456789012`).
@@ -153,7 +153,7 @@ graph TD
 
 ### 1. Verificar Status da Hospedagem (Netlify)
 - Acesse `https://status.netlify.com/` para descartar instabilidades da infraestrutura global da Netlify.
-- Acesse o painel da Netlify da aplicação Cactos -> **Function Logs** e verifique os logs de execução em tempo real em busca de erros de estouro de memória, estouro de tempo limite (timeouts) ou variáveis de ambiente ausentes.
+- Acesse o painel da Netlify da aplicação Renova -> **Function Logs** e verifique os logs de execução em tempo real em busca de erros de estouro de memória, estouro de tempo limite (timeouts) ou variáveis de ambiente ausentes.
 
 ### 2. Verificar Status do Banco de Dados e Conexões (Supabase)
 - Acesse `https://status.supabase.com/` para checar instabilidades no cluster AWS/Supabase.

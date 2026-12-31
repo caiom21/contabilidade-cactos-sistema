@@ -1,13 +1,13 @@
-# Contabilidade Cactos v11.4 — Fiscal Automation & NFS-e Integration
+# Contabilidade Renova v11.4 — Fiscal Automation & NFS-e Integration
 
-Sistema de gestão contábil inteligente com motor de cálculo tributário híbrido (**CactosTaxEngine**), onboarding automatizado com Certificado A1, gestão multitenant baseada em Setores e captura nacional de NFS-e.
+Sistema de gestão contábil inteligente com motor de cálculo tributário híbrido (**Motor Fiscal Renova**, implementado pela classe `CactosTaxEngine`), onboarding automatizado com Certificado A1, gestão multitenant baseada em Setores e captura nacional de NFS-e.
 
 ## 🚀 Versão Atual: v11.4 (Staging)
 
 Esta versão consolida a autonomia tributária do sistema com operações híbridas (NF-e/NFS-e) e introduz o ambiente nacional de captura de notas de serviço.
 
 ### Destaques da v11.4:
-- **CactosTaxEngine Híbrido**: Motor local especializado em RICMS-PE e ISS (BigInt/Centavos).
+- **Motor Fiscal Renova**: Motor local especializado em RICMS-PE e ISS (BigInt/Centavos), implementado pela classe `CactosTaxEngine`.
 - **Integração NFS-e Nacional**: Captura automática via ADN (mTLS) e ABRASF DPS parsing.
 - **Gestão por Setores (RBAC)**: Distribuição de demandas e isolamento multitenant avançado.
 - **Next.js 15 Ready**: Infraestrutura compatível com Turbopack e Route Handlers assíncronos.

@@ -141,7 +141,7 @@ function AuditDrawer({ doc, onClose }: { doc: AuditDocument | null; onClose: () 
                   <p className="text-sm font-bold text-purple-300">Tese de Recuperação de Crédito</p>
                   <p className="text-xs text-muted-foreground mt-1">
                     O ICMS destacado na NF (<strong className="text-purple-300">{fmtBRL(doc.icmsXmlCentavos)}</strong>) é
-                    superior ao calculado pelo motor Cactos (<strong className="text-purple-300">{fmtBRL(doc.icmsCalculadoCentavos)}</strong>).
+                    superior ao calculado pelo motor Renova (<strong className="text-purple-300">{fmtBRL(doc.icmsCalculadoCentavos)}</strong>).
                     Diferença de <strong className="text-purple-300">{fmtBRL(delta)}</strong> pode ser recuperada.
                   </p>
                 </div>
@@ -180,12 +180,12 @@ function AuditDrawer({ doc, onClose }: { doc: AuditDocument | null; onClose: () 
           {/* Triple comparison: XML vs Engine vs Delta */}
           <section>
             <h3 className="text-xs font-bold text-muted-foreground/60 uppercase tracking-widest mb-3">
-              Comparativo CactosTaxEngine v11.0
+              Comparativo do motor Renova v11.0
             </h3>
             <div className="rounded-xl border border-border/10 overflow-hidden bg-muted/10">
               <div className="grid grid-cols-3 bg-muted/20 text-xs font-bold text-muted-foreground uppercase tracking-wide px-4 py-2.5 border-b border-border/10">
                 <span>ICMS (XML)</span>
-                <span className="text-center">ICMS Cactos Eng.</span>
+                <span className="text-center">ICMS Renova Eng.</span>
                 <span className="text-center">Diferença (Δ)</span>
               </div>
               <div className="grid grid-cols-3 px-4 py-3 text-sm">
@@ -423,7 +423,7 @@ export default function AuditDashboard() {
         <div className="flex items-center justify-between max-w-screen-xl mx-auto">
           <div>
             <h1 className="text-lg font-bold text-foreground tracking-tight">Dashboard de Auditoria</h1>
-            <p className="text-xs text-muted-foreground mt-0.5">Gestão por exceção · CactosTaxEngine v11.0</p>
+            <p className="text-xs text-muted-foreground mt-0.5">Gestão por exceção · Motor Renova v11.0</p>
           </div>
           <div className="relative">
             <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -508,7 +508,7 @@ export default function AuditDashboard() {
                       <input type="checkbox" checked={allSelected} onChange={toggleAll}
                         className="w-4 h-4 rounded border-border/30 text-primary cursor-pointer focus:ring-primary/20 bg-muted/20" aria-label="Selecionar todos" />
                     </th>
-                    {['Emissão','Emitente','Valor NF','ICMS Nota','ICMS Cactos Engine','Δ Divergência','Tese / Status','Revisado'].map(h => (
+                    {['Emissão','Emitente','Valor NF','ICMS Nota','ICMS Renova Engine','Δ Divergência','Tese / Status','Revisado'].map(h => (
                       <th key={h} className="px-4 py-3 text-left font-semibold text-muted-foreground text-xs uppercase tracking-wide last:text-center">
                         {h}
                       </th>
