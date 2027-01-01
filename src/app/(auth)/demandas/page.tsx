@@ -1,284 +1,749 @@
 "use client";
 
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useState, useCallback, memo } from "react";
-import { 
-  ClipboardList, 
-  Calendar, 
-  CheckCircle2, 
-  Clock, 
+import { DemandStatus, Role } from "@prisma/client";
+import {
   AlertCircle,
-  Search,
-  Loader2,
-  Filter,
+  Building2,
+  CalendarDays,
+  CheckCircle2,
+  ClipboardList,
+  Clock3,
   Paperclip,
-  Sparkles,
-  Plus
+  Plus,
+  RefreshCw,
+  Search,
+  X,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { DemandDetailsModal } from "@/components/demands/DemandDetailsModal";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { CreateDemandModal } from "@/components/demands/CreateDemandModal";
-import { getStatusColor, getStatusLabel } from "@/lib/utils/demand-utils";
+import { DemandDetailsModal } from "@/components/demands/DemandDetailsModal";
+import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
+import {
+  getStatusColor,
+  getStatusLabel,
+  formatDemandCode,
+} from "@/lib/utils/demand-utils";
+import { usePermissions } from "@/hooks/usePermissions";
 
-const DemandCard = memo(({ demand, onClick }: { demand: any, onClick: () => void }) => {
-  return (
-    <Card 
-      className="group relative bg-card/30 backdrop-blur-md border-border/40 hover:border-accent/60 transition-all duration-500 cursor-pointer overflow-hidden hover:-translate-y-1.5 hover:shadow-2xl hover:shadow-accent/10 active:scale-[0.98]"
-      onClick={onClick}
-    >
-      <div className={cn(
-        "h-1.5 w-full transition-all duration-500 group-hover:h-2",
-        demand.status === 'ATRASADA' ? 'bg-red-500 shadow-[0_0_10px_rgba(239,68,68,0.4)]' : 
-        demand.status === 'FINALIZADA' ? 'bg-green-500' : 'bg-accent/40'
-      )} />
-      
-      <CardHeader className="pb-3 pt-5">
-        <div className="flex justify-between items-start mb-3">
-          <Badge variant="outline" className="text-[9px] font-black uppercase tracking-widest bg-accent/5 border-accent/20 text-accent/80 px-2 py-0.5 rounded-md">
-            {demand.sector.name}
-          </Badge>
-          <Badge variant="outline" className={cn(
-            "uppercase text-[9px] font-black tracking-widest px-2.5 py-1 border-none shadow-sm", 
-            getStatusColor(demand.status),
-            demand.status === 'ATRASADA' && "animate-pulse"
-          )}>
-            {getStatusLabel(demand.status)}
-          </Badge>
-        </div>
-        <CardTitle className="text-lg font-black tracking-tight leading-snug group-hover:text-accent transition-colors">
-          {demand.client.nomeRazaoSocial}
-        </CardTitle>
-      </CardHeader>
-      
-      <CardContent className="space-y-5 pb-6">
-        <p className="text-xs font-medium text-muted-foreground/80 line-clamp-2 min-h-[32px] leading-relaxed">
-          {demand.description}
-        </p>
-        
-        <div className="flex flex-col gap-3 pt-4 border-t border-white/5">
-          <div className="grid grid-cols-2 gap-2">
-            <div className="flex items-center gap-2 text-[10px] font-bold text-muted-foreground/60 uppercase tracking-wider">
-              <Calendar className="w-3.5 h-3.5 text-accent/60" />
-              <span>Prazo</span>
-            </div>
-            <div className={cn(
-              "text-[11px] font-black text-right tracking-tight",
-              demand.status === 'ATRASADA' ? 'text-red-500' : 'text-foreground/90'
-            )}>
-              {new Date(demand.deadline).toLocaleDateString('pt-BR')}
-            </div>
-            
-            <div className="flex items-center gap-2 text-[10px] font-bold text-muted-foreground/60 uppercase tracking-wider">
-              <Clock className="w-3.5 h-3.5 opacity-40" />
-              <span>Abertura</span>
-            </div>
-            <div className="text-[11px] font-bold text-right text-muted-foreground/80 tracking-tight">
-              {new Date(demand.createdAt).toLocaleDateString('pt-BR')}
-            </div>
-          </div>
+type StatusFilter = DemandStatus | "ALL";
 
-          {demand._count?.attachments > 0 && (
-            <div className="flex items-center gap-4 pt-1">
-              <div className="flex items-center gap-1.5 text-[10px] text-accent font-black uppercase tracking-[0.1em]">
-                <Paperclip className="w-3 h-3" /> {demand._count.attachments}
-              </div>
-            </div>
-          )}
-        </div>
-      </CardContent>
+interface DemandListItem {
+  id: string;
+  code: number;
+  description: string;
+  status: DemandStatus;
+  deadline: string;
+  createdAt: string;
+  client: {
+    id: string;
+    nomeRazaoSocial: string;
+  };
+  sector: {
+    id: string;
+    name: string;
+  };
+  assignees?: Array<{
+    id: string;
+    acceptedAt: string | null;
+    user: {
+      id: string;
+      name: string;
+    };
+  }>;
+  _count?: {
+    attachments: number;
+  };
+}
 
-      {/* Decorative background flare */}
-      <div className="absolute -right-4 -bottom-4 w-24 h-24 bg-accent/5 rounded-full blur-2xl group-hover:bg-accent/10 transition-colors duration-700" />
-    </Card>
-  );
+const STATUS_FILTERS: Array<{ value: StatusFilter; label: string }> = [
+  { value: "ALL", label: "Todas" },
+  { value: DemandStatus.NOVA, label: getStatusLabel(DemandStatus.NOVA) },
+  {
+    value: DemandStatus.EM_ANDAMENTO,
+    label: getStatusLabel(DemandStatus.EM_ANDAMENTO),
+  },
+  {
+    value: DemandStatus.AGUARDANDO,
+    label: getStatusLabel(DemandStatus.AGUARDANDO),
+  },
+  {
+    value: DemandStatus.ATRASADA,
+    label: getStatusLabel(DemandStatus.ATRASADA),
+  },
+  {
+    value: DemandStatus.FINALIZADA,
+    label: getStatusLabel(DemandStatus.FINALIZADA),
+  },
+  {
+    value: DemandStatus.CANCELADA,
+    label: getStatusLabel(DemandStatus.CANCELADA),
+  },
+];
+
+const deadlineFormatter = new Intl.DateTimeFormat("pt-BR", {
+  day: "2-digit",
+  month: "short",
+  year: "numeric",
+  timeZone: "UTC",
 });
-DemandCard.displayName = "DemandCard";
 
-function UserDemandDashboardContent() {
-  const { data: session } = useSession();
-  const searchParams = useSearchParams();
-  const [demands, setDemands] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState("");
-  const [selectedDemandId, setSelectedDemandId] = useState<string | null>(null);
-  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
-  const [sectors, setSectors] = useState<any[]>([]);
+function formatDeadline(value: string) {
+  return deadlineFormatter.format(new Date(value)).replace(".", "");
+}
 
-  useEffect(() => {
-    const demandIdFromUrl = searchParams.get("demandId");
-    if (demandIdFromUrl) {
-      setSelectedDemandId(demandIdFromUrl);
-    }
-  }, [searchParams]);
-
-  const fetchDemands = useCallback(async (silent = false) => {
-    if (!session?.user?.id) return;
-    if (!silent) setLoading(true);
-    try {
-      const isPrivileged = session.user.role === 'ADMIN' || session.user.role === 'MASTER';
-      const url = isPrivileged 
-        ? '/api/demands' 
-        : `/api/demands?responsibleId=${session.user.id}`;
-      
-      const res = await fetch(url);
-      if (res.ok) setDemands(await res.json());
-    } catch (error) {
-      toast.error("Erro ao carregar suas demandas");
-    } finally {
-      if (!silent) setLoading(false);
-    }
-  }, [session?.user?.id]);
-
-  const fetchSectors = useCallback(async () => {
-    try {
-      const res = await fetch("/api/admin/sectors");
-      if (res.ok) setSectors(await res.json());
-    } catch (error) {
-      console.error("Error fetching sectors", error);
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchDemands();
-    fetchSectors();
-  }, [fetchDemands, fetchSectors]);
-
-  const handleUpdate = useCallback(() => {
-    fetchDemands(true);
-  }, [fetchDemands]);
-
-  const filteredDemands = demands.filter(d => 
-    d.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    d.client.nomeRazaoSocial.toLowerCase().includes(searchTerm.toLowerCase())
-  );
-
-  const handleOpenDetails = useCallback((demand: any) => {
-    setSelectedDemandId(demand.id);
-  }, []);
-
-  const handleCloseDetails = useCallback(() => {
-    setSelectedDemandId(null);
-  }, []);
-
-  if (loading) {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-[70vh] gap-6">
-        <div className="relative">
-          <Loader2 className="w-12 h-12 animate-spin text-accent" />
-          <div className="absolute inset-0 w-12 h-12 bg-accent/20 blur-xl animate-pulse" />
-        </div>
-        <div className="flex flex-col items-center gap-2">
-          <p className="text-sm font-black uppercase tracking-[0.2em] text-accent animate-pulse">Sincronizando</p>
-          <p className="text-xs text-muted-foreground/60 font-medium tracking-tight">Preparando seu ambiente de trabalho...</p>
-        </div>
-      </div>
-    );
-  }
+function DemandCard({
+  demand,
+  onOpen,
+}: {
+  demand: DemandListItem;
+  onOpen: () => void;
+}) {
+  const isTerminal =
+    demand.status === DemandStatus.FINALIZADA ||
+    demand.status === DemandStatus.CANCELADA;
+  const deadline = new Date(demand.deadline);
+  const now = new Date();
+  const isPastDue =
+    !isTerminal &&
+    Date.UTC(
+      deadline.getUTCFullYear(),
+      deadline.getUTCMonth(),
+      deadline.getUTCDate()
+    ) < Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
 
   return (
-    <div className="mx-auto w-full min-w-0 max-w-7xl space-y-6 p-4 animate-in fade-in slide-in-from-bottom-4 duration-700 sm:space-y-12 sm:p-6 lg:p-10">
-      <header className="flex min-w-0 flex-col items-start justify-between gap-5 lg:flex-row lg:items-center lg:gap-8">
-        <div className="space-y-2">
-          <div className="flex items-center gap-3">
-            <div className="p-3 rounded-2xl bg-accent/10 border border-accent/20">
-              <ClipboardList className="w-8 h-8 text-accent" />
-            </div>
-            <div>
-              <h1 className="text-3xl font-black tracking-tighter leading-none sm:text-4xl">
-                Minhas <span className="text-accent">Demandas</span>
-              </h1>
-              <p className="text-muted-foreground/80 font-medium tracking-tight mt-1">
-                Produtividade e foco • {session?.user?.name}
-              </p>
-            </div>
-          </div>
-        </div>
+    <div
+      role="button"
+      tabIndex={0}
+      aria-label={`Abrir demanda ${formatDemandCode(demand.code)}: ${demand.client.nomeRazaoSocial}. ${getStatusLabel(demand.status)}. Prazo ${formatDeadline(demand.deadline)}.`}
+      onClick={onOpen}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          onOpen();
+        }
+      }}
+      className="group flex min-w-0 cursor-pointer flex-col rounded-2xl border border-border/60 bg-card p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-accent/50 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+    >
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <span className="font-mono text-xs font-semibold tracking-wide text-muted-foreground">
+          {formatDemandCode(demand.code)}
+        </span>
+        <Badge
+          variant="outline"
+          className={cn("shrink-0 border", getStatusColor(demand.status))}
+        >
+          {getStatusLabel(demand.status)}
+        </Badge>
+      </div>
 
-        <div className="flex items-center gap-4 w-full lg:w-auto">
-          <div className="relative flex-1 lg:w-80 group">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-accent transition-colors" />
-            <Input 
-              placeholder="Buscar tarefas ou clientes..." 
-              className="pl-12 h-12 bg-card/40 border-border/40 focus:ring-accent/20 focus:border-accent/40 rounded-2xl transition-all"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
-          </div>
-          <Button 
-            variant="outline" 
-            size="icon" 
-            className="h-12 w-12 border-border/40 bg-card/40 rounded-2xl hover:bg-accent/10 hover:text-accent transition-all"
-          >
-            <Filter className="w-4 h-4" />
-          </Button>
+      <h2 className="line-clamp-2 text-base font-semibold leading-snug text-foreground transition-colors group-hover:text-accent">
+        {demand.client.nomeRazaoSocial}
+      </h2>
+      <p className="mt-2 line-clamp-3 min-h-[3.75rem] text-sm leading-relaxed text-muted-foreground">
+        {demand.description}
+      </p>
 
-          <Button 
-            onClick={() => setIsCreateModalOpen(true)}
-            className="h-12 px-6 bg-accent text-accent-foreground hover:bg-accent/90 rounded-2xl shadow-lg shadow-accent/20 gap-2 font-black uppercase tracking-widest text-[10px] active:scale-95 transition-all ml-2"
-          >
-            <Plus className="w-4 h-4" /> Nova Demanda
-          </Button>
-        </div>
-      </header>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-        {filteredDemands.map((demand) => (
-          <DemandCard 
-            key={demand.id} 
-            demand={demand} 
-            onClick={() => handleOpenDetails(demand)}
-          />
-        ))}
-
-        {filteredDemands.length === 0 && (
-          <div className="col-span-full py-32 text-center bg-card/10 rounded-[2.5rem] border-2 border-dashed border-border/20 backdrop-blur-sm group hover:border-accent/30 transition-all duration-500">
-            <div className="relative mx-auto w-24 h-24 mb-6">
-              <CheckCircle2 className="w-full h-full text-accent/10 group-hover:text-accent/20 transition-colors duration-500" />
-              <Sparkles className="absolute -top-2 -right-2 w-8 h-8 text-accent/20 group-hover:animate-pulse" />
-            </div>
-            <h3 className="text-2xl font-black tracking-tight">Tudo em dia!</h3>
-            <p className="text-muted-foreground/60 font-medium mt-2 max-w-xs mx-auto">
-              Você não possui demandas pendentes que correspondam aos filtros atuais.
-            </p>
-          </div>
+      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border/50 pt-4 text-xs text-muted-foreground">
+        <span className="inline-flex min-w-0 items-center gap-1.5">
+          <Building2 className="h-3.5 w-3.5 shrink-0 text-accent" />
+          <span className="truncate">{demand.sector.name}</span>
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <ClipboardList className="h-3.5 w-3.5 shrink-0 text-accent" />
+          {demand.assignees?.length ?? 0} responsáveis
+        </span>
+        {(demand._count?.attachments ?? 0) > 0 && (
+          <span className="inline-flex items-center gap-1.5">
+            <Paperclip className="h-3.5 w-3.5 shrink-0 text-accent" />
+            {demand._count?.attachments} anexos
+          </span>
         )}
       </div>
 
-      <DemandDetailsModal 
+      <div className="mt-auto flex items-center justify-between gap-3 pt-5">
+        <span className="inline-flex items-center gap-2 text-xs text-muted-foreground">
+          <CalendarDays className="h-4 w-4" />
+          Prazo
+        </span>
+        <span
+          className={cn(
+            "text-sm font-semibold",
+            isPastDue ? "text-destructive" : "text-foreground"
+          )}
+        >
+          {formatDeadline(demand.deadline)}
+          {isPastDue && (
+            <span className="ml-1.5 text-xs font-medium">· vencido</span>
+          )}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function DemandPageSkeleton() {
+  return (
+    <div
+      className="mx-auto w-full max-w-7xl space-y-6 px-4 py-8 sm:px-6"
+      role="status"
+      aria-label="Carregando demandas"
+    >
+      <span className="sr-only">Carregando demandas...</span>
+      <div className="h-10 w-64 animate-pulse rounded-lg bg-muted" />
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {Array.from({ length: 4 }, (_, index) => (
+          <div
+            key={index}
+            className="h-24 animate-pulse rounded-2xl bg-muted/70"
+          />
+        ))}
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {Array.from({ length: 6 }, (_, index) => (
+          <div
+            key={index}
+            className="h-56 animate-pulse rounded-2xl bg-muted/50"
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function UserDemandDashboardContent() {
+  const { data: session, status: sessionStatus } = useSession();
+  const { can } = usePermissions();
+  const searchParams = useSearchParams();
+  const [demands, setDemands] = useState<DemandListItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
+  const [sectorFilter, setSectorFilter] = useState("ALL");
+  const [selectedDemandId, setSelectedDemandId] = useState<string | null>(() =>
+    searchParams.get("demandId")
+  );
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [sectors, setSectors] = useState<Array<{ id: string; name: string }>>(
+    []
+  );
+
+  const userId = session?.user?.id;
+  const userRole = session?.user?.role;
+  const canCreateDemand = can("CREATE", "DEMANDS");
+  const isPrivileged = userRole === Role.ADMIN || userRole === Role.MASTER;
+
+  const fetchDemands = useCallback(async () => {
+    if (!userId) return;
+
+    try {
+      const params = new URLSearchParams();
+      if (!isPrivileged) params.set("responsibleId", userId);
+      const query = params.toString();
+      const response = await fetch(
+        query ? `/api/demands?${query}` : "/api/demands"
+      );
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          result.error || "Não foi possível carregar as demandas."
+        );
+      }
+      if (!Array.isArray(result)) {
+        throw new Error(
+          "A resposta do servidor não contém uma lista de demandas."
+        );
+      }
+
+      setLoadError(null);
+      setDemands(result);
+    } catch (error) {
+      console.error("Erro ao carregar demandas:", error);
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Não foi possível carregar as demandas.";
+      setLoadError(message);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, [isPrivileged, userId]);
+
+  useEffect(() => {
+    if (sessionStatus === "loading") return;
+    if (!userId) return;
+    // Load server data once the authenticated user is available.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void fetchDemands();
+  }, [fetchDemands, sessionStatus, userId]);
+
+  const fetchSectors = useCallback(async () => {
+    try {
+      const response = await fetch("/api/admin/sectors");
+      const result = await response.json();
+      if (!response.ok) {
+        throw new Error(
+          result.error || "Não foi possível carregar os setores."
+        );
+      }
+      if (!Array.isArray(result)) {
+        throw new Error(
+          "A resposta do servidor não contém uma lista de setores."
+        );
+      }
+      setSectors(result);
+    } catch (error) {
+      console.error("Erro ao carregar setores:", error);
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Não foi possível carregar os setores."
+      );
+    }
+  }, []);
+
+  const handleOpenCreateModal = useCallback(() => {
+    if (canCreateDemand) void fetchSectors();
+    setIsCreateModalOpen(true);
+  }, [canCreateDemand, fetchSectors]);
+
+  const handleUpdate = useCallback(() => {
+    setRefreshing(true);
+    void fetchDemands();
+  }, [fetchDemands]);
+
+  const handleRetry = useCallback(() => {
+    setLoadError(null);
+    if (demands.length === 0) setLoading(true);
+    else setRefreshing(true);
+    void fetchDemands();
+  }, [demands.length, fetchDemands]);
+
+  const sectorOptions = useMemo(() => {
+    const byId = new Map<string, string>();
+    demands.forEach((demand) => byId.set(demand.sector.id, demand.sector.name));
+    return Array.from(byId, ([id, name]) => ({ id, name })).sort((a, b) =>
+      a.name.localeCompare(b.name, "pt-BR")
+    );
+  }, [demands]);
+
+  const filteredDemands = useMemo(() => {
+    const query = searchTerm.trim().toLocaleLowerCase("pt-BR");
+
+    return demands
+      .filter((demand) => {
+        const matchesStatus =
+          statusFilter === "ALL" || demand.status === statusFilter;
+        const matchesSector =
+          sectorFilter === "ALL" || demand.sector.id === sectorFilter;
+        const searchableText = [
+          formatDemandCode(demand.code),
+          demand.description,
+          demand.client.nomeRazaoSocial,
+          demand.sector.name,
+          ...(demand.assignees?.map((assignment) => assignment.user.name) ??
+            []),
+        ]
+          .join(" ")
+          .toLocaleLowerCase("pt-BR");
+
+        return (
+          matchesStatus &&
+          matchesSector &&
+          (!query || searchableText.includes(query))
+        );
+      })
+      .sort(
+        (a, b) =>
+          new Date(a.deadline).getTime() - new Date(b.deadline).getTime()
+      );
+  }, [demands, searchTerm, sectorFilter, statusFilter]);
+
+  const summary = useMemo(
+    () => ({
+      total: demands.length,
+      new: demands.filter((demand) => demand.status === DemandStatus.NOVA)
+        .length,
+      inProgress: demands.filter(
+        (demand) => demand.status === DemandStatus.EM_ANDAMENTO
+      ).length,
+      overdue: demands.filter(
+        (demand) => demand.status === DemandStatus.ATRASADA
+      ).length,
+    }),
+    [demands]
+  );
+
+  const hasActiveFilters =
+    searchTerm.trim().length > 0 ||
+    statusFilter !== "ALL" ||
+    sectorFilter !== "ALL";
+
+  const clearFilters = () => {
+    setSearchTerm("");
+    setStatusFilter("ALL");
+    setSectorFilter("ALL");
+  };
+
+  if (sessionStatus === "loading" || (userId && loading)) {
+    return <DemandPageSkeleton />;
+  }
+
+  return (
+    <main className="mx-auto w-full min-w-0 max-w-7xl space-y-7 px-4 py-6 sm:px-6 sm:py-8">
+      <header className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
+        <div className="flex min-w-0 items-start gap-4">
+          <div className="rounded-2xl border border-accent/20 bg-accent/10 p-3 text-accent">
+            <ClipboardList className="h-6 w-6" aria-hidden="true" />
+          </div>
+          <div className="min-w-0">
+            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+              Demandas
+            </h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Acompanhe tarefas, responsáveis e prazos no seu escopo de acesso.
+            </p>
+          </div>
+        </div>
+
+        <div className="flex w-full flex-wrap gap-2 sm:w-auto sm:justify-end">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handleUpdate}
+            disabled={refreshing}
+            aria-label="Atualizar demandas"
+            className="min-h-11"
+          >
+            <RefreshCw
+              className={cn("mr-2 h-4 w-4", refreshing && "animate-spin")}
+              aria-hidden="true"
+            />
+            Atualizar
+          </Button>
+          {canCreateDemand && (
+            <Button
+              type="button"
+              onClick={handleOpenCreateModal}
+              className="min-h-11 flex-1 sm:flex-none"
+            >
+              <Plus className="mr-2 h-4 w-4" aria-hidden="true" />
+              Nova demanda
+            </Button>
+          )}
+        </div>
+      </header>
+
+      {loadError && demands.length > 0 && (
+        <div
+          role="alert"
+          className="flex flex-col gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div className="flex items-start gap-3">
+            <AlertCircle
+              className="mt-0.5 h-5 w-5 shrink-0 text-destructive"
+              aria-hidden="true"
+            />
+            <div>
+              <p className="text-sm font-semibold">
+                Falha ao carregar demandas
+              </p>
+              <p className="mt-1 text-sm text-muted-foreground">{loadError}</p>
+            </div>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handleRetry}
+            className="sm:shrink-0"
+          >
+            Tentar novamente
+          </Button>
+        </div>
+      )}
+
+      <section
+        aria-label="Resumo das demandas"
+        className="grid grid-cols-2 gap-3 lg:grid-cols-4"
+      >
+        <SummaryCard
+          label="No seu escopo"
+          value={summary.total}
+          icon={ClipboardList}
+          iconClassName="text-accent"
+        />
+        <SummaryCard
+          label="Novas"
+          value={summary.new}
+          icon={Clock3}
+          iconClassName="text-blue-500"
+        />
+        <SummaryCard
+          label="Em andamento"
+          value={summary.inProgress}
+          icon={CheckCircle2}
+          iconClassName="text-amber-500"
+        />
+        <SummaryCard
+          label="Atrasadas"
+          value={summary.overdue}
+          icon={AlertCircle}
+          iconClassName="text-destructive"
+        />
+      </section>
+
+      <section aria-label="Filtros de demandas" className="space-y-4">
+        <div className="flex flex-col gap-3 md:flex-row">
+          <div className="relative min-w-0 flex-1">
+            <Search
+              className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+              aria-hidden="true"
+            />
+            <Input
+              type="search"
+              aria-label="Buscar demandas"
+              placeholder="Buscar por código, cliente, descrição ou responsável"
+              value={searchTerm}
+              onChange={(event) => setSearchTerm(event.target.value)}
+              className="h-11 pl-10 pr-10"
+            />
+            {searchTerm && (
+              <button
+                type="button"
+                aria-label="Limpar busca"
+                onClick={() => setSearchTerm("")}
+                className="absolute right-3 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+
+          {sectorOptions.length > 1 && (
+            <label className="flex min-w-0 items-center gap-2 rounded-lg border border-input bg-background px-3 md:w-64">
+              <Building2
+                className="h-4 w-4 shrink-0 text-muted-foreground"
+                aria-hidden="true"
+              />
+              <span className="sr-only">Filtrar por setor</span>
+              <select
+                aria-label="Filtrar por setor"
+                value={sectorFilter}
+                onChange={(event) => setSectorFilter(event.target.value)}
+                className="h-11 min-w-0 flex-1 bg-transparent text-sm outline-none"
+              >
+                <option value="ALL">Todos os setores</option>
+                {sectorOptions.map((sector) => (
+                  <option key={sector.id} value={sector.id}>
+                    {sector.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+        </div>
+
+        <div className="flex flex-col gap-3 border-b border-border/50 pb-4 sm:flex-row sm:items-center sm:justify-between">
+          <div
+            className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1"
+            role="group"
+            aria-label="Filtrar por status"
+          >
+            {STATUS_FILTERS.map((filter) => {
+              const active = statusFilter === filter.value;
+              const count =
+                filter.value === "ALL"
+                  ? demands.length
+                  : demands.filter((demand) => demand.status === filter.value)
+                      .length;
+
+              return (
+                <button
+                  key={filter.value}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setStatusFilter(filter.value)}
+                  className={cn(
+                    "inline-flex min-h-9 shrink-0 items-center gap-2 rounded-full border px-3 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+                    active
+                      ? "border-accent bg-accent text-accent-foreground"
+                      : "border-border bg-card text-muted-foreground hover:border-accent/50 hover:text-foreground"
+                  )}
+                >
+                  {filter.label}
+                  <span
+                    className={cn(
+                      "rounded-full px-1.5 py-0.5 text-xs tabular-nums",
+                      active ? "bg-black/10" : "bg-muted"
+                    )}
+                  >
+                    {count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex items-center justify-between gap-3 sm:justify-end">
+            <p className="text-sm text-muted-foreground" aria-live="polite">
+              {filteredDemands.length} de {demands.length} demandas
+            </p>
+            {hasActiveFilters && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={clearFilters}
+                className="shrink-0"
+              >
+                Limpar filtros
+              </Button>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {filteredDemands.length > 0 ? (
+        <section
+          aria-label="Lista de demandas"
+          className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3"
+        >
+          {filteredDemands.map((demand) => (
+            <DemandCard
+              key={demand.id}
+              demand={demand}
+              onOpen={() => setSelectedDemandId(demand.id)}
+            />
+          ))}
+        </section>
+      ) : (
+        <section className="flex min-h-64 flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card/40 px-6 py-12 text-center">
+          {loadError && demands.length === 0 ? (
+            <>
+              <AlertCircle
+                className="mb-4 h-10 w-10 text-destructive"
+                aria-hidden="true"
+              />
+              <h2 className="text-lg font-semibold">Demandas indisponíveis</h2>
+              <p className="mt-2 max-w-md text-sm text-muted-foreground">
+                Não foi possível consultar os dados. Tente novamente.
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleRetry}
+                className="mt-5"
+              >
+                Tentar novamente
+              </Button>
+            </>
+          ) : hasActiveFilters ? (
+            <>
+              <Search
+                className="mb-4 h-10 w-10 text-muted-foreground/60"
+                aria-hidden="true"
+              />
+              <h2 className="text-lg font-semibold">Nenhum resultado</h2>
+              <p className="mt-2 max-w-md text-sm text-muted-foreground">
+                Não encontramos demandas com esses filtros. Ajuste a busca ou
+                limpe os filtros para ver tudo.
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={clearFilters}
+                className="mt-5"
+              >
+                Limpar filtros
+              </Button>
+            </>
+          ) : (
+            <>
+              <ClipboardList
+                className="mb-4 h-10 w-10 text-muted-foreground/60"
+                aria-hidden="true"
+              />
+              <h2 className="text-lg font-semibold">
+                Nenhuma demanda neste escopo
+              </h2>
+              <p className="mt-2 max-w-md text-sm text-muted-foreground">
+                Novas demandas aparecerão aqui quando forem criadas ou
+                atribuídas à sua equipe.
+              </p>
+              {canCreateDemand && (
+                <Button
+                  type="button"
+                  onClick={handleOpenCreateModal}
+                  className="mt-5"
+                >
+                  <Plus className="mr-2 h-4 w-4" aria-hidden="true" />
+                  Criar demanda
+                </Button>
+              )}
+            </>
+          )}
+        </section>
+      )}
+
+      <DemandDetailsModal
         demandId={selectedDemandId}
         isOpen={!!selectedDemandId}
-        onClose={handleCloseDetails}
+        onClose={() => setSelectedDemandId(null)}
         onUpdate={handleUpdate}
       />
 
-      <CreateDemandModal 
-        isOpen={isCreateModalOpen}
-        onClose={() => setIsCreateModalOpen(false)}
-        onSuccess={handleUpdate}
-        sectors={sectors}
+      {canCreateDemand && (
+        <CreateDemandModal
+          isOpen={isCreateModalOpen}
+          onClose={() => setIsCreateModalOpen(false)}
+          onSuccess={handleUpdate}
+          sectors={sectors}
+        />
+      )}
+    </main>
+  );
+}
+
+function SummaryCard({
+  label,
+  value,
+  icon: Icon,
+  iconClassName,
+}: {
+  label: string;
+  value: number;
+  icon: typeof ClipboardList;
+  iconClassName: string;
+}) {
+  return (
+    <div className="flex min-w-0 items-center justify-between gap-3 rounded-2xl border border-border/60 bg-card p-4 shadow-sm sm:p-5">
+      <div className="min-w-0">
+        <p className="truncate text-xs font-medium text-muted-foreground sm:text-sm">
+          {label}
+        </p>
+        <p className="mt-1 text-2xl font-bold tabular-nums">{value}</p>
+      </div>
+      <Icon
+        className={cn("h-5 w-5 shrink-0 sm:h-6 sm:w-6", iconClassName)}
+        aria-hidden="true"
       />
     </div>
   );
 }
 
-import { Suspense } from "react";
-
 export default function UserDemandDashboard() {
   return (
-    <Suspense fallback={
-      <div className="flex flex-col items-center justify-center min-h-[70vh] gap-6">
-        <div className="relative">
-          <Loader2 className="w-12 h-12 animate-spin text-accent" />
-          <div className="absolute inset-0 w-12 h-12 bg-accent/20 blur-xl animate-pulse" />
-        </div>
-      </div>
-    }>
+    <Suspense fallback={<DemandPageSkeleton />}>
       <UserDemandDashboardContent />
     </Suspense>
   );
