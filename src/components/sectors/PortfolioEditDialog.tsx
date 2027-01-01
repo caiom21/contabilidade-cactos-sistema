@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback, memo } from "react";
-import { 
+import {
   Dialog,
   DialogContent,
   DialogDescription,
@@ -15,47 +15,79 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Loader2, Users, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
-import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+
+interface PortfolioOption {
+  id: string;
+  name: string;
+  description: string | null;
+}
+
+interface MemberOption {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+}
+
+interface SectorMemberResponse {
+  user: MemberOption;
+}
+
+interface PortfolioMemberResponse {
+  user: Pick<MemberOption, "id">;
+}
 
 interface PortfolioEditDialogProps {
   isOpen: boolean;
   onClose: () => void;
-  portfolio?: any;
+  portfolio?: PortfolioOption | null;
   sectorId: string;
   onSuccess: () => void;
 }
 
-const MemberItem = memo(({ user, isSelected, onToggle }: { user: any, isSelected: boolean, onToggle: (id: string) => void }) => (
-  <div 
-    onClick={() => onToggle(user.id)}
-    className={cn(
-      "flex items-center justify-between p-2 rounded-lg cursor-pointer transition-all text-xs",
-      isSelected 
-        ? "bg-accent/10 text-accent border border-accent/20" 
-        : "hover:bg-accent/5 border border-transparent"
-    )}
-  >
-    <span>{user.name}</span>
-    {isSelected && <CheckCircle2 className="w-3 h-3" />}
-  </div>
-));
+const MemberItem = memo(
+  ({
+    user,
+    isSelected,
+    onToggle,
+  }: {
+    user: MemberOption;
+    isSelected: boolean;
+    onToggle: (id: string) => void;
+  }) => (
+    <button
+      type="button"
+      aria-pressed={isSelected}
+      onClick={() => onToggle(user.id)}
+      className={cn(
+        "flex w-full items-center justify-between rounded-lg p-2 text-left text-xs transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+        isSelected
+          ? "bg-accent/10 text-accent border border-accent/20"
+          : "hover:bg-accent/5 border border-transparent"
+      )}
+    >
+      <span>{user.name}</span>
+      {isSelected && <CheckCircle2 className="w-3 h-3" />}
+    </button>
+  )
+);
 
 MemberItem.displayName = "MemberItem";
 
-export function PortfolioEditDialog({ 
-  isOpen, 
-  onClose, 
-  portfolio, 
+export function PortfolioEditDialog({
+  isOpen,
+  onClose,
+  portfolio,
   sectorId,
-  onSuccess 
+  onSuccess,
 }: PortfolioEditDialogProps) {
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
     name: "",
     description: "",
   });
-  const [sectorUsers, setSectorUsers] = useState<any[]>([]);
+  const [sectorUsers, setSectorUsers] = useState<MemberOption[]>([]);
   const [selectedMembers, setSelectedMembers] = useState<string[]>([]);
   const [loadingMembers, setLoadingMembers] = useState(false);
 
@@ -65,22 +97,33 @@ export function PortfolioEditDialog({
     try {
       const [usersRes, membersRes] = await Promise.all([
         fetch(`/api/admin/sectors/${sectorId}/members`),
-        portfolio ? fetch(`/api/portfolios/${portfolio.id}/members`) : Promise.resolve(null)
+        portfolio
+          ? fetch(`/api/portfolios/${portfolio.id}/members`)
+          : Promise.resolve(null),
       ]);
 
-      if (usersRes.ok) {
-        const users = await usersRes.json();
-        setSectorUsers(users.map((m: any) => m.user));
+      if (!usersRes.ok) {
+        throw new Error("Não foi possível carregar os membros do setor.");
       }
+      const users: SectorMemberResponse[] = await usersRes.json();
+      setSectorUsers(users.map((member) => member.user));
 
-      if (membersRes && membersRes.ok) {
-        const members = await membersRes.json();
-        setSelectedMembers(members.map((m: any) => m.user.id));
+      if (membersRes) {
+        if (!membersRes.ok) {
+          throw new Error("Não foi possível carregar os membros da carteira.");
+        }
+        const members: PortfolioMemberResponse[] = await membersRes.json();
+        setSelectedMembers(members.map((member) => member.user.id));
       } else {
         setSelectedMembers([]);
       }
     } catch (error) {
-      console.error(error);
+      console.error("Erro ao carregar membros da carteira:", error);
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Não foi possível carregar os membros."
+      );
     } finally {
       setLoadingMembers(false);
     }
@@ -102,8 +145,10 @@ export function PortfolioEditDialog({
   }, [portfolio, isOpen, sectorId, fetchMembersData]);
 
   const toggleMember = useCallback((userId: string) => {
-    setSelectedMembers(prev => 
-      prev.includes(userId) ? prev.filter(id => id !== userId) : [...prev, userId]
+    setSelectedMembers((prev) =>
+      prev.includes(userId)
+        ? prev.filter((id) => id !== userId)
+        : [...prev, userId]
     );
   }, []);
 
@@ -113,9 +158,11 @@ export function PortfolioEditDialog({
 
     setLoading(true);
     try {
-      const url = portfolio ? `/api/portfolios/${portfolio.id}` : "/api/portfolios";
+      const url = portfolio
+        ? `/api/portfolios/${portfolio.id}`
+        : "/api/portfolios";
       const method = portfolio ? "PATCH" : "POST";
-      
+
       const res = await fetch(url, {
         method,
         headers: { "Content-Type": "application/json" },
@@ -127,29 +174,43 @@ export function PortfolioEditDialog({
 
       if (res.ok) {
         const savedPortfolio = await res.json();
-        
+        let membersSynced = true;
+
         if (selectedMembers.length > 0 || portfolio) {
           const portfolioId = portfolio ? portfolio.id : savedPortfolio.id;
-          const membersRes = await fetch(`/api/portfolios/${portfolioId}/members`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ userIds: selectedMembers }),
-          });
-          
+          const membersRes = await fetch(
+            `/api/portfolios/${portfolioId}/members`,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ userIds: selectedMembers }),
+            }
+          );
+
           if (!membersRes.ok) {
-            toast.warning("Carteira salva, mas houve um erro ao sincronizar membros.");
+            membersSynced = false;
           }
         }
 
-        toast.success(portfolio ? "Carteira atualizada!" : "Carteira criada!");
+        if (membersSynced) {
+          toast.success(
+            portfolio ? "Carteira atualizada!" : "Carteira criada!"
+          );
+        } else {
+          toast.warning(
+            "Carteira salva, mas não foi possível sincronizar os membros. Abra a edição e tente novamente."
+          );
+        }
         onSuccess();
         onClose();
       } else {
         const data = await res.json();
         throw new Error(data.error || "Erro ao salvar carteira");
       }
-    } catch (error: any) {
-      toast.error(error.message);
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Erro ao salvar carteira."
+      );
     } finally {
       setLoading(false);
     }
@@ -159,9 +220,11 @@ export function PortfolioEditDialog({
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-[425px] bg-card border-border/50">
         <DialogHeader>
-          <DialogTitle>{portfolio ? "Editar Carteira" : "Nova Carteira"}</DialogTitle>
+          <DialogTitle>
+            {portfolio ? "Editar Carteira" : "Nova Carteira"}
+          </DialogTitle>
           <DialogDescription>
-            {portfolio 
+            {portfolio
               ? "Atualize as informações desta carteira de clientes."
               : "Crie uma nova carteira para este setor."}
           </DialogDescription>
@@ -174,7 +237,9 @@ export function PortfolioEditDialog({
               placeholder="Ex: Carteira Alpha, Clientes PE..."
               className="bg-muted/50 border-input focus:border-accent"
               value={formData.name}
-              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+              onChange={(e) =>
+                setFormData({ ...formData, name: e.target.value })
+              }
             />
           </div>
           <div className="space-y-2">
@@ -183,7 +248,9 @@ export function PortfolioEditDialog({
               placeholder="Dê contexto sobre este grupo de clientes..."
               className="bg-muted/50 border-input focus:border-accent min-h-[100px]"
               value={formData.description}
-              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+              onChange={(e) =>
+                setFormData({ ...formData, description: e.target.value })
+              }
             />
           </div>
 
@@ -197,14 +264,16 @@ export function PortfolioEditDialog({
                 <div className="flex justify-center p-4">
                   <Loader2 className="w-4 h-4 animate-spin text-accent" />
                 </div>
-              ) : sectorUsers.map((user) => (
-                <MemberItem 
-                  key={user.id} 
-                  user={user} 
-                  isSelected={selectedMembers.includes(user.id)} 
-                  onToggle={toggleMember} 
-                />
-              ))}
+              ) : (
+                sectorUsers.map((user) => (
+                  <MemberItem
+                    key={user.id}
+                    user={user}
+                    isSelected={selectedMembers.includes(user.id)}
+                    onToggle={toggleMember}
+                  />
+                ))
+              )}
               {sectorUsers.length === 0 && !loadingMembers && (
                 <p className="text-[10px] text-muted-foreground text-center py-2">
                   Adicione usuários ao setor primeiro.
@@ -226,7 +295,11 @@ export function PortfolioEditDialog({
               className="bg-accent text-accent-foreground hover:bg-accent-dim"
               disabled={loading || !formData.name.trim()}
             >
-              {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Salvar Alterações"}
+              {loading ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                "Salvar Alterações"
+              )}
             </Button>
           </DialogFooter>
         </form>
@@ -234,4 +307,3 @@ export function PortfolioEditDialog({
     </Dialog>
   );
 }
-
