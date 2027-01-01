@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { RoleBadge } from "@/components/shared/RoleBadge";
@@ -27,6 +27,7 @@ import {
 import { UserForm } from "@/components/users/UserForm";
 import { toast } from "sonner";
 import { Loader2, UserPlus, Shield, UserX, UserCheck, Key, Eye, EyeOff, RefreshCw, Copy } from "lucide-react";
+import { canAccessPage } from "@/lib/permissions/page-access";
 
 const ROLE_LABELS: Record<string, string> = {
   MASTER: "Master (Dono)",
@@ -47,13 +48,17 @@ const STATUS_LABELS: Record<string, string> = {
 export default function UsuariosPage() {
   const { data: session, status: sessionStatus } = useSession();
   const router = useRouter();
+  const canManageUsers = canAccessPage(
+    session?.user?.role ?? Role.USUARIO_COMUM,
+    "/usuarios"
+  );
   const [users, setUsers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState<any>(null);
   const [revealedSecrets, setRevealedSecrets] = useState<Record<string, boolean>>({});
 
-  async function fetchUsers() {
+  const fetchUsers = useCallback(async () => {
     try {
       const res = await fetch("/api/users");
       const data = await res.json();
@@ -69,19 +74,20 @@ export default function UsuariosPage() {
     } finally {
       setLoading(false);
     }
-  }
+  }, []);
 
   useEffect(() => {
-    if (sessionStatus === "unauthenticated") router.push("/login");
-    const isAuthorized = session?.user?.role === Role.MASTER || 
-                        session?.user?.role === Role.ADMIN || 
-                        session?.user?.role === Role.GERENTE;
-
-    if (sessionStatus === "authenticated" && !isAuthorized) {
-      router.push("/dashboard");
+    if (sessionStatus === "unauthenticated") {
+      router.replace("/login");
+      return;
     }
-    if (sessionStatus === "authenticated") fetchUsers();
-  }, [sessionStatus, session]);
+    if (sessionStatus !== "authenticated") return;
+    if (!canManageUsers) {
+      router.replace("/dashboard");
+      return;
+    }
+    void fetchUsers();
+  }, [sessionStatus, canManageUsers, router, fetchUsers]);
 
   async function handleToggleStatus(user: any) {
     const action = user.isActive ? "desativar" : "ativar";
@@ -103,6 +109,8 @@ export default function UsuariosPage() {
       toast.error(`Erro ao ${action} usuário`);
     }
   }
+
+  if (sessionStatus === "authenticated" && !canManageUsers) return null;
 
   if (loading) {
     return (

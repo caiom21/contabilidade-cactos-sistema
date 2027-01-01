@@ -21,6 +21,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { usePermissions } from "@/hooks/usePermissions";
+import { canAccessPage } from "@/lib/permissions/page-access";
 import { SectorPortfolioManager } from "@/components/sectors/SectorPortfolioManager";
 import { SectorMemberManager } from "@/components/sectors/SectorMemberManager";
 
@@ -49,8 +50,9 @@ export default function SetoresPage() {
   const {
     isAuthenticated,
     isLoading: permissionsLoading,
-    isAdmin,
+    role,
   } = usePermissions();
+  const canManageSectors = canAccessPage(role, "/setores");
   const [sectors, setSectors] = useState<SectorSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [detailsLoading, setDetailsLoading] = useState(false);
@@ -115,14 +117,20 @@ export default function SetoresPage() {
 
   useEffect(() => {
     if (!permissionsLoading && !isAuthenticated) router.replace("/login");
-    if (!permissionsLoading && isAuthenticated && !isAdmin) {
+    if (!permissionsLoading && isAuthenticated && !canManageSectors) {
       toast.error("Você não tem permissão para acessar esta página");
       router.replace("/dashboard");
     }
-    if (!permissionsLoading && isAuthenticated && isAdmin) {
+    if (!permissionsLoading && isAuthenticated && canManageSectors) {
       void fetchSectors();
     }
-  }, [permissionsLoading, isAuthenticated, isAdmin, router, fetchSectors]);
+  }, [
+    permissionsLoading,
+    isAuthenticated,
+    canManageSectors,
+    router,
+    fetchSectors,
+  ]);
 
   const handleCreateSector = useCallback(
     async (e: React.FormEvent) => {
@@ -185,7 +193,7 @@ export default function SetoresPage() {
     );
   }
 
-  if (!isAdmin) return null;
+  if (!canManageSectors) return null;
 
   if (loading && sectors.length === 0) {
     return (

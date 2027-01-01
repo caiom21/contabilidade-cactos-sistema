@@ -20,6 +20,7 @@ import { getInitials } from "@/lib/utils/formatters";
 import { useSession } from "next-auth/react";
 import { usePermissions } from "@/hooks/usePermissions";
 import { Role } from "@prisma/client";
+import { canAccessPage } from "@/lib/permissions/page-access";
 
 const navItems = [
   {
@@ -76,7 +77,10 @@ export function Sidebar() {
     useUIStore();
   const p = usePermissions();
 
-  const allowedNav = navItems.filter((n) => n.roles.includes(p.role));
+  const allowedNav = navItems.filter(
+    (item) =>
+      item.roles.includes(p.role) && canAccessPage(p.role, item.href)
+  );
 
   return (
     <>
