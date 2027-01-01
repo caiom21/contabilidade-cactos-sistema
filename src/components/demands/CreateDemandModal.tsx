@@ -141,7 +141,7 @@ const ResponsibleUserList = memo(
           </p>
         ) : (
           <div
-            className="grid max-h-56 grid-cols-1 gap-2 overflow-y-auto rounded-2xl border border-border/50 bg-background/50 p-3 custom-scrollbar sm:grid-cols-2"
+            className="grid max-h-56 grid-cols-1 gap-2 overflow-y-auto rounded-2xl border border-border/50 bg-background/50 p-3 custom-scrollbar"
             role="group"
             aria-label="Selecionar usuários responsáveis"
           >
@@ -233,6 +233,7 @@ export function CreateDemandModal({
     targetId: "",
   });
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+  const [isDraggingFiles, setIsDraggingFiles] = useState(false);
   const [portfolios, setPortfolios] = useState<any[]>([]);
 
   const fetchClients = useCallback(async () => {
@@ -375,6 +376,35 @@ export function CreateDemandModal({
     }));
   };
 
+  const addSelectedFiles = (files: FileList | File[]) => {
+    const acceptedExtensions = /\.(pdf|docx?|jpe?g|png|xml|zip)$/i;
+    const filesToAdd = Array.from(files);
+    const acceptedFiles = filesToAdd.filter((file) =>
+      acceptedExtensions.test(file.name)
+    );
+
+    if (acceptedFiles.length !== filesToAdd.length) {
+      toast.error(
+        "Alguns arquivos não foram adicionados. Formatos aceitos: PDF, DOC, IMG, XML e ZIP."
+      );
+    }
+
+    if (acceptedFiles.length > 0) {
+      setSelectedFiles((previous) => {
+        const existingFiles = new Set(
+          previous.map(
+            (file) => `${file.name}:${file.size}:${file.lastModified}`
+          )
+        );
+        const newFiles = acceptedFiles.filter(
+          (file) =>
+            !existingFiles.has(`${file.name}:${file.size}:${file.lastModified}`)
+        );
+        return [...previous, ...newFiles];
+      });
+    }
+  };
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (
@@ -430,29 +460,54 @@ export function CreateDemandModal({
       const demand = await res.json();
 
       if (selectedFiles.length > 0) {
+        const failedAttachments: string[] = [];
         for (const file of selectedFiles) {
           try {
-            const storagePath = `demands/${demand.id}/${Date.now()}-${file.name}`;
+            const storagePath = `demands/${demand.id}/${crypto.randomUUID()}-${file.name}`;
             await uploadDocument(storagePath, file, DEMAND_ATTACHMENTS_BUCKET);
 
-            await fetch(`/api/demands/${demand.id}/attachments`, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                fileName: file.name,
-                fileSize: file.size,
-                mimeType: file.type,
-                storagePath,
-              }),
-            });
+            const attachmentRes = await fetch(
+              `/api/demands/${demand.id}/attachments`,
+              {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  fileName: file.name,
+                  fileSize: file.size,
+                  mimeType: file.type,
+                  storagePath,
+                }),
+              }
+            );
+            if (!attachmentRes.ok) {
+              const result = await attachmentRes.json();
+              throw new Error(
+                result.error || `Não foi possível registrar ${file.name}`
+              );
+            }
           } catch (err) {
             console.error(`Failed to upload ${file.name}`, err);
-            toast.error(`Erro ao enviar arquivo: ${file.name}`);
+            failedAttachments.push(file.name);
           }
         }
+
+        if (failedAttachments.length > 0) {
+          const failureMessage =
+            failedAttachments.length === 1
+              ? "Demanda criada, mas 1 anexo não ficou disponível para os responsáveis."
+              : `Demanda criada, mas ${failedAttachments.length} anexos não ficaram disponíveis para os responsáveis.`;
+          toast.error(failureMessage, {
+            description: failedAttachments.join(", "),
+          });
+        } else {
+          toast.success(
+            "Demanda criada com os anexos disponíveis aos responsáveis."
+          );
+        }
+      } else {
+        toast.success("Demanda criada com sucesso!");
       }
 
-      toast.success("Demanda criada com sucesso!");
       onSuccess();
       onClose();
     } catch (error) {
@@ -818,8 +873,34 @@ export function CreateDemandModal({
               </FormLabel>
 
               <div className="space-y-4">
-                <div className="relative group">
-                  <div className="border-2 border-dashed border-border/40 rounded-[2.5rem] p-8 flex flex-col items-center justify-center gap-4 hover:border-accent/30 hover:bg-accent/5 transition-all duration-700 cursor-pointer shadow-sm shadow-inner group/area overflow-hidden bg-background">
+                <div
+                  className="relative group"
+                  onDragOver={(event) => {
+                    event.preventDefault();
+                    setIsDraggingFiles(true);
+                  }}
+                  onDragLeave={(event) => {
+                    if (
+                      !(event.relatedTarget instanceof Node) ||
+                      !event.currentTarget.contains(event.relatedTarget)
+                    ) {
+                      setIsDraggingFiles(false);
+                    }
+                  }}
+                  onDrop={(event) => {
+                    event.preventDefault();
+                    setIsDraggingFiles(false);
+                    addSelectedFiles(event.dataTransfer.files);
+                  }}
+                >
+                  <div
+                    className={cn(
+                      "border-2 border-dashed rounded-[2.5rem] p-8 flex flex-col items-center justify-center gap-4 transition-all duration-300 cursor-pointer shadow-sm shadow-inner group/area overflow-hidden bg-background",
+                      isDraggingFiles
+                        ? "border-accent bg-accent/10"
+                        : "border-border/40 hover:border-accent/30 hover:bg-accent/5"
+                    )}
+                  >
                     <div className="relative">
                       <div className="p-4 rounded-2xl bg-accent/10 border border-accent/20 group-hover/area:scale-110 group-hover/area:rotate-3 transition-all duration-700 z-10 relative">
                         <Upload className="w-6 h-6 text-accent" />
@@ -840,13 +921,13 @@ export function CreateDemandModal({
                   <input
                     type="file"
                     multiple
+                    accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.xml,.zip"
+                    aria-label="Selecionar arquivos de apoio"
                     className="absolute inset-0 opacity-0 cursor-pointer"
                     onChange={(e) => {
                       if (e.target.files) {
-                        setSelectedFiles((prev) => [
-                          ...prev,
-                          ...Array.from(e.target.files!),
-                        ]);
+                        addSelectedFiles(e.target.files);
+                        e.target.value = "";
                       }
                     }}
                   />

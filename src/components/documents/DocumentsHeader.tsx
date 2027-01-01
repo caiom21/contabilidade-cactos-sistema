@@ -47,6 +47,7 @@ FilterLabel.displayName = "FilterLabel";
 interface ClientOption {
   id: string;
   nomeRazaoSocial: string;
+  nomeFantasia?: string | null;
 }
 
 interface PortfolioOption {
@@ -70,6 +71,8 @@ export function DocumentsHeader() {
   const queryClient = useQueryClient();
 
   const [syncDate, setSyncDate] = useState<Date>(new Date());
+  const [clientSearch, setClientSearch] = useState("");
+  const [clientPickerOpen, setClientPickerOpen] = useState(false);
 
   // Data Fetching
   const {
@@ -109,7 +112,11 @@ export function DocumentsHeader() {
     onError: (e: Error) => toast.error(e.message),
   });
 
-  const { data: clients, isError: clientsError } = useQuery<ClientOption[]>({
+  const {
+    data: clients,
+    isLoading: isLoadingClients,
+    isError: clientsError,
+  } = useQuery<ClientOption[]>({
     queryKey: ["clients-select"],
     queryFn: async () => {
       const res = await fetch("/api/clients");
@@ -216,6 +223,24 @@ export function DocumentsHeader() {
     filters.dueDateFrom,
     filters.dueDateTo,
   ].filter(Boolean).length;
+  const selectedClient = clients?.find(
+    (client) => client.id === filters.clientId
+  );
+  const filteredClients = (clients ?? []).filter((client) => {
+    const query = clientSearch.trim().toLocaleLowerCase("pt-BR");
+    return (
+      !query ||
+      `${client.nomeRazaoSocial} ${client.nomeFantasia || ""}`
+        .toLocaleLowerCase("pt-BR")
+        .includes(query)
+    );
+  });
+
+  const selectClient = (clientId: string | null) => {
+    setClientId(clientId);
+    setClientSearch("");
+    setClientPickerOpen(false);
+  };
 
   return (
     <div className="mb-6 space-y-4">
@@ -272,33 +297,117 @@ export function DocumentsHeader() {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-12">
             <div className="space-y-1 xl:col-span-3">
               <FilterLabel>Cliente / Empresa</FilterLabel>
-              <Select
-                value={filters.clientId || "ALL"}
-                onValueChange={(value) =>
-                  setClientId(value === "ALL" ? null : value)
-                }
+              <div
+                className="relative"
+                onBlur={(event) => {
+                  if (
+                    !(event.relatedTarget instanceof Node) ||
+                    !event.currentTarget.contains(event.relatedTarget)
+                  ) {
+                    setClientPickerOpen(false);
+                  }
+                }}
               >
-                <SelectTrigger
-                  aria-label="Filtrar por cliente"
-                  className="h-11 w-full rounded-xl bg-background text-foreground"
-                >
-                  <SelectValue placeholder="Todos os clientes" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="ALL">Todos os clientes</SelectItem>
-                  {clientsError && (
-                    <SelectItem value="CLIENTS_ERROR" disabled>
-                      Falha ao carregar clientes
-                    </SelectItem>
-                  )}
-                  {Array.isArray(clients) &&
-                    clients.map((client) => (
-                      <SelectItem key={client.id} value={client.id}>
-                        {client.nomeRazaoSocial}
-                      </SelectItem>
-                    ))}
-                </SelectContent>
-              </Select>
+                <Search
+                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                  aria-hidden="true"
+                />
+                <Input
+                  id="documents-client-search"
+                  type="search"
+                  role="combobox"
+                  aria-label="Pesquisar e filtrar por empresa"
+                  aria-autocomplete="list"
+                  aria-expanded={clientPickerOpen}
+                  aria-controls="documents-client-options"
+                  autoComplete="off"
+                  placeholder="Todos os clientes — pesquisar empresa..."
+                  value={
+                    clientPickerOpen
+                      ? clientSearch
+                      : selectedClient?.nomeRazaoSocial || ""
+                  }
+                  onFocus={() => {
+                    setClientSearch(selectedClient?.nomeRazaoSocial || "");
+                    setClientPickerOpen(true);
+                  }}
+                  onChange={(event) => {
+                    setClientSearch(event.target.value);
+                    setClientId(null);
+                    setClientPickerOpen(true);
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === "Escape") {
+                      setClientPickerOpen(false);
+                    } else if (
+                      event.key === "Enter" &&
+                      clientPickerOpen &&
+                      filteredClients.length === 1
+                    ) {
+                      event.preventDefault();
+                      selectClient(filteredClients[0].id);
+                    }
+                  }}
+                  className="h-11 w-full rounded-xl bg-background pl-9 text-foreground"
+                />
+                {clientPickerOpen && (
+                  <div
+                    id="documents-client-options"
+                    role="listbox"
+                    aria-label="Empresas cadastradas"
+                    className="absolute left-0 right-0 top-full z-50 mt-1 max-h-60 overflow-y-auto rounded-xl border border-border/50 bg-popover p-1 text-popover-foreground shadow-xl"
+                  >
+                    <button
+                      type="button"
+                      role="option"
+                      aria-selected={!filters.clientId}
+                      onClick={() => selectClient(null)}
+                      className="w-full rounded-lg px-3 py-2 text-left text-sm text-muted-foreground transition-colors hover:bg-accent/10 hover:text-foreground"
+                    >
+                      Todos os clientes
+                    </button>
+                    {isLoadingClients ? (
+                      <p
+                        className="px-3 py-3 text-sm text-muted-foreground"
+                        role="status"
+                      >
+                        Carregando empresas...
+                      </p>
+                    ) : clientsError ? (
+                      <p
+                        className="px-3 py-3 text-sm text-destructive"
+                        role="alert"
+                      >
+                        Falha ao carregar empresas.
+                      </p>
+                    ) : filteredClients.length === 0 ? (
+                      <p className="px-3 py-3 text-sm text-muted-foreground">
+                        Nenhuma empresa corresponde à pesquisa.
+                      </p>
+                    ) : (
+                      filteredClients.map((client) => (
+                        <button
+                          key={client.id}
+                          type="button"
+                          role="option"
+                          aria-selected={filters.clientId === client.id}
+                          onClick={() => selectClient(client.id)}
+                          className="w-full rounded-lg px-3 py-2 text-left text-sm transition-colors hover:bg-accent/10"
+                        >
+                          <span className="block truncate font-medium">
+                            {client.nomeRazaoSocial}
+                          </span>
+                          {client.nomeFantasia && (
+                            <span className="block truncate text-xs text-muted-foreground">
+                              {client.nomeFantasia}
+                            </span>
+                          )}
+                        </button>
+                      ))
+                    )}
+                  </div>
+                )}
+              </div>
             </div>
 
             <div className="space-y-1 xl:col-span-3">
