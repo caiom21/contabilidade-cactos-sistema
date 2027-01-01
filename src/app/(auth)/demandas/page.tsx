@@ -39,6 +39,7 @@ interface DemandListItem {
   description: string;
   status: DemandStatus;
   deadline: string;
+  isPastDue?: boolean;
   createdAt: string;
   client: {
     id: string;
@@ -90,7 +91,8 @@ const deadlineFormatter = new Intl.DateTimeFormat("pt-BR", {
   day: "2-digit",
   month: "short",
   year: "numeric",
-  timeZone: "UTC",
+  hour: "2-digit",
+  minute: "2-digit",
 });
 
 function formatDeadline(value: string) {
@@ -104,18 +106,8 @@ function DemandCard({
   demand: DemandListItem;
   onOpen: () => void;
 }) {
-  const isTerminal =
-    demand.status === DemandStatus.FINALIZADA ||
-    demand.status === DemandStatus.CANCELADA;
-  const deadline = new Date(demand.deadline);
-  const now = new Date();
   const isPastDue =
-    !isTerminal &&
-    Date.UTC(
-      deadline.getUTCFullYear(),
-      deadline.getUTCMonth(),
-      deadline.getUTCDate()
-    ) < Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+    demand.status === DemandStatus.ATRASADA || Boolean(demand.isPastDue);
 
   return (
     <div
@@ -264,8 +256,17 @@ function UserDemandDashboardContent() {
         );
       }
 
+      const now = Date.now();
       setLoadError(null);
-      setDemands(result);
+      setDemands(
+        result.map((demand) => ({
+          ...demand,
+          isPastDue:
+            demand.status !== DemandStatus.FINALIZADA &&
+            demand.status !== DemandStatus.CANCELADA &&
+            new Date(demand.deadline).getTime() < now,
+        }))
+      );
     } catch (error) {
       console.error("Erro ao carregar demandas:", error);
       const message =

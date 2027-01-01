@@ -1,85 +1,165 @@
-import { Suspense } from "react";
 import type { Metadata } from "next";
+import { Prisma } from "@prisma/client";
+import {
+  AlertCircle,
+  ArrowUpRight,
+  CheckCircle2,
+  Clock3,
+  FileText,
+  Users,
+} from "lucide-react";
+import Link from "next/link";
 import { auth } from "@/lib/auth";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { KPICard } from "@/components/dashboard/KPICard";
 import { AlertBanner } from "@/components/dashboard/AlertBanner";
 import { ExpiringDocuments } from "@/components/dashboard/ExpiringDocuments";
 import { DocumentsChart } from "@/components/dashboard/DocumentsChart";
-import { Skeleton } from "@/components/ui/skeleton";
-import {
-  FileText,
-  Users,
-  Clock,
-  CheckCircle2,
-  TrendingDown,
-  AlertCircle,
-  Zap
-} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatDate } from "@/lib/utils/formatters";
 import { getAccessibleClientIds } from "@/lib/rbac/portfolio";
+import { cn } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "Dashboard · Renova v5.0" };
+export const metadata: Metadata = { title: "Dashboard · Renova" };
 
-// v5.0 — Revalidação a cada 5 minutos
 export const revalidate = 300;
 
-async function getDashboardStats(userId: string) {
+interface ComplianceRow {
+  client_id: string;
+  nome_razao_social: string;
+  total_documents: number | bigint;
+  completed_documents: number | bigint;
+  compliance_pct: number | string;
+  last_upload_at: Date | string | null;
+}
+
+interface OverdueRow {
+  document_id: string;
+  file_name: string;
+  category_name: string | null;
+  client_name: string;
+  days_overdue: number | bigint;
+}
+
+interface DashboardStats {
+  total: number;
+  clients: number;
+  expiring: number;
+  expired: number;
+  complianceRate: number | null;
+  complianceAvailable: boolean;
+  expiringDocuments: Array<{
+    id: string;
+    fileName: string;
+    dueDate: Date | null;
+    documentType: string;
+    client: { id: string; nomeRazaoSocial: string };
+  }>;
+  documentsByType: Array<{
+    documentType: string;
+    _count: { _all: number };
+  }>;
+  compliance: ComplianceRow[];
+  overdueSummary: OverdueRow[];
+}
+
+async function getDashboardStats(userId: string): Promise<DashboardStats> {
   const { prisma } = await import("@/lib/db");
-  
-  // v5.0 — Filtrar por clientes acessíveis (Multitenancy)
   const accessibleClientIds = await getAccessibleClientIds(userId);
-  
+
   if (accessibleClientIds.length === 0) {
     return {
       total: 0,
       clients: 0,
       expiring: 0,
-      inDay: 100,
-      autoDrafts: 0,
+      expired: 0,
+      complianceRate: null,
+      complianceAvailable: true,
       expiringDocuments: [],
+      documentsByType: [],
       compliance: [],
       overdueSummary: [],
     };
   }
 
-  const clientFilter = accessibleClientIds.map((id) => `'${id}'`).join(",");
-
-  // v5.0 — Tentar usar materialized views (mv_client_compliance e mv_overdue_summary)
-  let compliance: any[] = [];
-  let overdueSummary: any[] = [];
+  let compliance: ComplianceRow[] = [];
+  let overdueSummary: OverdueRow[] = [];
+  let complianceRate: number | null = null;
+  let complianceAvailable = true;
   try {
-    compliance = await prisma.$queryRawUnsafe(
-      `SELECT * FROM mv_client_compliance WHERE client_id IN (${clientFilter}) ORDER BY compliance_pct ASC LIMIT 5`
-    );
-    overdueSummary = await prisma.$queryRawUnsafe(
-      `SELECT * FROM mv_overdue_summary WHERE client_id IN (${clientFilter}) ORDER BY days_overdue DESC LIMIT 5`
-    );
-  } catch (e) {
-    console.warn("Materialized views not ready, fallback to direct queries.");
+    const [complianceRows, overdueRows, totals] = await Promise.all([
+      prisma.$queryRaw<ComplianceRow[]>(Prisma.sql`
+        SELECT client_id, nome_razao_social, total_documents,
+          completed_documents, compliance_pct, last_upload_at
+        FROM mv_client_compliance
+        WHERE client_id IN (${Prisma.join(accessibleClientIds)})
+        ORDER BY compliance_pct ASC
+        LIMIT 5
+      `),
+      prisma.$queryRaw<OverdueRow[]>(Prisma.sql`
+        SELECT document_id, file_name, category_name, client_name, days_overdue
+        FROM mv_overdue_summary
+        WHERE client_id IN (${Prisma.join(accessibleClientIds)})
+        ORDER BY days_overdue DESC
+        LIMIT 5
+      `),
+      prisma.$queryRaw<
+        Array<{ total_documents: bigint; completed_documents: bigint }>
+      >(Prisma.sql`
+        SELECT
+          COALESCE(SUM(total_documents), 0)::bigint AS total_documents,
+          COALESCE(SUM(completed_documents), 0)::bigint AS completed_documents
+        FROM mv_client_compliance
+        WHERE client_id IN (${Prisma.join(accessibleClientIds)})
+      `),
+    ]);
+    compliance = complianceRows;
+    overdueSummary = overdueRows;
+
+    const totalDocuments = Number(totals[0]?.total_documents ?? 0);
+    const completedDocuments = Number(totals[0]?.completed_documents ?? 0);
+    complianceRate =
+      totalDocuments > 0
+        ? Math.round((completedDocuments / totalDocuments) * 100)
+        : null;
+  } catch (error) {
+    console.warn("Dashboard compliance summaries are unavailable:", error);
+    complianceAvailable = false;
   }
 
   const now = new Date();
   const in7Days = new Date(now);
   in7Days.setDate(in7Days.getDate() + 7);
 
-  const [total, clients, expiring, expired, expiringDocuments, autoDrafts] = await Promise.all([
-    prisma.document.count({ where: { clientId: { in: accessibleClientIds }, archived: false } }),
-    prisma.client.count({ where: { id: { in: accessibleClientIds }, isActive: true } }),
+  const [
+    total,
+    clients,
+    expiring,
+    expired,
+    expiringDocuments,
+    documentsByType,
+  ] = await Promise.all([
+    prisma.document.count({
+      where: { clientId: { in: accessibleClientIds }, archived: false },
+    }),
+    prisma.client.count({
+      where: { id: { in: accessibleClientIds }, isActive: true },
+    }),
     prisma.document.count({
       where: {
         clientId: { in: accessibleClientIds },
         dueDate: { gte: now, lte: in7Days },
         status: { not: "CONCLUIDO" },
-        archived: false
+        archived: false,
       },
     }),
     prisma.document.count({
-      where: { 
+      where: {
         clientId: { in: accessibleClientIds },
-        dueDate: { lt: now }, 
+        dueDate: { lt: now },
         status: { not: "CONCLUIDO" },
-        archived: false
+        archived: false,
       },
     }),
     prisma.document.findMany({
@@ -87,175 +167,326 @@ async function getDashboardStats(userId: string) {
         clientId: { in: accessibleClientIds },
         dueDate: { lte: in7Days },
         status: { not: "CONCLUIDO" },
-        archived: false
+        archived: false,
       },
-      include: { 
+      select: {
+        id: true,
+        fileName: true,
+        dueDate: true,
+        documentType: true,
         client: { select: { id: true, nomeRazaoSocial: true } },
-        category: { select: { id: true, name: true } }
       },
       orderBy: { dueDate: "asc" },
       take: 5,
     }),
-    prisma.calculationSheet.count({
-      where: {
-        clientId: { in: accessibleClientIds },
-        status: "DRAFT",
-        notes: { contains: "Automação v6.0" }
-      }
-    })
+    prisma.document.groupBy({
+      by: ["documentType"],
+      where: { clientId: { in: accessibleClientIds }, archived: false },
+      _count: { _all: true },
+    }),
   ]);
 
-  const inDay = total > 0 ? Math.round(((total - expired) / total) * 100) : 100;
-
-  return { 
-    total, 
-    clients, 
-    expiring, 
-    inDay, 
+  return {
+    total,
+    clients,
+    expiring,
+    expired,
+    complianceRate,
+    complianceAvailable,
     expiringDocuments,
+    documentsByType: documentsByType
+      .map((item) => ({
+        documentType: item.documentType,
+        _count: { _all: item._count._all },
+      }))
+      .sort((a, b) => b._count._all - a._count._all),
     compliance,
     overdueSummary,
-    autoDrafts
   };
 }
-
-import { cn } from "@/lib/utils";
 
 export default async function DashboardPage() {
   const session = await auth();
   if (!session?.user) return null;
 
   const stats = await getDashboardStats(session.user.id);
-
-  const greeting = (() => {
-    const h = new Date().getHours();
-    if (h < 12) return "Bom dia";
-    if (h < 18) return "Boa tarde";
-    return "Boa noite";
-  })();
+  const hour = new Date().getHours();
+  const greeting =
+    hour < 12 ? "Bom dia" : hour < 18 ? "Boa tarde" : "Boa noite";
+  const firstName = session.user.name?.trim().split(/\s+/)[0] || "bem-vindo";
 
   return (
     <PageContainer
       title="Dashboard"
-      description={`${greeting}, ${session.user.name?.split(" ")[0]} · Hoje, ${formatDate(new Date())}`}
+      description={`${greeting}, ${firstName}. Acompanhe documentos, prazos e clientes · ${formatDate(new Date())}`}
+      actions={
+        <>
+          <Button
+            variant="outline"
+            render={<Link href="/documentos" />}
+            className="min-h-10"
+          >
+            <FileText aria-hidden="true" />
+            Documentos
+          </Button>
+          <Button render={<Link href="/clientes" />} className="min-h-10">
+            <Users aria-hidden="true" />
+            Clientes
+          </Button>
+        </>
+      }
     >
-      {/* Alert banner */}
-      <AlertBanner count={stats.expiring ?? 0} />
+      <AlertBanner count={stats.expiring} />
 
-      {/* v5.0 — KPI Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <section
+        aria-label="Indicadores gerais"
+        className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5"
+      >
         <KPICard
-          label="Documentos Ativos"
-          value={stats.total ?? 0}
+          label="Documentos ativos"
+          value={stats.total}
           icon={FileText}
+          delta="Não arquivados"
         />
         <KPICard
-          label="Clientes Ativos"
-          value={stats.clients ?? 0}
+          label="Clientes ativos"
+          value={stats.clients}
           icon={Users}
+          delta="No seu escopo de acesso"
         />
         <KPICard
-          label="Vencendo Breve"
-          value={stats.expiring ?? 0}
-          icon={Clock}
-          variant={(stats.expiring ?? 0) > 0 ? "warning" : "default"}
+          label="Vencendo em 7 dias"
+          value={stats.expiring}
+          icon={Clock3}
+          variant={stats.expiring > 0 ? "warning" : "default"}
+          delta="Pendências próximas"
         />
         <KPICard
-          label="Auto-Drafts Pendentes"
-          value={stats.autoDrafts ?? 0}
-          icon={Zap}
-          variant={(stats.autoDrafts ?? 0) > 0 ? "success" : "default"}
+          label="Documentos vencidos"
+          value={stats.expired}
+          icon={AlertCircle}
+          variant={stats.expired > 0 ? "warning" : "default"}
+          delta="Prazo ultrapassado"
         />
         <KPICard
-          label="Taxa de Compliance"
-          value={`${stats.inDay ?? 0}%`}
+          label="Compliance documental"
+          value={
+            stats.complianceAvailable && stats.complianceRate !== null
+              ? `${stats.complianceRate}%`
+              : "—"
+          }
           icon={CheckCircle2}
-          variant="success"
+          variant={
+            stats.complianceAvailable && stats.complianceRate !== null
+              ? "success"
+              : "default"
+          }
+          delta={
+            !stats.complianceAvailable
+              ? "Resumo indisponível"
+              : stats.complianceRate === null
+                ? "Sem documentos para calcular"
+                : "Documentos concluídos"
+          }
         />
-      </div>
+      </section>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* v5.0 — Alertas de Compliance */}
-        <div className="lg:col-span-2 rounded-2xl glass border border-border/10 p-6 space-y-6 shadow-sm">
-          <div className="flex items-center justify-between">
-            <div className="space-y-1">
-              <h2 className="text-sm font-bold uppercase tracking-widest text-muted-foreground flex items-center gap-2">
-                <TrendingDown className="w-4 h-4 text-primary" />
-                Atenção ao Compliance
-              </h2>
-              <p className="text-xs text-muted-foreground/60">Clientes com menor taxa de regularidade documental</p>
+      {stats.clients === 0 && (
+        <Card>
+          <CardContent className="flex flex-col items-center gap-3 py-10 text-center">
+            <Users
+              className="h-10 w-10 text-muted-foreground"
+              aria-hidden="true"
+            />
+            <div>
+              <h2 className="font-semibold">Nenhum cliente no seu escopo</h2>
+              <p className="mt-1 max-w-lg text-sm text-muted-foreground">
+                Quando clientes forem vinculados ao seu acesso, os indicadores e
+                prazos aparecerão aqui.
+              </p>
             </div>
-          </div>
-          <div className="grid grid-cols-1 gap-3">
-            {stats.compliance.length > 0 ? (
-              stats.compliance.map((c: any) => (
-                <div key={c.client_id} className="group flex items-center justify-between p-4 rounded-xl hover:bg-neutral-500/5 border border-border/5 hover:border-primary/20 transition-all interactive">
-                  <div className="space-y-1">
-                    <p className="text-sm font-bold text-foreground/90 group-hover:text-primary transition-colors">{c.nome_razao_social}</p>
-                    <p className="text-[10px] text-muted-foreground font-mono uppercase tracking-tight">
-                      Visto em: {c.last_upload ? formatDate(new Date(c.last_upload)) : 'Nunca'}
-                    </p>
-                  </div>
-                  <div className="text-right space-y-2">
-                    <p className={cn(
-                      "text-sm font-black font-mono",
-                      Number(c.compliance_pct) < 50 ? "text-destructive" : "text-primary shadow-primary/20"
-                    )}>
-                      {Number(c.compliance_pct)}%
-                    </p>
-                    <div className="w-32 h-1 bg-muted/30 rounded-full overflow-hidden">
-                      <div 
-                        className={cn(
-                          "h-full transition-all duration-1000",
-                          Number(c.compliance_pct) < 50 ? "bg-destructive" : "bg-primary neon-glow"
-                        )}
-                        style={{ width: `${Number(c.compliance_pct)}%` }}
-                      />
-                    </div>
-                  </div>
-                </div>
-              ))
-            ) : (
-              <div className="py-12 flex flex-col items-center justify-center text-center opacity-40">
-                <CheckCircle2 className="w-12 h-12 mb-3" />
-                <p className="text-sm font-medium">Compliance 100%</p>
-                <p className="text-xs">Nenhuma pendência crítica detectada.</p>
-              </div>
-            )}
-          </div>
-        </div>
+            <Button
+              variant="outline"
+              render={<Link href="/clientes" />}
+              className="mt-1"
+            >
+              Acessar clientes
+              <ArrowUpRight aria-hidden="true" />
+            </Button>
+          </CardContent>
+        </Card>
+      )}
 
-        {/* v5.0 — Vencidos Críticos */}
-        <div className="rounded-2xl glass border border-border/10 p-6 space-y-6 shadow-sm">
-          <div className="space-y-1">
-            <h2 className="text-sm font-bold uppercase tracking-widest text-muted-foreground flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 text-warning" />
-              Prioridade Máxima
-            </h2>
-            <p className="text-xs text-muted-foreground/60">Documentos com vencimento crítico</p>
-          </div>
-          <div className="space-y-3">
-            {stats.overdueSummary.length > 0 ? (
-              stats.overdueSummary.map((s: any, idx: number) => (
-                <div key={idx} className="flex flex-col gap-2 p-4 rounded-xl bg-warning/5 border border-warning/10 hover:border-warning/30 transition-all">
-                  <div className="flex justify-between items-start">
-                    <span className="text-[10px] font-black text-warning uppercase tracking-tighter">{s.category_name}</span>
-                    <span className="text-[10px] font-bold bg-warning/10 px-2 py-0.5 rounded-full text-warning border border-warning/20">
-                      {String(s.days_overdue)}d atraso
+      <div className="grid min-w-0 grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(18rem,0.65fr)]">
+        <Card className="min-w-0">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <CheckCircle2
+                className="h-5 w-5 text-accent"
+                aria-hidden="true"
+              />
+              Compliance documental
+            </CardTitle>
+            <p className="text-sm text-muted-foreground">
+              Clientes com menor percentual de documentos concluídos.
+            </p>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {!stats.complianceAvailable ? (
+              <p
+                className="rounded-xl border border-border/60 bg-muted/30 p-4 text-sm text-muted-foreground"
+                role="status"
+              >
+                O resumo de compliance está temporariamente indisponível.
+              </p>
+            ) : stats.compliance.length > 0 ? (
+              stats.compliance.map((client) => {
+                const percentage = Math.min(
+                  100,
+                  Math.max(0, Number(client.compliance_pct) || 0)
+                );
+                return (
+                  <Link
+                    key={client.client_id}
+                    href={`/clientes/${client.client_id}`}
+                    className="group flex min-w-0 items-center justify-between gap-4 rounded-xl border border-border/60 p-4 transition-colors hover:border-accent/40 hover:bg-muted/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold group-hover:text-accent">
+                        {client.nome_razao_social}
+                      </p>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        Último envio:{" "}
+                        {client.last_upload_at
+                          ? formatDate(client.last_upload_at)
+                          : "Nenhum"}
+                      </p>
+                      <div
+                        className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted"
+                        role="progressbar"
+                        aria-label={`Compliance de ${client.nome_razao_social}`}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-valuenow={percentage}
+                      >
+                        <div
+                          className={cn(
+                            "h-full rounded-full transition-all",
+                            percentage < 50 ? "bg-destructive" : "bg-accent"
+                          )}
+                          style={{ width: `${percentage}%` }}
+                        />
+                      </div>
+                    </div>
+                    <span
+                      className={cn(
+                        "shrink-0 text-lg font-bold tabular-nums",
+                        percentage < 50 ? "text-destructive" : "text-foreground"
+                      )}
+                    >
+                      {percentage}%
+                    </span>
+                  </Link>
+                );
+              })
+            ) : (
+              <p className="rounded-xl border border-border/60 bg-muted/30 p-4 text-sm text-muted-foreground">
+                Ainda não há documentos suficientes para exibir um resumo por
+                cliente.
+              </p>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card className="min-w-0">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <AlertCircle
+                className="h-5 w-5 text-warning"
+                aria-hidden="true"
+              />
+              Maiores atrasos
+            </CardTitle>
+            <p className="text-sm text-muted-foreground">
+              Documentos vencidos que precisam de atenção.
+            </p>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {!stats.complianceAvailable ? (
+              <p
+                className="rounded-xl border border-border/60 bg-muted/30 p-4 text-sm text-muted-foreground"
+                role="status"
+              >
+                O resumo de atrasos está temporariamente indisponível.
+              </p>
+            ) : stats.overdueSummary.length > 0 ? (
+              stats.overdueSummary.map((document) => (
+                <Link
+                  key={document.document_id}
+                  href={`/documentos/${document.document_id}`}
+                  className="block rounded-xl border border-warning/20 bg-warning/5 p-4 transition-colors hover:border-warning/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-warning"
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="truncate text-xs font-semibold text-warning">
+                      {document.category_name || "Sem categoria"}
+                    </span>
+                    <span className="shrink-0 rounded-full bg-warning/10 px-2 py-1 text-xs font-semibold text-warning">
+                      {Number(document.days_overdue)}d em atraso
                     </span>
                   </div>
-                  <p className="text-sm font-bold truncate text-foreground/90">{s.nome_razao_social}</p>
-                </div>
+                  <p className="mt-2 truncate text-sm font-semibold">
+                    {document.client_name}
+                  </p>
+                  <p className="mt-1 truncate text-xs text-muted-foreground">
+                    {document.file_name}
+                  </p>
+                </Link>
               ))
             ) : (
-              <div className="py-12 flex flex-col items-center justify-center text-center opacity-40">
-                <AlertCircle className="w-12 h-12 mb-3" />
-                <p className="text-sm font-medium">Tudo em dia</p>
-                <p className="text-xs">Nenhum vencimento crítico pendente.</p>
-              </div>
+              <p className="rounded-xl border border-border/60 bg-muted/30 p-4 text-sm text-muted-foreground">
+                Nenhum documento vencido foi encontrado.
+              </p>
             )}
-          </div>
-        </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="grid min-w-0 grid-cols-1 gap-5 xl:grid-cols-2">
+        <Card className="min-w-0">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <Clock3 className="h-5 w-5 text-accent" aria-hidden="true" />
+              Próximos vencimentos
+            </CardTitle>
+            <p className="text-sm text-muted-foreground">
+              Acompanhe os prazos mais próximos dos clientes no seu escopo.
+            </p>
+          </CardHeader>
+          <CardContent>
+            <ExpiringDocuments documents={stats.expiringDocuments} />
+          </CardContent>
+        </Card>
+
+        <Card className="min-w-0">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <FileText className="h-5 w-5 text-accent" aria-hidden="true" />
+              Documentos por tipo
+            </CardTitle>
+            <p className="text-sm text-muted-foreground">
+              Distribuição dos documentos ativos no seu escopo.
+            </p>
+          </CardHeader>
+          <CardContent>
+            {stats.documentsByType.length > 0 ? (
+              <DocumentsChart data={stats.documentsByType} />
+            ) : (
+              <p className="py-8 text-center text-sm text-muted-foreground">
+                Ainda não há documentos para exibir no gráfico.
+              </p>
+            )}
+          </CardContent>
+        </Card>
       </div>
     </PageContainer>
   );
